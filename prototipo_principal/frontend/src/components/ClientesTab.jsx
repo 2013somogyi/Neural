@@ -315,10 +315,6 @@ export function ClientesTab({ showToast }) {
 
             <form onSubmit={handleSaveNovo} className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Código:</label>
-                <input type="text" className="input-dorfic w-full bg-slate-100" readOnly value="Auto" />
-              </div>
-              <div>
                 <label className="block font-bold text-slate-700 mb-1">Nome Completo:*</label>
                 <input
                   type="text"

@@ -10,6 +10,7 @@
     "start": "node --env-file-if-exists=.env src/server.js",
     "dev": "node --env-file-if-exists=.env --watch src/server.js",
     "execute_migration": "node --env-file-if-exists=.env src/db/execute_migration.js",
+    "seed": "node --env-file-if-exists=.env src/db/apply_seed.js",
     "test": "node --test"
   },
   "keywords": [],

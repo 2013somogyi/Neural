@@ -1,0 +1,402 @@
+-- =============================================================================
+-- SEED DE DEMONSTRAÇÃO — Schema v2 (schema.sql + 001_app_compatibility)
+-- Senha de todos os usuários: Teste@123
+-- Hash gerado com bcryptjs (Node.js) — prefixo $2b$12$
+-- Aplique com: mysql -u root NEURAL < infoTestes/seed_demo.sql
+-- =============================================================================
+
+USE NEURAL;
+SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
+SET FOREIGN_KEY_CHECKS = 0;
+
+START TRANSACTION;
+
+-- ---------------------------------------------------------------------------
+-- 1. EMPRESA
+--    Colunas do schema atual:
+--      nome, cnpj_normalizado, email, telefone_normalizado  (tabela base)
+--      nome_juridico, logradouro, numero, complemento,
+--      bairro, cidade, uf, cep, modelo_estoque              (migration 001)
+-- ---------------------------------------------------------------------------
+INSERT INTO empresas (
+    id_empresa,
+    nome,
+    nome_juridico,
+    cnpj_normalizado,
+    email,
+    telefone_normalizado,
+    logradouro,
+    numero,
+    complemento,
+    bairro,
+    cidade,
+    uf,
+    cep,
+    modelo_estoque,
+    ativo
+) VALUES (
+    1001,
+    'Horizonte Assistencia Tecnica',
+    'Horizonte Solucoes em Tecnologia Ltda.',
+    '00000000000100',          -- CNPJ digits-only (14 chars)
+    'contato@horizonte.example',
+    '11400012340',             -- phone digits-only (11 chars)
+    'Rua das Oficinas',
+    '125',
+    NULL,
+    'Vila Mariana',
+    'Sao Paulo',
+    'SP',
+    '04000000',                -- CEP digits-only (8 chars)
+    'Com Estoque',
+    1
+);
+
+-- ---------------------------------------------------------------------------
+-- 2. USUÁRIOS
+--    Colunas do schema atual:
+--      id_usuario, id_empresa, nome, email,
+--      login_normalizado, senha_hash, perfil, ativo
+--    IMPORTANTE: login_normalizado (não "login") e hash $2b$ (não $2y$)
+-- ---------------------------------------------------------------------------
+INSERT INTO usuarios (
+    id_usuario, id_empresa, nome, email,
+    login_normalizado, senha_hash, perfil, ativo
+) VALUES
+(
+    1101, 1001,
+    'Carlos Eduardo Lima',
+    'carlos.lima@horizonte.example',
+    'admin.demo',
+    '$2b$12$wvL7U7Cxw4vYW54zCjCYi.60hB5n2SxBUZahyU.N3v5mXTNvGvnlK',
+    'ADMIN', 1
+),
+(
+    1102, 1001,
+    'Beatriz Oliveira Santos',
+    'beatriz.santos@horizonte.example',
+    'beatriz.atendimento',
+    '$2b$12$wvL7U7Cxw4vYW54zCjCYi.60hB5n2SxBUZahyU.N3v5mXTNvGvnlK',
+    'ATENDENTE', 1
+),
+(
+    1103, 1001,
+    'Ana Paula Nogueira',
+    'ana.nogueira@horizonte.example',
+    'ana.tecnica',
+    '$2b$12$wvL7U7Cxw4vYW54zCjCYi.60hB5n2SxBUZahyU.N3v5mXTNvGvnlK',
+    'TECNICO', 1
+),
+(
+    1104, 1001,
+    'Bruno Martins Ferreira',
+    'bruno.ferreira@horizonte.example',
+    'bruno.tecnico',
+    '$2b$12$wvL7U7Cxw4vYW54zCjCYi.60hB5n2SxBUZahyU.N3v5mXTNvGvnlK',
+    'TECNICO', 1
+);
+
+-- ---------------------------------------------------------------------------
+-- 3. ASSINATURA (required for login: empresas must have an active assinatura
+--    when the query joins on e.ativo = 1; the login route does NOT join
+--    assinaturas, so this is optional — but good to have for future routes)
+-- ---------------------------------------------------------------------------
+INSERT INTO assinaturas (
+    id_assinatura, id_empresa, status,
+    inicia_em, termina_em
+) VALUES (
+    1, 1001, 'ACTIVE',
+    '2026-01-01 00:00:00',
+    '2027-01-01 00:00:00'
+);
+
+-- ---------------------------------------------------------------------------
+-- 4. FUNCIONÁRIOS (replaces "tecnicos" table)
+--    Colunas do schema atual:
+--      id_funcionario, id_empresa, id_usuario, nome, cpf_normalizado, ativo
+--      cargo, salario_fixo, telefone_normalizado  (migration 001)
+-- ---------------------------------------------------------------------------
+INSERT INTO funcionarios (
+    id_funcionario, id_empresa, id_usuario,
+    nome, cpf_normalizado,
+    cargo, salario_fixo, telefone_normalizado,
+    ativo
+) VALUES
+(
+    1201, 1001, 1103,
+    'Ana Paula Nogueira', '00000000011',
+    'Tecnico', 3800.00, NULL,
+    1
+),
+(
+    1202, 1001, 1104,
+    'Bruno Martins Ferreira', '00000000022',
+    'Tecnico', 3400.00, NULL,
+    1
+);
+
+-- ---------------------------------------------------------------------------
+-- 5. CLIENTES
+--    Colunas do schema atual:
+--      nome, telefone_normalizado (NOT NULL), email, cep, logradouro,
+--      numero, complemento, bairro, cidade, uf, ativo
+--      cpf_cnpj, rg, ponto_referencia, detalhes_geral  (migration 001)
+-- ---------------------------------------------------------------------------
+INSERT INTO clientes (
+    id_cliente, id_empresa,
+    nome, telefone_normalizado, email,
+    cep, logradouro, numero, bairro, cidade, uf,
+    cpf_cnpj, ponto_referencia,
+    ativo
+) VALUES
+(
+    1301, 1001,
+    'Mariana Almeida Costa', '11900000101', 'mariana.costa@example.com',
+    '04119000', 'Rua Afonso Celso', '310', 'Vila Mariana', 'Sao Paulo', 'SP',
+    '00000000001', 'Proximo ao metrô Vila Mariana',
+    1
+),
+(
+    1302, 1001,
+    'Rafael de Souza Mendes', '11900000102', 'rafael.mendes@example.com',
+    '04010100', 'Rua Domingos de Morais', '840', 'Vila Mariana', 'Sao Paulo', 'SP',
+    '00000000002', NULL,
+    1
+),
+(
+    1303, 1001,
+    'Camila Rodrigues Barros', '11900000103', 'camila.barros@example.com',
+    '04102000', 'Rua Vergueiro', '1550', 'Paraiso', 'Sao Paulo', 'SP',
+    '00000000003', NULL,
+    1
+),
+(
+    1304, 1001,
+    'Paulo Henrique Ribeiro', '11900000104', 'paulo.ribeiro@example.com',
+    '04015000', 'Rua Joaquim Tavora', '620', 'Vila Mariana', 'Sao Paulo', 'SP',
+    '00000000004', NULL,
+    1
+);
+
+-- ---------------------------------------------------------------------------
+-- 6. FORNECEDORES
+--    cnpj_normalizado (14 digits, NOT "cnpj")
+-- ---------------------------------------------------------------------------
+INSERT INTO fornecedores (
+    id_fornecedor, id_empresa,
+    nome, cnpj_normalizado,
+    telefone_normalizado, email,
+    ativo
+) VALUES
+(
+    1501, 1001,
+    'Distribuidora Central de Componentes Ltda.', '00000000000200',
+    '11300015010', 'vendas@centralcomponentes.example',
+    1
+),
+(
+    1502, 1001,
+    'Importadora TecnoPartes Brasil Ltda.', '00000000000300',
+    '11300015020', 'comercial@tecnopartes.example',
+    1
+);
+
+-- ---------------------------------------------------------------------------
+-- 7. SERVIÇOS (replaces "produtos" tipo=SERVICO)
+-- ---------------------------------------------------------------------------
+INSERT INTO servicos (
+    id_servico, id_empresa, nome, descricao, preco, ativo
+) VALUES
+(
+    1605, 1001, 'Diagnostico tecnico',
+    'Analise inicial e identificacao da falha do equipamento.',
+    60.00, 1
+),
+(
+    1606, 1001, 'Mao de obra de reparo eletronico',
+    'Servico tecnico de substituicao e reparo de componentes.',
+    120.00, 1
+),
+(
+    1607, 1001, 'Servico de substituicao de componente',
+    'Mao de obra para desmontagem, substituicao e testes do componente.',
+    90.00, 1
+);
+
+-- ---------------------------------------------------------------------------
+-- 8. ITENS DE ESTOQUE (replaces "produtos" tipo=PECA)
+--    id_peca, id_empresa, id_fornecedor, nome, sku,
+--    saldo_fisico, saldo_reservado, estoque_minimo,
+--    custo_unitario, preco_venda, ativo
+--    categoria  (migration 001)
+-- ---------------------------------------------------------------------------
+INSERT INTO itens_estoque (
+    id_peca, id_empresa, id_fornecedor,
+    nome, sku,
+    saldo_fisico, saldo_reservado, estoque_minimo,
+    custo_unitario, preco_venda,
+    categoria, ativo
+) VALUES
+(
+    1601, 1001, 1501,
+    'Display Samsung Galaxy A52', 'TEL-SAM-A52',
+    3, 0, 2,
+    240.00, 389.00,
+    'Telas', 1
+),
+(
+    1602, 1001, 1501,
+    'Bateria para iPhone 11', 'BAT-IP11',
+    2, 0, 2,
+    110.00, 189.00,
+    'Baterias', 1
+),
+(
+    1603, 1001, 1501,
+    'Conector de carga USB-C', 'CON-USB-C',
+    8, 1, 3,
+    18.50, 45.00,
+    'Conectores', 1
+),
+(
+    1604, 1001, 1501,
+    'Flex de carga Motorola Moto G60', 'FLEX-MG60',
+    1, 0, 2,
+    68.00, 129.00,
+    'Flex', 1
+);
+
+-- ---------------------------------------------------------------------------
+-- 9. ORDENS DE SERVIÇO
+--    New schema: ordens_servico (not "os")
+--    id_criador (not id_usuario_abertura)
+--    equipamento_tipo/marca/modelo/identificador (not id_equipamento FK)
+--    relato (not relato_problema)
+--    status values differ from old schema
+--    Extra columns from migration 001: tipo_documento, prioridade,
+--      id_tecnico_responsavel, prazo_garantia_dias, etc.
+-- ---------------------------------------------------------------------------
+INSERT INTO ordens_servico (
+    id_os, id_empresa, numero_os,
+    id_cliente, id_criador,
+    status, tipo_documento, prioridade,
+    equipamento_tipo, equipamento_marca, equipamento_modelo, equipamento_identificador,
+    relato,
+    id_tecnico_responsavel, prazo_garantia_dias,
+    subtotal, desconto_percentual, valor_desconto, valor_liquido,
+    aberta_em, concluida_em
+) VALUES
+(
+    1701, 1001, 2026001,
+    1303, 1102,
+    'Concluída', 'OS', 'Média',
+    'Smartphone', 'Apple', 'iPhone 11', 'DEMO-AP-IP11-003',
+    'Bateria descarrega rapidamente e o aparelho desliga antes de atingir 10%.',
+    1201, 90,
+    309.00, 3.24, 10.00, 299.00,
+    '2026-11-10 09:20:00', '2026-11-12 16:40:00'
+),
+(
+    1702, 1001, 2026002,
+    1302, 1102,
+    'Aguardando Peças', 'OS', 'Média',
+    'Smartphone', 'Samsung', 'Galaxy A34', 'DEMO-SM-A34-002',
+    'Tela apresenta linhas verticais e nao responde ao toque em parte da area.',
+    1202, 90,
+    449.00, 0.00, 0.00, 449.00,
+    '2026-11-25 10:15:00', NULL
+),
+(
+    1703, 1001, 2026003,
+    1301, 1102,
+    'Em Atendimento', 'OS', 'Média',
+    'Notebook', 'Dell', 'Latitude 5420', 'DEMO-DL-5420-001',
+    'Notebook nao reconhece o carregador e apresenta falha na conexao USB-C.',
+    1202, 90,
+    165.00, 0.00, 0.00, 165.00,
+    '2026-11-27 14:30:00', NULL
+),
+(
+    1704, 1001, 2026004,
+    1304, 1102,
+    'Concluída', 'OS', 'Média',
+    'Smartphone', 'Motorola', 'Moto G60', 'DEMO-MO-G60-004',
+    'Aparelho carrega somente quando o cabo fica inclinado.',
+    1201, 90,
+    219.00, 4.11, 9.00, 210.00,
+    '2026-11-12 11:00:00', '2026-11-14 15:10:00'
+);
+
+-- ---------------------------------------------------------------------------
+-- 10. ITENS DAS OS
+-- ---------------------------------------------------------------------------
+INSERT INTO itens_os (
+    id_item_os, id_empresa, id_os,
+    tipo, id_servico, id_peca,
+    descricao, quantidade, valor_unitario, valor_total
+) VALUES
+(
+    1801, 1001, 1701,
+    'PECA', NULL, 1602,
+    'Bateria para iPhone 11', 1, 189.00, 189.00
+),
+(
+    1802, 1001, 1701,
+    'SERVICO', 1606, NULL,
+    'Mao de obra de reparo eletronico', 1, 120.00, 120.00
+),
+(
+    1803, 1001, 1702,
+    'PECA', NULL, 1601,
+    'Display Samsung Galaxy A34', 1, 389.00, 389.00
+),
+(
+    1804, 1001, 1702,
+    'SERVICO', 1605, NULL,
+    'Diagnostico tecnico', 1, 60.00, 60.00
+),
+(
+    1805, 1001, 1703,
+    'PECA', NULL, 1603,
+    'Conector de carga USB-C', 1, 45.00, 45.00
+),
+(
+    1806, 1001, 1703,
+    'SERVICO', 1606, NULL,
+    'Mao de obra de reparo eletronico', 1, 120.00, 120.00
+),
+(
+    1807, 1001, 1704,
+    'PECA', NULL, 1604,
+    'Flex de carga Motorola Moto G60', 1, 129.00, 129.00
+),
+(
+    1808, 1001, 1704,
+    'SERVICO', 1607, NULL,
+    'Servico de substituicao de componente', 1, 90.00, 90.00
+);
+
+COMMIT;
+
+SET FOREIGN_KEY_CHECKS = 1;
+
+-- ---------------------------------------------------------------------------
+-- VERIFICAÇÃO
+-- ---------------------------------------------------------------------------
+SELECT 'empresas'       AS tabela, COUNT(*) AS linhas FROM empresas       WHERE id_empresa = 1001
+UNION ALL
+SELECT 'usuarios',       COUNT(*) FROM usuarios       WHERE id_empresa = 1001
+UNION ALL
+SELECT 'funcionarios',   COUNT(*) FROM funcionarios   WHERE id_empresa = 1001
+UNION ALL
+SELECT 'clientes',       COUNT(*) FROM clientes       WHERE id_empresa = 1001
+UNION ALL
+SELECT 'fornecedores',   COUNT(*) FROM fornecedores   WHERE id_empresa = 1001
+UNION ALL
+SELECT 'servicos',       COUNT(*) FROM servicos        WHERE id_empresa = 1001
+UNION ALL
+SELECT 'itens_estoque',  COUNT(*) FROM itens_estoque  WHERE id_empresa = 1001
+UNION ALL
+SELECT 'ordens_servico', COUNT(*) FROM ordens_servico WHERE id_empresa = 1001
+UNION ALL
+SELECT 'itens_os',       COUNT(*) FROM itens_os       WHERE id_empresa = 1001;
