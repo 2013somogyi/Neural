@@ -33,12 +33,13 @@ INSERT INTO empresas (
     uf,
     cep,
     modelo_estoque,
+    proximo_numero_os,
     ativo
 ) VALUES (
     1001,
     'Horizonte Assistencia Tecnica',
     'Horizonte Solucoes em Tecnologia Ltda.',
-    '00000000000100',          -- CNPJ digits-only (14 chars)
+    '10000000000145',          -- CNPJ fictício válido para testes
     'contato@horizonte.example',
     '11400012340',             -- phone digits-only (11 chars)
     'Rua das Oficinas',
@@ -49,6 +50,7 @@ INSERT INTO empresas (
     'SP',
     '04000000',                -- CEP digits-only (8 chars)
     'Com Estoque',
+    2026005,
     1
 );
 
@@ -124,13 +126,13 @@ INSERT INTO funcionarios (
 ) VALUES
 (
     1201, 1001, 1103,
-    'Ana Paula Nogueira', '00000000011',
+    'Ana Paula Nogueira', '10000000523',
     'Tecnico', 3800.00, NULL,
     1
 ),
 (
     1202, 1001, 1104,
-    'Bruno Martins Ferreira', '00000000022',
+    'Bruno Martins Ferreira', '10000000604',
     'Tecnico', 3400.00, NULL,
     1
 );
@@ -153,28 +155,28 @@ INSERT INTO clientes (
     1301, 1001,
     'Mariana Almeida Costa', '11900000101', 'mariana.costa@example.com',
     '04119000', 'Rua Afonso Celso', '310', 'Vila Mariana', 'Sao Paulo', 'SP',
-    '00000000001', 'Proximo ao metrô Vila Mariana',
+    '10000000108', 'Proximo ao metrô Vila Mariana',
     1
 ),
 (
     1302, 1001,
     'Rafael de Souza Mendes', '11900000102', 'rafael.mendes@example.com',
     '04010100', 'Rua Domingos de Morais', '840', 'Vila Mariana', 'Sao Paulo', 'SP',
-    '00000000002', NULL,
+    '10000000280', NULL,
     1
 ),
 (
     1303, 1001,
     'Camila Rodrigues Barros', '11900000103', 'camila.barros@example.com',
     '04102000', 'Rua Vergueiro', '1550', 'Paraiso', 'Sao Paulo', 'SP',
-    '00000000003', NULL,
+    '10000000361', NULL,
     1
 ),
 (
     1304, 1001,
     'Paulo Henrique Ribeiro', '11900000104', 'paulo.ribeiro@example.com',
     '04015000', 'Rua Joaquim Tavora', '620', 'Vila Mariana', 'Sao Paulo', 'SP',
-    '00000000004', NULL,
+    '10000000442', NULL,
     1
 );
 
@@ -190,13 +192,13 @@ INSERT INTO fornecedores (
 ) VALUES
 (
     1501, 1001,
-    'Distribuidora Central de Componentes Ltda.', '00000000000200',
+    'Distribuidora Central de Componentes Ltda.', '10000000000226',
     '11300015010', 'vendas@centralcomponentes.example',
     1
 ),
 (
     1502, 1001,
-    'Importadora TecnoPartes Brasil Ltda.', '00000000000300',
+    'Importadora TecnoPartes Brasil Ltda.', '10000000000307',
     '11300015020', 'comercial@tecnopartes.example',
     1
 );
@@ -264,6 +266,13 @@ INSERT INTO itens_estoque (
     1, 0, 2,
     68.00, 129.00,
     'Flex', 1
+),
+(
+    1608, 1001, 1502,
+    'Display Samsung Galaxy A34', 'TEL-SAM-A34',
+    0, 0, 1,
+    270.00, 389.00,
+    'Telas', 1
 );
 
 -- ---------------------------------------------------------------------------
@@ -284,7 +293,7 @@ INSERT INTO ordens_servico (
     relato,
     id_tecnico_responsavel, prazo_garantia_dias,
     subtotal, desconto_percentual, valor_desconto, valor_liquido,
-    aberta_em, concluida_em
+    aberta_em, concluida_em, data_fim_garantia
 ) VALUES
 (
     1701, 1001, 2026001,
@@ -293,8 +302,8 @@ INSERT INTO ordens_servico (
     'Smartphone', 'Apple', 'iPhone 11', 'DEMO-AP-IP11-003',
     'Bateria descarrega rapidamente e o aparelho desliga antes de atingir 10%.',
     1201, 90,
-    309.00, 3.24, 10.00, 299.00,
-    '2026-11-10 09:20:00', '2026-11-12 16:40:00'
+    309.00, 3.24, 10.01, 298.99,
+    '2026-11-10 09:20:00', '2026-11-12 16:40:00', '2027-02-10'
 ),
 (
     1702, 1001, 2026002,
@@ -304,7 +313,7 @@ INSERT INTO ordens_servico (
     'Tela apresenta linhas verticais e nao responde ao toque em parte da area.',
     1202, 90,
     449.00, 0.00, 0.00, 449.00,
-    '2026-11-25 10:15:00', NULL
+    '2026-11-25 10:15:00', NULL, NULL
 ),
 (
     1703, 1001, 2026003,
@@ -314,7 +323,7 @@ INSERT INTO ordens_servico (
     'Notebook nao reconhece o carregador e apresenta falha na conexao USB-C.',
     1202, 90,
     165.00, 0.00, 0.00, 165.00,
-    '2026-11-27 14:30:00', NULL
+    '2026-11-27 14:30:00', NULL, NULL
 ),
 (
     1704, 1001, 2026004,
@@ -324,7 +333,7 @@ INSERT INTO ordens_servico (
     'Aparelho carrega somente quando o cabo fica inclinado.',
     1201, 90,
     219.00, 4.11, 9.00, 210.00,
-    '2026-11-12 11:00:00', '2026-11-14 15:10:00'
+    '2026-11-12 11:00:00', '2026-11-14 15:10:00', '2027-02-12'
 );
 
 -- ---------------------------------------------------------------------------
@@ -347,7 +356,7 @@ INSERT INTO itens_os (
 ),
 (
     1803, 1001, 1702,
-    'PECA', NULL, 1601,
+    'PECA', NULL, 1608,
     'Display Samsung Galaxy A34', 1, 389.00, 389.00
 ),
 (
@@ -375,6 +384,51 @@ INSERT INTO itens_os (
     'SERVICO', 1607, NULL,
     'Servico de substituicao de componente', 1, 90.00, 90.00
 );
+
+INSERT INTO reservas_estoque (
+    id_reserva, id_empresa, id_item_os, id_peca, quantidade, status
+) VALUES (
+    1, 1001, 1805, 1603, 1, 'ACTIVE'
+);
+
+INSERT INTO movimentacoes_estoque (
+    id_movimentacao, id_empresa, id_peca, id_os, id_usuario,
+    tipo, quantidade_anterior, delta, quantidade_posterior, motivo
+) VALUES
+(2101, 1001, 1601, NULL, 1101, 'ENTRADA', 0, 3, 3, 'Saldo inicial de demonstração.'),
+(2102, 1001, 1602, NULL, 1101, 'ENTRADA', 0, 3, 3, 'Saldo inicial de demonstração.'),
+(2103, 1001, 1602, 1701, 1103, 'CONSUMO', 3, -1, 2, 'Peça aplicada na OS 2026001.'),
+(2104, 1001, 1603, NULL, 1101, 'ENTRADA', 0, 8, 8, 'Saldo inicial de demonstração.'),
+(2105, 1001, 1603, 1703, 1103, 'RESERVA', 8, 0, 8, 'Reserva da peça para a OS 2026003.'),
+(2106, 1001, 1604, NULL, 1101, 'ENTRADA', 0, 2, 2, 'Saldo inicial de demonstração.'),
+(2107, 1001, 1604, 1704, 1103, 'CONSUMO', 2, -1, 1, 'Peça aplicada na OS 2026004.');
+
+INSERT INTO alertas_estoque (
+    id_alerta, id_empresa, id_peca, id_os, episodio,
+    saldo_disponivel_no_alerta, estoque_minimo, status
+) VALUES (
+    1, 1001, 1604, 1704, 1, 1, 2, 'OPEN'
+);
+
+INSERT INTO minutas_compra (
+    id_minuta, id_empresa, id_alerta, status
+) VALUES (
+    1, 1001, 1, 'DRAFT'
+);
+
+INSERT INTO itens_minuta_compra (
+    id_minuta, id_empresa, id_peca, quantidade_sugerida
+) VALUES (
+    1, 1001, 1604, 1
+);
+
+INSERT INTO os_historico_status (
+    id_empresa, id_os, status_anterior, status_novo, id_usuario_mudou
+) VALUES
+(1001, 1701, 'Em Atendimento', 'Concluída', 1101),
+(1001, 1702, 'Em Atendimento', 'Aguardando Peças', 1101),
+(1001, 1703, 'Aprovada', 'Em Atendimento', 1101),
+(1001, 1704, 'Em Atendimento', 'Concluída', 1101);
 
 COMMIT;
 

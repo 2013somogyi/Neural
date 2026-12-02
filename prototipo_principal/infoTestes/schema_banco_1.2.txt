@@ -1,464 +1,329 @@
-/* =====================================================================
-   NEURAL ERP - SCHEMA SIMPLIFICADO
-   Compatibilidade: MySQL 5.7+ e MariaDB (versões com InnoDB e utf8mb4)
+-- Execute tudo de uma vez no editor SQL. Use somente para criar uma base nova.
+CREATE DATABASE IF NOT EXISTS NEURAL
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE NEURAL;
 
-   O que este arquivo cria:
-   - Empresas e usuários
-   - Técnicos e clientes
-   - Equipamentos
-   - Fornecedores e produtos/serviços
-   - Ordens de serviço e seus itens
-   - Compras e seus itens
-   - Controle básico de estoque
-   - Contas a receber e a pagar
-
-   Compatibilidade:
-   - Usa utf8mb4_unicode_ci, que também funciona em versões anteriores
-     ao MySQL 8.0.1 e em versões comuns do MariaDB.
-   - Não usa triggers, procedures, functions, views, JSON, CHECK ou
-     colunas calculadas (recursos que podem variar entre versões).
-
-   IMPORTANTE:
-   - numero_os e numero_compra são informados pela aplicação.
-   - Os totais da OS e da compra são calculados/atualizados pela aplicação.
-   - Ao movimentar o estoque, a aplicação deve atualizar produtos.quantidade_estoque
-     e inserir o registro correspondente em estoque_movimentacoes na mesma transação.
-   - As relações com id_empresa impedem que registros de empresas diferentes
-     sejam relacionados pelas principais chaves estrangeiras.
-   ===================================================================== */
-
-CREATE DATABASE IF NOT EXISTS neural
-    DEFAULT CHARACTER SET utf8mb4
-    COLLATE utf8mb4_unicode_ci;
-
-USE neural;
-SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
-
-/* =====================================================================
-   1. EMPRESAS E USUÁRIOS
-   ===================================================================== */
-
--- Dados principais da empresa que utiliza o sistema.
-CREATE TABLE empresas (
-    id_empresa      BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    nome_juridico   VARCHAR(255) NOT NULL,
-    nome_fantasia   VARCHAR(255) NULL,
-    cnpj            VARCHAR(20) NOT NULL,
-    telefone        VARCHAR(30) NULL,
-    email           VARCHAR(255) NULL,
-    logradouro      VARCHAR(255) NULL,
-    numero          VARCHAR(20) NULL,
-    bairro          VARCHAR(100) NULL,
-    cidade          VARCHAR(100) NULL,
-    uf              CHAR(2) NULL,
-    cep             VARCHAR(10) NULL,
-    plano           VARCHAR(50) NOT NULL DEFAULT 'Prime',
-    ativo           TINYINT(1) NOT NULL DEFAULT 1,
-    created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    PRIMARY KEY (id_empresa),
-    UNIQUE KEY uq_empresas_cnpj (cnpj)
+CREATE TABLE IF NOT EXISTS empresas (
+  id_empresa BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  nome VARCHAR(255) NOT NULL,
+  nome_juridico VARCHAR(255) NOT NULL,
+  cnpj_normalizado CHAR(14) NOT NULL UNIQUE,
+  email VARCHAR(255) NOT NULL,
+  telefone_normalizado VARCHAR(11),
+  logo_url TEXT,
+  logradouro VARCHAR(255),
+  numero VARCHAR(30),
+  complemento VARCHAR(100),
+  bairro VARCHAR(100),
+  cidade VARCHAR(100),
+  uf CHAR(2),
+  cep CHAR(8),
+  horario_funcionamento VARCHAR(100),
+  modelo_estoque VARCHAR(30) NOT NULL DEFAULT 'Com Estoque',
+  proximo_numero_os BIGINT UNSIGNED NOT NULL DEFAULT 1,
+  prazo_garantia_dias TINYINT UNSIGNED NOT NULL DEFAULT 90,
+  ativo TINYINT(1) NOT NULL DEFAULT 1,
+  criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  atualizado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Usuários que podem entrar no sistema. A senha deve ser salva como hash.
-CREATE TABLE usuarios (
-    id_usuario   BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    id_empresa   BIGINT UNSIGNED NOT NULL,
-    nome         VARCHAR(255) NOT NULL,
-    login        VARCHAR(100) NOT NULL,
-    email        VARCHAR(255) NULL,
-    senha_hash   VARCHAR(255) NOT NULL,
-    perfil       ENUM('ADMIN','GERENTE','ATENDENTE','TECNICO','FINANCEIRO') NOT NULL DEFAULT 'ATENDENTE',
-    ativo        TINYINT(1) NOT NULL DEFAULT 1,
-    created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    PRIMARY KEY (id_usuario),
-    UNIQUE KEY uq_usuarios_empresa_id (id_empresa, id_usuario),
-    UNIQUE KEY uq_usuarios_login (id_empresa, login),
-    CONSTRAINT fk_usuarios_empresa
-        FOREIGN KEY (id_empresa) REFERENCES empresas (id_empresa)
-        ON DELETE RESTRICT
+CREATE TABLE IF NOT EXISTS usuarios (
+  id_usuario BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_empresa BIGINT UNSIGNED NOT NULL,
+  nome VARCHAR(255) NOT NULL,
+  email VARCHAR(255) NOT NULL,
+  login_normalizado VARCHAR(100) NOT NULL UNIQUE,
+  senha_hash VARCHAR(255) NOT NULL,
+  perfil ENUM('ADMIN','GERENTE','SUPERVISOR','FINANCEIRO','ATENDENTE','TECNICO','SUPRIMENTOS','ESTOQUISTA') NOT NULL,
+  ativo TINYINT(1) NOT NULL DEFAULT 1,
+  criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  atualizado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_usuario_empresa_id (id_empresa, id_usuario),
+  UNIQUE KEY uq_usuario_email (id_empresa, email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-/* =====================================================================
-   2. TÉCNICOS E CLIENTES
-   ===================================================================== */
-
--- Cadastro profissional dos técnicos. O acesso ao sistema é opcional.
-CREATE TABLE tecnicos (
-    id_tecnico           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    id_empresa           BIGINT UNSIGNED NOT NULL,
-    id_usuario           BIGINT UNSIGNED NULL,
-    nome                 VARCHAR(255) NOT NULL,
-    cpf                  VARCHAR(20) NULL,
-    especialidade        VARCHAR(150) NULL,
-    salario_fixo         DECIMAL(12,2) NOT NULL DEFAULT 0.00,
-    comissao_percentual  DECIMAL(5,2) NOT NULL DEFAULT 0.00,
-    ativo                TINYINT(1) NOT NULL DEFAULT 1,
-    created_at           DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at           DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    PRIMARY KEY (id_tecnico),
-    UNIQUE KEY uq_tecnicos_empresa_id (id_empresa, id_tecnico),
-    UNIQUE KEY uq_tecnicos_usuario (id_empresa, id_usuario),
-    CONSTRAINT fk_tecnicos_empresa
-        FOREIGN KEY (id_empresa) REFERENCES empresas (id_empresa)
-        ON DELETE RESTRICT,
-    CONSTRAINT fk_tecnicos_usuario
-        FOREIGN KEY (id_empresa, id_usuario) REFERENCES usuarios (id_empresa, id_usuario)
-        ON DELETE RESTRICT
+CREATE TABLE IF NOT EXISTS assinaturas (
+  id_assinatura BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_empresa BIGINT UNSIGNED NOT NULL,
+  status ENUM('ACTIVE','PAST_DUE','CANCELED','EXPIRED') NOT NULL,
+  inicia_em DATETIME NOT NULL,
+  termina_em DATETIME,
+  provedor_referencia VARCHAR(255)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Pessoas ou empresas atendidas pela assistência técnica.
-CREATE TABLE clientes (
-    id_cliente      BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    id_empresa      BIGINT UNSIGNED NOT NULL,
-    tipo_pessoa     ENUM('F','J') NOT NULL DEFAULT 'F',
-    nome_completo   VARCHAR(255) NOT NULL,
-    cpf_cnpj        VARCHAR(20) NULL,
-    telefone        VARCHAR(30) NULL,
-    email           VARCHAR(255) NULL,
-    logradouro      VARCHAR(255) NULL,
-    numero          VARCHAR(20) NULL,
-    bairro          VARCHAR(100) NULL,
-    cidade          VARCHAR(100) NULL,
-    uf              CHAR(2) NULL,
-    cep             VARCHAR(10) NULL,
-    observacoes     TEXT NULL,
-    ativo           TINYINT(1) NOT NULL DEFAULT 1,
-    created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    PRIMARY KEY (id_cliente),
-    UNIQUE KEY uq_clientes_empresa_id (id_empresa, id_cliente),
-    KEY idx_clientes_nome (id_empresa, nome_completo),
-    KEY idx_clientes_documento (id_empresa, cpf_cnpj),
-    CONSTRAINT fk_clientes_empresa
-        FOREIGN KEY (id_empresa) REFERENCES empresas (id_empresa)
-        ON DELETE RESTRICT
+CREATE TABLE IF NOT EXISTS clientes (
+  id_cliente BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_empresa BIGINT UNSIGNED NOT NULL,
+  nome VARCHAR(255) NOT NULL,
+  cpf_cnpj VARCHAR(14),
+  rg VARCHAR(30),
+  telefone_normalizado VARCHAR(11) NOT NULL,
+  email VARCHAR(255),
+  cep CHAR(8),
+  logradouro VARCHAR(255),
+  numero VARCHAR(30),
+  complemento VARCHAR(100),
+  bairro VARCHAR(100),
+  cidade VARCHAR(100),
+  uf CHAR(2),
+  ponto_referencia VARCHAR(255),
+  detalhes_geral TEXT,
+  ativo TINYINT(1) NOT NULL DEFAULT 1,
+  criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  atualizado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_cliente_empresa_id (id_empresa, id_cliente),
+  UNIQUE KEY uq_cliente_telefone (id_empresa, telefone_normalizado),
+  UNIQUE KEY uq_cliente_documento (id_empresa, cpf_cnpj)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Aparelhos cadastrados para um cliente. Um mesmo equipamento pode aparecer em várias OS.
-CREATE TABLE equipamentos (
-    id_equipamento  BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    id_empresa      BIGINT UNSIGNED NOT NULL,
-    id_cliente      BIGINT UNSIGNED NOT NULL,
-    tipo            VARCHAR(100) NULL,
-    marca           VARCHAR(100) NULL,
-    modelo          VARCHAR(100) NULL,
-    numero_serie    VARCHAR(100) NULL,
-    observacoes     TEXT NULL,
-    created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    PRIMARY KEY (id_equipamento),
-    UNIQUE KEY uq_equipamentos_empresa_id (id_empresa, id_equipamento),
-    KEY idx_equipamentos_cliente (id_empresa, id_cliente),
-    CONSTRAINT fk_equipamentos_empresa
-        FOREIGN KEY (id_empresa) REFERENCES empresas (id_empresa)
-        ON DELETE RESTRICT,
-    CONSTRAINT fk_equipamentos_cliente
-        FOREIGN KEY (id_empresa, id_cliente) REFERENCES clientes (id_empresa, id_cliente)
-        ON DELETE RESTRICT
+CREATE TABLE IF NOT EXISTS fornecedores (
+  id_fornecedor BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_empresa BIGINT UNSIGNED NOT NULL,
+  nome VARCHAR(255) NOT NULL,
+  cnpj_normalizado CHAR(14) NOT NULL,
+  telefone_normalizado VARCHAR(11),
+  email VARCHAR(255),
+  produtos TEXT,
+  ativo TINYINT(1) NOT NULL DEFAULT 1,
+  criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  atualizado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_fornecedor_empresa_id (id_empresa, id_fornecedor),
+  UNIQUE KEY uq_fornecedor_cnpj (id_empresa, cnpj_normalizado)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-/* =====================================================================
-   3. FORNECEDORES E PRODUTOS/SERVIÇOS
-   ===================================================================== */
-
--- Empresas ou pessoas que fornecem peças e materiais.
-CREATE TABLE fornecedores (
-    id_fornecedor  BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    id_empresa     BIGINT UNSIGNED NOT NULL,
-    nome           VARCHAR(255) NOT NULL,
-    cnpj           VARCHAR(20) NULL,
-    telefone       VARCHAR(30) NULL,
-    email          VARCHAR(255) NULL,
-    observacoes    TEXT NULL,
-    ativo          TINYINT(1) NOT NULL DEFAULT 1,
-    created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    PRIMARY KEY (id_fornecedor),
-    UNIQUE KEY uq_fornecedores_empresa_id (id_empresa, id_fornecedor),
-    KEY idx_fornecedores_nome (id_empresa, nome),
-    CONSTRAINT fk_fornecedores_empresa
-        FOREIGN KEY (id_empresa) REFERENCES empresas (id_empresa)
-        ON DELETE RESTRICT
+CREATE TABLE IF NOT EXISTS funcionarios (
+  id_funcionario BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_empresa BIGINT UNSIGNED NOT NULL,
+  id_usuario BIGINT UNSIGNED,
+  nome VARCHAR(255) NOT NULL,
+  cpf_normalizado CHAR(11),
+  telefone_normalizado VARCHAR(11),
+  cargo VARCHAR(100) NOT NULL DEFAULT 'Técnico',
+  salario_fixo DECIMAL(10,2) NOT NULL DEFAULT 0,
+  ativo TINYINT(1) NOT NULL DEFAULT 1,
+  criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_funcionario_empresa_id (id_empresa, id_funcionario),
+  UNIQUE KEY uq_funcionario_usuario (id_empresa, id_usuario),
+  UNIQUE KEY uq_funcionario_cpf (id_empresa, cpf_normalizado)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Catálogo único de peças e serviços.
--- Para serviços, use tipo='SERVICO' e controla_estoque=0.
--- Para peças, use tipo='PECA' e controle o saldo pelo campo quantidade_estoque.
-CREATE TABLE produtos (
-    id_produto          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    id_empresa          BIGINT UNSIGNED NOT NULL,
-    tipo                ENUM('PECA','SERVICO') NOT NULL DEFAULT 'PECA',
-    codigo              VARCHAR(60) NULL,
-    nome                VARCHAR(255) NOT NULL,
-    descricao           TEXT NULL,
-    marca               VARCHAR(100) NULL,
-    unidade             VARCHAR(10) NOT NULL DEFAULT 'UN',
-    controla_estoque    TINYINT(1) NOT NULL DEFAULT 1,
-    quantidade_estoque  DECIMAL(12,3) NOT NULL DEFAULT 0.000,
-    estoque_minimo      DECIMAL(12,3) NOT NULL DEFAULT 0.000,
-    custo_unitario      DECIMAL(12,2) NOT NULL DEFAULT 0.00,
-    preco_venda         DECIMAL(12,2) NOT NULL DEFAULT 0.00,
-    garantia_dias       SMALLINT UNSIGNED NOT NULL DEFAULT 90,
-    ativo               TINYINT(1) NOT NULL DEFAULT 1,
-    created_at          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    PRIMARY KEY (id_produto),
-    UNIQUE KEY uq_produtos_empresa_id (id_empresa, id_produto),
-    UNIQUE KEY uq_produtos_codigo (id_empresa, codigo),
-    KEY idx_produtos_nome (id_empresa, nome),
-    CONSTRAINT fk_produtos_empresa
-        FOREIGN KEY (id_empresa) REFERENCES empresas (id_empresa)
-        ON DELETE RESTRICT
+CREATE TABLE IF NOT EXISTS servicos (
+  id_servico BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_empresa BIGINT UNSIGNED NOT NULL,
+  nome VARCHAR(255) NOT NULL,
+  descricao TEXT,
+  preco DECIMAL(12,2) NOT NULL DEFAULT 0,
+  ativo TINYINT(1) NOT NULL DEFAULT 1,
+  UNIQUE KEY uq_servico_empresa_id (id_empresa, id_servico)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-/* =====================================================================
-   4. ORDENS DE SERVIÇO
-   ===================================================================== */
-
--- Dados principais da OS. O número é definido pela aplicação e deve ser único na empresa.
-CREATE TABLE os (
-    id_os                  BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    id_empresa             BIGINT UNSIGNED NOT NULL,
-    numero_os              INT UNSIGNED NOT NULL,
-    id_cliente             BIGINT UNSIGNED NOT NULL,
-    id_equipamento         BIGINT UNSIGNED NULL,
-    id_tecnico_responsavel BIGINT UNSIGNED NULL,
-    id_usuario_abertura    BIGINT UNSIGNED NULL,
-    status                 ENUM('ABERTA','EM_ANALISE','AGUARDANDO_APROVACAO','APROVADA','AGUARDANDO_PECAS','EM_REPARO','CONCLUIDA','ENTREGUE','CANCELADA') NOT NULL DEFAULT 'ABERTA',
-    prioridade             ENUM('BAIXA','MEDIA','ALTA','URGENTE') NOT NULL DEFAULT 'MEDIA',
-    relato_problema        TEXT NULL,
-    defeito_constatado     TEXT NULL,
-    data_abertura          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    data_previsao_entrega  DATE NULL,
-    data_conclusao         DATETIME NULL,
-    prazo_garantia_dias    SMALLINT UNSIGNED NOT NULL DEFAULT 90,
-    valor_produtos         DECIMAL(12,2) NOT NULL DEFAULT 0.00,
-    valor_servicos         DECIMAL(12,2) NOT NULL DEFAULT 0.00,
-    valor_desconto         DECIMAL(12,2) NOT NULL DEFAULT 0.00,
-    valor_acrescimo        DECIMAL(12,2) NOT NULL DEFAULT 0.00,
-    valor_total            DECIMAL(12,2) NOT NULL DEFAULT 0.00,
-    observacoes            TEXT NULL,
-    created_at             DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at             DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    PRIMARY KEY (id_os),
-    UNIQUE KEY uq_os_empresa_id (id_empresa, id_os),
-    UNIQUE KEY uq_os_numero (id_empresa, numero_os),
-    KEY idx_os_cliente (id_empresa, id_cliente),
-    KEY idx_os_status (id_empresa, status),
-    CONSTRAINT fk_os_empresa
-        FOREIGN KEY (id_empresa) REFERENCES empresas (id_empresa)
-        ON DELETE RESTRICT,
-    CONSTRAINT fk_os_cliente
-        FOREIGN KEY (id_empresa, id_cliente) REFERENCES clientes (id_empresa, id_cliente)
-        ON DELETE RESTRICT,
-    CONSTRAINT fk_os_equipamento
-        FOREIGN KEY (id_empresa, id_equipamento) REFERENCES equipamentos (id_empresa, id_equipamento)
-        ON DELETE RESTRICT,
-    CONSTRAINT fk_os_tecnico
-        FOREIGN KEY (id_empresa, id_tecnico_responsavel) REFERENCES tecnicos (id_empresa, id_tecnico)
-        ON DELETE RESTRICT,
-    CONSTRAINT fk_os_usuario
-        FOREIGN KEY (id_empresa, id_usuario_abertura) REFERENCES usuarios (id_empresa, id_usuario)
-        ON DELETE RESTRICT
+CREATE TABLE IF NOT EXISTS itens_estoque (
+  id_peca BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_empresa BIGINT UNSIGNED NOT NULL,
+  id_fornecedor BIGINT UNSIGNED NOT NULL,
+  nome VARCHAR(255) NOT NULL,
+  categoria VARCHAR(100),
+  sku VARCHAR(100),
+  saldo_fisico INT UNSIGNED NOT NULL DEFAULT 0,
+  saldo_reservado INT UNSIGNED NOT NULL DEFAULT 0,
+  saldo_disponivel INT AS (
+    CAST(saldo_fisico AS SIGNED) - CAST(saldo_reservado AS SIGNED)
+  ) STORED,
+  estoque_minimo INT UNSIGNED NOT NULL DEFAULT 0,
+  custo_unitario DECIMAL(12,2) NOT NULL DEFAULT 0,
+  preco_venda DECIMAL(12,2) NOT NULL DEFAULT 0,
+  ativo TINYINT(1) NOT NULL DEFAULT 1,
+  criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  atualizado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_peca_empresa_id (id_empresa, id_peca),
+  UNIQUE KEY uq_peca_sku (id_empresa, sku)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Peças e serviços que compõem uma OS. Os valores totais são atualizados pela aplicação.
-CREATE TABLE os_itens (
-    id_os_item          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    id_empresa          BIGINT UNSIGNED NOT NULL,
-    id_os               BIGINT UNSIGNED NOT NULL,
-    id_produto          BIGINT UNSIGNED NULL,
-    tipo_item           ENUM('PECA','SERVICO') NOT NULL,
-    descricao           VARCHAR(255) NOT NULL,
-    quantidade          DECIMAL(12,3) NOT NULL DEFAULT 1.000,
-    valor_unitario      DECIMAL(12,2) NOT NULL DEFAULT 0.00,
-    valor_desconto      DECIMAL(12,2) NOT NULL DEFAULT 0.00,
-    custo_unitario      DECIMAL(12,2) NOT NULL DEFAULT 0.00,
-    origem_suprimento   ENUM('ESTOQUE','COMPRA_DIRETA','CLIENTE_FORNECE','NAO_APLICA') NOT NULL DEFAULT 'NAO_APLICA',
-    status_suprimento   ENUM('PENDENTE','RESERVADO','SOLICITADO','RECEBIDO','APLICADO','CANCELADO') NOT NULL DEFAULT 'PENDENTE',
-    observacoes         VARCHAR(500) NULL,
-    created_at          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    PRIMARY KEY (id_os_item),
-    UNIQUE KEY uq_os_itens_empresa_id (id_empresa, id_os_item),
-    KEY idx_os_itens_os (id_empresa, id_os),
-    CONSTRAINT fk_os_itens_empresa
-        FOREIGN KEY (id_empresa) REFERENCES empresas (id_empresa)
-        ON DELETE RESTRICT,
-    CONSTRAINT fk_os_itens_os
-        FOREIGN KEY (id_empresa, id_os) REFERENCES os (id_empresa, id_os)
-        ON DELETE RESTRICT,
-    CONSTRAINT fk_os_itens_produto
-        FOREIGN KEY (id_empresa, id_produto) REFERENCES produtos (id_empresa, id_produto)
-        ON DELETE RESTRICT
+CREATE TABLE IF NOT EXISTS ordens_servico (
+  id_os BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_empresa BIGINT UNSIGNED NOT NULL,
+  numero_os BIGINT UNSIGNED NOT NULL,
+  id_cliente BIGINT UNSIGNED NOT NULL,
+  id_criador BIGINT UNSIGNED NOT NULL,
+  id_tecnico_responsavel BIGINT UNSIGNED,
+  tipo_documento VARCHAR(50) NOT NULL DEFAULT 'OS',
+  prioridade VARCHAR(50) NOT NULL DEFAULT 'Média',
+  status ENUM('Aberta','Em Orçamento','Aprovada','Em Atendimento','Aguardando Peças','Concluída','Cancelada') NOT NULL DEFAULT 'Aberta',
+  equipamento_tipo VARCHAR(100) NOT NULL,
+  equipamento_marca VARCHAR(100),
+  equipamento_modelo VARCHAR(100),
+  equipamento_identificador VARCHAR(100),
+  relato TEXT NOT NULL,
+  garantia TINYINT(1) NOT NULL DEFAULT 0,
+  prazo_garantia_dias INT UNSIGNED NOT NULL DEFAULT 90,
+  condicoes_equipamento TEXT,
+  acessorios TEXT,
+  observacoes_tecnico TEXT,
+  local_atendimento VARCHAR(255),
+  data_aprovacao DATETIME,
+  data_agendamento DATETIME,
+  data_fim_garantia DATE,
+  termo_garantia TEXT,
+  assinatura_cliente_url TEXT,
+  data_assinatura DATETIME,
+  subtotal DECIMAL(12,2) NOT NULL DEFAULT 0,
+  desconto_percentual DECIMAL(5,2) NOT NULL DEFAULT 0,
+  valor_desconto DECIMAL(12,2) NOT NULL DEFAULT 0,
+  valor_liquido DECIMAL(12,2) NOT NULL DEFAULT 0,
+  motivo_cancelamento VARCHAR(500),
+  aberta_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  concluida_em DATETIME,
+  criada_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  atualizada_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  excluida_em DATETIME,
+  UNIQUE KEY uq_os_empresa_id (id_empresa, id_os),
+  UNIQUE KEY uq_os_numero (id_empresa, numero_os),
+  KEY idx_os_cliente (id_empresa, id_cliente),
+  KEY idx_os_tecnico (id_empresa, id_tecnico_responsavel)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-/* =====================================================================
-   5. COMPRAS E ESTOQUE
-   ===================================================================== */
-
--- Cabeçalho da compra feita a um fornecedor. O número é informado pela aplicação.
-CREATE TABLE compras (
-    id_compra             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    id_empresa            BIGINT UNSIGNED NOT NULL,
-    numero_compra         INT UNSIGNED NOT NULL,
-    id_fornecedor         BIGINT UNSIGNED NOT NULL,
-    id_usuario            BIGINT UNSIGNED NULL,
-    status                ENUM('RASCUNHO','SOLICITADA','RECEBIDA_PARCIAL','RECEBIDA','CANCELADA') NOT NULL DEFAULT 'RASCUNHO',
-    data_pedido           DATE NOT NULL,
-    data_prevista_entrega DATE NULL,
-    data_recebimento      DATE NULL,
-    valor_total           DECIMAL(12,2) NOT NULL DEFAULT 0.00,
-    observacoes           TEXT NULL,
-    created_at            DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at            DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    PRIMARY KEY (id_compra),
-    UNIQUE KEY uq_compras_empresa_id (id_empresa, id_compra),
-    UNIQUE KEY uq_compras_numero (id_empresa, numero_compra),
-    KEY idx_compras_status (id_empresa, status),
-    CONSTRAINT fk_compras_empresa
-        FOREIGN KEY (id_empresa) REFERENCES empresas (id_empresa)
-        ON DELETE RESTRICT,
-    CONSTRAINT fk_compras_fornecedor
-        FOREIGN KEY (id_empresa, id_fornecedor) REFERENCES fornecedores (id_empresa, id_fornecedor)
-        ON DELETE RESTRICT,
-    CONSTRAINT fk_compras_usuario
-        FOREIGN KEY (id_empresa, id_usuario) REFERENCES usuarios (id_empresa, id_usuario)
-        ON DELETE RESTRICT
+CREATE TABLE IF NOT EXISTS orcamentos (
+  id_orcamento BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_empresa BIGINT UNSIGNED NOT NULL,
+  id_os BIGINT UNSIGNED NOT NULL,
+  versao INT UNSIGNED NOT NULL DEFAULT 1,
+  status ENUM('PENDING','APPROVED','REJECTED') NOT NULL DEFAULT 'PENDING',
+  motivo_recusa VARCHAR(500),
+  emitido_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  decidido_em DATETIME,
+  UNIQUE KEY uq_orcamento_versao (id_empresa, id_os, versao)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Produtos incluídos em cada compra. id_os_item é preenchido quando a compra atende uma OS.
-CREATE TABLE compra_itens (
-    id_compra_item       BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    id_empresa           BIGINT UNSIGNED NOT NULL,
-    id_compra            BIGINT UNSIGNED NOT NULL,
-    id_produto           BIGINT UNSIGNED NULL,
-    id_os_item           BIGINT UNSIGNED NULL,
-    descricao            VARCHAR(255) NOT NULL,
-    quantidade           DECIMAL(12,3) NOT NULL,
-    quantidade_recebida  DECIMAL(12,3) NOT NULL DEFAULT 0.000,
-    custo_unitario       DECIMAL(12,2) NOT NULL DEFAULT 0.00,
-    created_at           DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (id_compra_item),
-    UNIQUE KEY uq_compra_itens_empresa_id (id_empresa, id_compra_item),
-    KEY idx_compra_itens_compra (id_empresa, id_compra),
-    CONSTRAINT fk_compra_itens_empresa
-        FOREIGN KEY (id_empresa) REFERENCES empresas (id_empresa)
-        ON DELETE RESTRICT,
-    CONSTRAINT fk_compra_itens_compra
-        FOREIGN KEY (id_empresa, id_compra) REFERENCES compras (id_empresa, id_compra)
-        ON DELETE RESTRICT,
-    CONSTRAINT fk_compra_itens_produto
-        FOREIGN KEY (id_empresa, id_produto) REFERENCES produtos (id_empresa, id_produto)
-        ON DELETE RESTRICT,
-    CONSTRAINT fk_compra_itens_os_item
-        FOREIGN KEY (id_empresa, id_os_item) REFERENCES os_itens (id_empresa, id_os_item)
-        ON DELETE RESTRICT
+CREATE TABLE IF NOT EXISTS itens_os (
+  id_item_os BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_empresa BIGINT UNSIGNED NOT NULL,
+  id_os BIGINT UNSIGNED NOT NULL,
+  tipo ENUM('SERVICO','PECA') NOT NULL,
+  id_servico BIGINT UNSIGNED,
+  id_peca BIGINT UNSIGNED,
+  descricao VARCHAR(500) NOT NULL,
+  quantidade INT UNSIGNED NOT NULL,
+  valor_unitario DECIMAL(12,2) NOT NULL,
+  valor_total DECIMAL(12,2) NOT NULL,
+  UNIQUE KEY uq_item_os_empresa_id (id_empresa, id_item_os)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Histórico básico de entradas, saídas e ajustes no estoque.
--- A aplicação também deve atualizar produtos.quantidade_estoque ao registrar cada movimento.
-CREATE TABLE estoque_movimentacoes (
-    id_movimentacao  BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    id_empresa       BIGINT UNSIGNED NOT NULL,
-    id_produto       BIGINT UNSIGNED NOT NULL,
-    id_compra_item   BIGINT UNSIGNED NULL,
-    id_os_item       BIGINT UNSIGNED NULL,
-    tipo             ENUM('ENTRADA','SAIDA','AJUSTE') NOT NULL,
-    quantidade       DECIMAL(12,3) NOT NULL,
-    motivo           VARCHAR(255) NULL,
-    created_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (id_movimentacao),
-    KEY idx_movimentacoes_produto (id_empresa, id_produto, created_at),
-    CONSTRAINT fk_movimentacoes_empresa
-        FOREIGN KEY (id_empresa) REFERENCES empresas (id_empresa)
-        ON DELETE RESTRICT,
-    CONSTRAINT fk_movimentacoes_produto
-        FOREIGN KEY (id_empresa, id_produto) REFERENCES produtos (id_empresa, id_produto)
-        ON DELETE RESTRICT,
-    CONSTRAINT fk_movimentacoes_compra_item
-        FOREIGN KEY (id_empresa, id_compra_item) REFERENCES compra_itens (id_empresa, id_compra_item)
-        ON DELETE RESTRICT,
-    CONSTRAINT fk_movimentacoes_os_item
-        FOREIGN KEY (id_empresa, id_os_item) REFERENCES os_itens (id_empresa, id_os_item)
-        ON DELETE RESTRICT
+CREATE TABLE IF NOT EXISTS reservas_estoque (
+  id_reserva BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_empresa BIGINT UNSIGNED NOT NULL,
+  id_item_os BIGINT UNSIGNED NOT NULL,
+  id_peca BIGINT UNSIGNED NOT NULL,
+  quantidade INT UNSIGNED NOT NULL,
+  status ENUM('ACTIVE','RELEASED','CONSUMED') NOT NULL,
+  criada_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  atualizada_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_reserva_item (id_empresa, id_item_os)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-/* =====================================================================
-   6. FINANCEIRO BÁSICO
-   ===================================================================== */
-
--- Valores que a empresa tem a receber dos clientes, geralmente por uma OS.
-CREATE TABLE contas_receber (
-    id_conta_receber  BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    id_empresa        BIGINT UNSIGNED NOT NULL,
-    id_cliente        BIGINT UNSIGNED NOT NULL,
-    id_os             BIGINT UNSIGNED NULL,
-    descricao         VARCHAR(255) NOT NULL,
-    valor             DECIMAL(12,2) NOT NULL,
-    data_vencimento   DATE NOT NULL,
-    data_pagamento    DATE NULL,
-    forma_pagamento   VARCHAR(50) NULL,
-    status            ENUM('ABERTA','PAGA','CANCELADA') NOT NULL DEFAULT 'ABERTA',
-    created_at        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    PRIMARY KEY (id_conta_receber),
-    KEY idx_receber_vencimento (id_empresa, status, data_vencimento),
-    CONSTRAINT fk_receber_empresa
-        FOREIGN KEY (id_empresa) REFERENCES empresas (id_empresa)
-        ON DELETE RESTRICT,
-    CONSTRAINT fk_receber_cliente
-        FOREIGN KEY (id_empresa, id_cliente) REFERENCES clientes (id_empresa, id_cliente)
-        ON DELETE RESTRICT,
-    CONSTRAINT fk_receber_os
-        FOREIGN KEY (id_empresa, id_os) REFERENCES os (id_empresa, id_os)
-        ON DELETE RESTRICT
+CREATE TABLE IF NOT EXISTS movimentacoes_estoque (
+  id_movimentacao BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_empresa BIGINT UNSIGNED NOT NULL,
+  id_peca BIGINT UNSIGNED NOT NULL,
+  id_os BIGINT UNSIGNED,
+  id_usuario BIGINT UNSIGNED,
+  tipo ENUM('ENTRADA','AJUSTE','RESERVA','LIBERACAO','CONSUMO') NOT NULL,
+  quantidade_anterior INT UNSIGNED NOT NULL,
+  delta BIGINT NOT NULL,
+  quantidade_posterior INT UNSIGNED NOT NULL,
+  motivo VARCHAR(500) NOT NULL,
+  criada_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_movimentacao_item (id_empresa, id_peca, criada_em)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Valores que a empresa precisa pagar aos fornecedores ou outros credores.
-CREATE TABLE contas_pagar (
-    id_conta_pagar  BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    id_empresa      BIGINT UNSIGNED NOT NULL,
-    id_fornecedor   BIGINT UNSIGNED NULL,
-    id_compra       BIGINT UNSIGNED NULL,
-    descricao       VARCHAR(255) NOT NULL,
-    valor           DECIMAL(12,2) NOT NULL,
-    data_vencimento DATE NOT NULL,
-    data_pagamento  DATE NULL,
-    forma_pagamento VARCHAR(50) NULL,
-    status          ENUM('ABERTA','PAGA','CANCELADA') NOT NULL DEFAULT 'ABERTA',
-    created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    PRIMARY KEY (id_conta_pagar),
-    KEY idx_pagar_vencimento (id_empresa, status, data_vencimento),
-    CONSTRAINT fk_pagar_empresa
-        FOREIGN KEY (id_empresa) REFERENCES empresas (id_empresa)
-        ON DELETE RESTRICT,
-    CONSTRAINT fk_pagar_fornecedor
-        FOREIGN KEY (id_empresa, id_fornecedor) REFERENCES fornecedores (id_empresa, id_fornecedor)
-        ON DELETE RESTRICT,
-    CONSTRAINT fk_pagar_compra
-        FOREIGN KEY (id_empresa, id_compra) REFERENCES compras (id_empresa, id_compra)
-        ON DELETE RESTRICT
+CREATE TABLE IF NOT EXISTS alertas_estoque (
+  id_alerta BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_empresa BIGINT UNSIGNED NOT NULL,
+  id_peca BIGINT UNSIGNED NOT NULL,
+  id_os BIGINT UNSIGNED,
+  episodio INT UNSIGNED NOT NULL,
+  saldo_disponivel_no_alerta INT UNSIGNED NOT NULL,
+  estoque_minimo INT UNSIGNED NOT NULL,
+  status ENUM('OPEN','RESOLVED') NOT NULL DEFAULT 'OPEN',
+  criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  resolvido_em DATETIME,
+  UNIQUE KEY uq_alerta_episodio (id_empresa, id_peca, episodio)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-/* =====================================================================
-   FIM DO SCHEMA
+CREATE TABLE IF NOT EXISTS minutas_compra (
+  id_minuta BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_empresa BIGINT UNSIGNED NOT NULL,
+  id_alerta BIGINT UNSIGNED NOT NULL,
+  status ENUM('DRAFT','SENT','CANCELED') NOT NULL DEFAULT 'DRAFT',
+  criada_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_minuta_alerta (id_empresa, id_alerta)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-   Ordem básica de cadastro:
-   1. empresas
-   2. usuarios, clientes e fornecedores
-   3. tecnicos e equipamentos
-   4. produtos
-   5. os e os_itens
-   6. compras e compra_itens
-   7. estoque_movimentacoes
-   8. contas_receber e contas_pagar
+CREATE TABLE IF NOT EXISTS itens_minuta_compra (
+  id_minuta BIGINT UNSIGNED NOT NULL,
+  id_empresa BIGINT UNSIGNED NOT NULL,
+  id_peca BIGINT UNSIGNED NOT NULL,
+  quantidade_sugerida INT UNSIGNED NOT NULL,
+  PRIMARY KEY (id_minuta, id_peca)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-   Observação: este é um modelo inicial simplificado. Funções automáticas,
-   histórico detalhado de status, múltiplas filiais/locais de estoque,
-   pagamentos parciais, auditoria avançada e relatórios podem ser adicionados
-   conforme o sistema evoluir.
-   ===================================================================== */
+CREATE TABLE IF NOT EXISTS audit_logs (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  entity_name VARCHAR(80) NOT NULL,
+  entity_id BIGINT UNSIGNED NOT NULL,
+  action ENUM('CREATE','UPDATE','DELETE') NOT NULL,
+  user_id BIGINT UNSIGNED,
+  id_empresa BIGINT UNSIGNED NOT NULL,
+  `timestamp` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  changes JSON NOT NULL,
+  KEY idx_audit_entity (id_empresa, entity_name, entity_id, `timestamp`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS notification_outbox (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_empresa BIGINT UNSIGNED NOT NULL,
+  id_usuario BIGINT UNSIGNED,
+  event_type VARCHAR(80) NOT NULL,
+  recipient VARCHAR(255) NOT NULL,
+  payload JSON NOT NULL,
+  status ENUM('PENDING','SENT','FAILED') NOT NULL DEFAULT 'PENDING',
+  attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  next_attempt_at DATETIME,
+  last_error VARCHAR(1000),
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  sent_at DATETIME,
+  KEY idx_outbox_dispatch (status, next_attempt_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS comentarios_os (
+  id_comentario BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_empresa BIGINT UNSIGNED NOT NULL,
+  id_os BIGINT UNSIGNED NOT NULL,
+  id_usuario BIGINT UNSIGNED NOT NULL,
+  texto TEXT NOT NULL,
+  criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_comentarios_os (id_empresa, id_os, criado_em)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS notificacoes (
+  id_notificacao BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_empresa BIGINT UNSIGNED NOT NULL,
+  id_usuario BIGINT UNSIGNED NOT NULL,
+  tipo VARCHAR(80) NOT NULL,
+  referencia_tipo VARCHAR(80) NOT NULL,
+  referencia_id BIGINT UNSIGNED NOT NULL,
+  payload JSON NOT NULL,
+  lida_em DATETIME,
+  criada_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_notificacao_usuario (id_empresa, id_usuario, lida_em, criada_em)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS os_historico_status (
+  id_historico BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id_empresa BIGINT UNSIGNED NOT NULL,
+  id_os BIGINT UNSIGNED NOT NULL,
+  status_anterior VARCHAR(50),
+  status_novo VARCHAR(50) NOT NULL,
+  id_usuario_mudou BIGINT UNSIGNED NOT NULL,
+  criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_os_historico (id_empresa, id_os, criado_em)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -1,466 +1,457 @@
+-- =============================================================================
+-- INSERTS DE DEMONSTRAÇÃO — schema_banco_1.2
+-- Senha de todos os usuários: Teste@123
+-- Hash gerado com bcryptjs (Node.js) — prefixo $2b$12$
+-- Selecione a base NEURAL e execute este arquivo após criar as tabelas.
+-- Execute somente em uma base nova/vazia; os IDs são fixos e não é idempotente.
+-- =============================================================================
 
-/* =====================================================================
-   7. DADOS DE DEMONSTRAÇÃO - EMPRESA FICTÍCIA
-
-   Este bloco cadastra uma empresa de assistência técnica e registros
-   relacionados para testar o sistema com dados coerentes entre si.
-
-   IMPORTANTE:
-   - Execute este bloco somente depois de criar as tabelas do schema.
-   - O banco deve estar vazio. Os IDs são informados manualmente para
-     facilitar a leitura dos relacionamentos deste exemplo.
-   - Todos os nomes, documentos, endereços, telefones e e-mails abaixo
-     são fictícios e servem apenas para demonstração.
-   - Os documentos foram preenchidos com valores de teste, não para uso
-     em cadastros fiscais reais.
-   - Os usuários de demonstração usam a senha: Teste@123
-   - A coluna senha_hash contém um hash BCrypt válido de demonstração.
-   ===================================================================== */
-
-USE neural;
+USE NEURAL;
 SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
+SET FOREIGN_KEY_CHECKS = 0;
 
 START TRANSACTION;
 
-/* ---------------------------------------------------------------------
-   7.1 EMPRESA
-   --------------------------------------------------------------------- */
-
+-- ---------------------------------------------------------------------------
+-- 1. EMPRESA
+--    Colunas do schema atual:
+--      nome, cnpj_normalizado, email, telefone_normalizado  (tabela base)
+--      nome_juridico, logradouro, numero, complemento,
+--      bairro, cidade, uf, cep, modelo_estoque              (migration 001)
+-- ---------------------------------------------------------------------------
 INSERT INTO empresas (
-    id_empresa, nome_juridico, nome_fantasia, cnpj, telefone, email,
-    logradouro, numero, bairro, cidade, uf, cep, plano, ativo
+    id_empresa,
+    nome,
+    nome_juridico,
+    cnpj_normalizado,
+    email,
+    telefone_normalizado,
+    logradouro,
+    numero,
+    complemento,
+    bairro,
+    cidade,
+    uf,
+    cep,
+    modelo_estoque,
+    proximo_numero_os,
+    ativo
 ) VALUES (
     1001,
-    'Horizonte Solucoes em Tecnologia Ltda.',
     'Horizonte Assistencia Tecnica',
-    '00.000.000/0001-00',
-    '(11) 4000-1234',
+    'Horizonte Solucoes em Tecnologia Ltda.',
+    '10000000000145',          -- CNPJ fictício válido para testes
     'contato@horizonte.example',
+    '11400012340',             -- phone digits-only (11 chars)
     'Rua das Oficinas',
     '125',
+    NULL,
     'Vila Mariana',
     'Sao Paulo',
     'SP',
-    '04000-000',
-    'Prime',
+    '04000000',                -- CEP digits-only (8 chars)
+    'Com Estoque',
+    2026005,
     1
 );
 
-/* ---------------------------------------------------------------------
-   7.2 USUÁRIOS
-   Senha de todos os usuários abaixo: Teste@123
-   Em produção, gere o hash pela mesma biblioteca usada pela aplicação.
-   --------------------------------------------------------------------- */
-
+-- ---------------------------------------------------------------------------
+-- 2. USUÁRIOS
+--    Colunas do schema atual:
+--      id_usuario, id_empresa, nome, email,
+--      login_normalizado, senha_hash, perfil, ativo
+--    IMPORTANTE: login_normalizado (não "login") e hash $2b$ (não $2y$)
+-- ---------------------------------------------------------------------------
 INSERT INTO usuarios (
-    id_usuario, id_empresa, nome, login, email, senha_hash, perfil, ativo
+    id_usuario, id_empresa, nome, email,
+    login_normalizado, senha_hash, perfil, ativo
 ) VALUES
 (
-    1101, 1001, 'Carlos Eduardo Lima', 'admin.demo',
+    1101, 1001,
+    'Carlos Eduardo Lima',
     'carlos.lima@horizonte.example',
-    '$2y$12$MYL4MItmpb0TD8QKZJT8GOwJCfPFWkKU6uOvLqr1Tm4OIZ5VumsTu',
+    'admin.demo',
+    '$2b$12$wvL7U7Cxw4vYW54zCjCYi.60hB5n2SxBUZahyU.N3v5mXTNvGvnlK',
     'ADMIN', 1
 ),
 (
-    1102, 1001, 'Beatriz Oliveira Santos', 'beatriz.atendimento',
+    1102, 1001,
+    'Beatriz Oliveira Santos',
     'beatriz.santos@horizonte.example',
-    '$2y$12$MYL4MItmpb0TD8QKZJT8GOwJCfPFWkKU6uOvLqr1Tm4OIZ5VumsTu',
+    'beatriz.atendimento',
+    '$2b$12$wvL7U7Cxw4vYW54zCjCYi.60hB5n2SxBUZahyU.N3v5mXTNvGvnlK',
     'ATENDENTE', 1
 ),
 (
-    1103, 1001, 'Ana Paula Nogueira', 'ana.tecnica',
+    1103, 1001,
+    'Ana Paula Nogueira',
     'ana.nogueira@horizonte.example',
-    '$2y$12$MYL4MItmpb0TD8QKZJT8GOwJCfPFWkKU6uOvLqr1Tm4OIZ5VumsTu',
+    'ana.tecnica',
+    '$2b$12$wvL7U7Cxw4vYW54zCjCYi.60hB5n2SxBUZahyU.N3v5mXTNvGvnlK',
     'TECNICO', 1
 ),
 (
-    1104, 1001, 'Bruno Martins Ferreira', 'bruno.tecnico',
+    1104, 1001,
+    'Bruno Martins Ferreira',
     'bruno.ferreira@horizonte.example',
-    '$2y$12$MYL4MItmpb0TD8QKZJT8GOwJCfPFWkKU6uOvLqr1Tm4OIZ5VumsTu',
+    'bruno.tecnico',
+    '$2b$12$wvL7U7Cxw4vYW54zCjCYi.60hB5n2SxBUZahyU.N3v5mXTNvGvnlK',
     'TECNICO', 1
 );
 
-/* ---------------------------------------------------------------------
-   7.3 TÉCNICOS
-   --------------------------------------------------------------------- */
-
-INSERT INTO tecnicos (
-    id_tecnico, id_empresa, id_usuario, nome, cpf, especialidade,
-    salario_fixo, comissao_percentual, ativo
-) VALUES
-(
-    1201, 1001, 1103, 'Ana Paula Nogueira', '000.000.000-11',
-    'Microssoldagem e reparo de placas', 3800.00, 5.00, 1
-),
-(
-    1202, 1001, 1104, 'Bruno Martins Ferreira', '000.000.000-22',
-    'Notebooks, smartphones e troca de componentes', 3400.00, 4.00, 1
+-- ---------------------------------------------------------------------------
+-- 3. ASSINATURA (required for login: empresas must have an active assinatura
+--    when the query joins on e.ativo = 1; the login route does NOT join
+--    assinaturas, so this is optional — but good to have for future routes)
+-- ---------------------------------------------------------------------------
+INSERT INTO assinaturas (
+    id_assinatura, id_empresa, status,
+    inicia_em, termina_em
+) VALUES (
+    1, 1001, 'ACTIVE',
+    '2026-01-01 00:00:00',
+    '2027-01-01 00:00:00'
 );
 
-/* ---------------------------------------------------------------------
-   7.4 CLIENTES
-   --------------------------------------------------------------------- */
+-- ---------------------------------------------------------------------------
+-- 4. FUNCIONÁRIOS (replaces "tecnicos" table)
+--    Colunas do schema atual:
+--      id_funcionario, id_empresa, id_usuario, nome, cpf_normalizado, ativo
+--      cargo, salario_fixo, telefone_normalizado  (migration 001)
+-- ---------------------------------------------------------------------------
+INSERT INTO funcionarios (
+    id_funcionario, id_empresa, id_usuario,
+    nome, cpf_normalizado,
+    cargo, salario_fixo, telefone_normalizado,
+    ativo
+) VALUES
+(
+    1201, 1001, 1103,
+    'Ana Paula Nogueira', '10000000523',
+    'Tecnico', 3800.00, NULL,
+    1
+),
+(
+    1202, 1001, 1104,
+    'Bruno Martins Ferreira', '10000000604',
+    'Tecnico', 3400.00, NULL,
+    1
+);
 
+-- ---------------------------------------------------------------------------
+-- 5. CLIENTES
+--    Colunas do schema atual:
+--      nome, telefone_normalizado (NOT NULL), email, cep, logradouro,
+--      numero, complemento, bairro, cidade, uf, ativo
+--      cpf_cnpj, rg, ponto_referencia, detalhes_geral  (migration 001)
+-- ---------------------------------------------------------------------------
 INSERT INTO clientes (
-    id_cliente, id_empresa, tipo_pessoa, nome_completo, cpf_cnpj,
-    telefone, email, logradouro, numero, bairro, cidade, uf, cep,
-    observacoes, ativo
+    id_cliente, id_empresa,
+    nome, telefone_normalizado, email,
+    cep, logradouro, numero, bairro, cidade, uf,
+    cpf_cnpj, ponto_referencia,
+    ativo
 ) VALUES
 (
-    1301, 1001, 'F', 'Mariana Almeida Costa', '000.000.000-01',
-    '(11) 90000-0101', 'mariana.costa@example.com',
-    'Rua Afonso Celso', '310', 'Vila Mariana', 'Sao Paulo', 'SP', '04119-000',
-    'Prefere contato por WhatsApp no período da tarde.', 1
+    1301, 1001,
+    'Mariana Almeida Costa', '11900000101', 'mariana.costa@example.com',
+    '04119000', 'Rua Afonso Celso', '310', 'Vila Mariana', 'Sao Paulo', 'SP',
+    '10000000108', 'Proximo ao metrô Vila Mariana',
+    1
 ),
 (
-    1302, 1001, 'F', 'Rafael de Souza Mendes', '000.000.000-02',
-    '(11) 90000-0102', 'rafael.mendes@example.com',
-    'Rua Domingos de Morais', '840', 'Vila Mariana', 'Sao Paulo', 'SP', '04010-100',
-    'Cliente recorrente. Solicita orçamento antes de qualquer serviço.', 1
+    1302, 1001,
+    'Rafael de Souza Mendes', '11900000102', 'rafael.mendes@example.com',
+    '04010100', 'Rua Domingos de Morais', '840', 'Vila Mariana', 'Sao Paulo', 'SP',
+    '10000000280', NULL,
+    1
 ),
 (
-    1303, 1001, 'F', 'Camila Rodrigues Barros', '000.000.000-03',
-    '(11) 90000-0103', 'camila.barros@example.com',
-    'Rua Vergueiro', '1550', 'Paraíso', 'Sao Paulo', 'SP', '04102-000',
-    'Autoriza contato por telefone ou e-mail.', 1
+    1303, 1001,
+    'Camila Rodrigues Barros', '11900000103', 'camila.barros@example.com',
+    '04102000', 'Rua Vergueiro', '1550', 'Paraiso', 'Sao Paulo', 'SP',
+    '10000000361', NULL,
+    1
 ),
 (
-    1304, 1001, 'F', 'Paulo Henrique Ribeiro', '000.000.000-04',
-    '(11) 90000-0104', 'paulo.ribeiro@example.com',
-    'Rua Joaquim Távora', '620', 'Vila Mariana', 'Sao Paulo', 'SP', '04015-000',
-    'Retira os equipamentos pessoalmente.', 1
+    1304, 1001,
+    'Paulo Henrique Ribeiro', '11900000104', 'paulo.ribeiro@example.com',
+    '04015000', 'Rua Joaquim Tavora', '620', 'Vila Mariana', 'Sao Paulo', 'SP',
+    '10000000442', NULL,
+    1
 );
 
-/* ---------------------------------------------------------------------
-   7.5 EQUIPAMENTOS DOS CLIENTES
-   --------------------------------------------------------------------- */
-
-INSERT INTO equipamentos (
-    id_equipamento, id_empresa, id_cliente, tipo, marca, modelo,
-    numero_serie, observacoes
-) VALUES
-(
-    1401, 1001, 1301, 'Notebook', 'Dell', 'Latitude 5420',
-    'DEMO-DL-5420-001', 'Notebook utilizado para trabalho administrativo.'
-),
-(
-    1402, 1001, 1302, 'Smartphone', 'Samsung', 'Galaxy A34',
-    'DEMO-SM-A34-002', 'Aparelho com tela original; sem acessórios entregues.'
-),
-(
-    1403, 1001, 1303, 'Smartphone', 'Apple', 'iPhone 11',
-    'DEMO-AP-IP11-003', 'Aparelho com marcas normais de uso.'
-),
-(
-    1404, 1001, 1304, 'Smartphone', 'Motorola', 'Moto G60',
-    'DEMO-MO-G60-004', 'Cliente relata falha intermitente no carregamento.'
-);
-
-/* ---------------------------------------------------------------------
-   7.6 FORNECEDORES
-   --------------------------------------------------------------------- */
-
+-- ---------------------------------------------------------------------------
+-- 6. FORNECEDORES
+--    cnpj_normalizado (14 digits, NOT "cnpj")
+-- ---------------------------------------------------------------------------
 INSERT INTO fornecedores (
-    id_fornecedor, id_empresa, nome, cnpj, telefone, email,
-    observacoes, ativo
+    id_fornecedor, id_empresa,
+    nome, cnpj_normalizado,
+    telefone_normalizado, email,
+    ativo
 ) VALUES
 (
-    1501, 1001, 'Distribuidora Central de Componentes Ltda.', '00.000.000/0002-00',
-    '(11) 3000-1501', 'vendas@centralcomponentes.example',
-    'Fornecedor de peças de reposição e componentes de uso frequente.', 1
+    1501, 1001,
+    'Distribuidora Central de Componentes Ltda.', '10000000000226',
+    '11300015010', 'vendas@centralcomponentes.example',
+    1
 ),
 (
-    1502, 1001, 'Importadora TecnoPartes Brasil Ltda.', '00.000.000/0003-00',
-    '(11) 3000-1502', 'comercial@tecnopartes.example',
-    'Fornecedor de telas, módulos e peças específicas sob encomenda.', 1
+    1502, 1001,
+    'Importadora TecnoPartes Brasil Ltda.', '10000000000307',
+    '11300015020', 'comercial@tecnopartes.example',
+    1
 );
 
-/* ---------------------------------------------------------------------
-   7.7 PRODUTOS E SERVIÇOS
-   Os saldos iniciais são coerentes com as movimentações registradas abaixo.
-   --------------------------------------------------------------------- */
-
-INSERT INTO produtos (
-    id_produto, id_empresa, tipo, codigo, nome, descricao, marca, unidade,
-    controla_estoque, quantidade_estoque, estoque_minimo,
-    custo_unitario, preco_venda, garantia_dias, ativo
+-- ---------------------------------------------------------------------------
+-- 7. SERVIÇOS (replaces "produtos" tipo=SERVICO)
+-- ---------------------------------------------------------------------------
+INSERT INTO servicos (
+    id_servico, id_empresa, nome, descricao, preco, ativo
 ) VALUES
 (
-    1601, 1001, 'PECA', 'TEL-SAM-A52', 'Display Samsung Galaxy A52',
-    'Conjunto frontal compatível com Samsung Galaxy A52.', 'Compatível Premium', 'UN',
-    1, 3.000, 2.000, 240.00, 389.00, 90, 1
+    1605, 1001, 'Diagnostico tecnico',
+    'Analise inicial e identificacao da falha do equipamento.',
+    60.00, 1
 ),
 (
-    1602, 1001, 'PECA', 'BAT-IP11', 'Bateria para iPhone 11',
-    'Bateria de reposição compatível com iPhone 11.', 'Compatível Premium', 'UN',
-    1, 2.000, 2.000, 110.00, 189.00, 90, 1
+    1606, 1001, 'Mao de obra de reparo eletronico',
+    'Servico tecnico de substituicao e reparo de componentes.',
+    120.00, 1
 ),
 (
-    1603, 1001, 'PECA', 'CON-USB-C', 'Conector de carga USB-C',
-    'Conector USB-C para reposição em equipamentos compatíveis.', 'Componente Universal', 'UN',
-    1, 8.000, 3.000, 18.50, 45.00, 90, 1
-),
-(
-    1604, 1001, 'PECA', 'FLEX-MG60', 'Flex de carga Motorola Moto G60',
-    'Placa flexível do conector de carga para Moto G60.', 'Compatível', 'UN',
-    1, 1.000, 2.000, 68.00, 129.00, 90, 1
-),
-(
-    1605, 1001, 'SERVICO', 'SERV-DIAG', 'Diagnóstico técnico',
-    'Análise inicial e identificação da falha do equipamento.', NULL, 'SV',
-    0, 0.000, 0.000, 20.00, 60.00, 0, 1
-),
-(
-    1606, 1001, 'SERVICO', 'SERV-REPARO', 'Mão de obra de reparo eletrônico',
-    'Serviço técnico de substituição e reparo de componentes.', NULL, 'SV',
-    0, 0.000, 0.000, 35.00, 120.00, 90, 1
-),
-(
-    1607, 1001, 'SERVICO', 'SERV-TROCA', 'Serviço de substituição de componente',
-    'Mão de obra para desmontagem, substituição e testes do componente.', NULL, 'SV',
-    0, 0.000, 0.000, 30.00, 90.00, 90, 1
+    1607, 1001, 'Servico de substituicao de componente',
+    'Mao de obra para desmontagem, substituicao e testes do componente.',
+    90.00, 1
 );
 
-/* ---------------------------------------------------------------------
-   7.8 ORDENS DE SERVIÇO
-   valor_total = produtos + serviços - desconto + acréscimos.
-   --------------------------------------------------------------------- */
-
-INSERT INTO os (
-    id_os, id_empresa, numero_os, id_cliente, id_equipamento,
-    id_tecnico_responsavel, id_usuario_abertura, status, prioridade,
-    relato_problema, defeito_constatado, data_abertura,
-    data_previsao_entrega, data_conclusao, prazo_garantia_dias,
-    valor_produtos, valor_servicos, valor_desconto, valor_acrescimo,
-    valor_total, observacoes
+-- ---------------------------------------------------------------------------
+-- 8. ITENS DE ESTOQUE (replaces "produtos" tipo=PECA)
+--    id_peca, id_empresa, id_fornecedor, nome, sku,
+--    saldo_fisico, saldo_reservado, estoque_minimo,
+--    custo_unitario, preco_venda, ativo
+--    categoria  (migration 001)
+-- ---------------------------------------------------------------------------
+INSERT INTO itens_estoque (
+    id_peca, id_empresa, id_fornecedor,
+    nome, sku,
+    saldo_fisico, saldo_reservado, estoque_minimo,
+    custo_unitario, preco_venda,
+    categoria, ativo
 ) VALUES
 (
-    1701, 1001, 2026001, 1303, 1403, 1201, 1102,
-    'CONCLUIDA', 'MEDIA',
+    1601, 1001, 1501,
+    'Display Samsung Galaxy A52', 'TEL-SAM-A52',
+    3, 0, 2,
+    240.00, 389.00,
+    'Telas', 1
+),
+(
+    1602, 1001, 1501,
+    'Bateria para iPhone 11', 'BAT-IP11',
+    2, 0, 2,
+    110.00, 189.00,
+    'Baterias', 1
+),
+(
+    1603, 1001, 1501,
+    'Conector de carga USB-C', 'CON-USB-C',
+    8, 1, 3,
+    18.50, 45.00,
+    'Conectores', 1
+),
+(
+    1604, 1001, 1501,
+    'Flex de carga Motorola Moto G60', 'FLEX-MG60',
+    1, 0, 2,
+    68.00, 129.00,
+    'Flex', 1
+),
+(
+    1608, 1001, 1502,
+    'Display Samsung Galaxy A34', 'TEL-SAM-A34',
+    0, 0, 1,
+    270.00, 389.00,
+    'Telas', 1
+);
+
+-- ---------------------------------------------------------------------------
+-- 9. ORDENS DE SERVIÇO
+--    New schema: ordens_servico (not "os")
+--    id_criador (not id_usuario_abertura)
+--    equipamento_tipo/marca/modelo/identificador (not id_equipamento FK)
+--    relato (not relato_problema)
+--    status values differ from old schema
+--    Extra columns from migration 001: tipo_documento, prioridade,
+--      id_tecnico_responsavel, prazo_garantia_dias, etc.
+-- ---------------------------------------------------------------------------
+INSERT INTO ordens_servico (
+    id_os, id_empresa, numero_os,
+    id_cliente, id_criador,
+    status, tipo_documento, prioridade,
+    equipamento_tipo, equipamento_marca, equipamento_modelo, equipamento_identificador,
+    relato,
+    id_tecnico_responsavel, prazo_garantia_dias,
+    subtotal, desconto_percentual, valor_desconto, valor_liquido,
+    aberta_em, concluida_em, data_fim_garantia
+) VALUES
+(
+    1701, 1001, 2026001,
+    1303, 1102,
+    'Concluída', 'OS', 'Média',
+    'Smartphone', 'Apple', 'iPhone 11', 'DEMO-AP-IP11-003',
     'Bateria descarrega rapidamente e o aparelho desliga antes de atingir 10%.',
-    'Bateria com capacidade de retenção abaixo do esperado.',
-    '2026-11-10 09:20:00', '2026-11-13', '2026-11-12 16:40:00', 90,
-    189.00, 120.00, 10.00, 0.00, 299.00,
-    'Equipamento testado após a substituição. Funcionamento normal.'
+    1201, 90,
+    309.00, 3.24, 10.01, 298.99,
+    '2026-11-10 09:20:00', '2026-11-12 16:40:00', '2027-02-10'
 ),
 (
-    1702, 1001, 2026002, 1302, 1402, 1202, 1102,
-    'AGUARDANDO_PECAS', 'ALTA',
-    'Tela apresenta linhas verticais e não responde ao toque em parte da área.',
-    'Conjunto de display danificado. Necessária substituição.',
-    '2026-11-25 10:15:00', '2026-12-03', NULL, 90,
-    389.00, 60.00, 0.00, 0.00, 449.00,
-    'Diagnóstico concluído. Aguardando chegada de display específico do modelo.'
+    1702, 1001, 2026002,
+    1302, 1102,
+    'Aguardando Peças', 'OS', 'Média',
+    'Smartphone', 'Samsung', 'Galaxy A34', 'DEMO-SM-A34-002',
+    'Tela apresenta linhas verticais e nao responde ao toque em parte da area.',
+    1202, 90,
+    449.00, 0.00, 0.00, 449.00,
+    '2026-11-25 10:15:00', NULL, NULL
 ),
 (
-    1703, 1001, 2026003, 1301, 1401, 1202, 1102,
-    'EM_REPARO', 'MEDIA',
-    'Notebook não reconhece o carregador e apresenta falha na conexão USB-C.',
-    'Conector de carga com folga e sinais de desgaste.',
-    '2026-11-27 14:30:00', '2026-12-02', NULL, 90,
-    45.00, 120.00, 0.00, 0.00, 165.00,
-    'Peça reservada. Reparo e testes em andamento.'
+    1703, 1001, 2026003,
+    1301, 1102,
+    'Em Atendimento', 'OS', 'Média',
+    'Notebook', 'Dell', 'Latitude 5420', 'DEMO-DL-5420-001',
+    'Notebook nao reconhece o carregador e apresenta falha na conexao USB-C.',
+    1202, 90,
+    165.00, 0.00, 0.00, 165.00,
+    '2026-11-27 14:30:00', NULL, NULL
 ),
 (
-    1704, 1001, 2026004, 1304, 1404, 1201, 1102,
-    'ENTREGUE', 'BAIXA',
+    1704, 1001, 2026004,
+    1304, 1102,
+    'Concluída', 'OS', 'Média',
+    'Smartphone', 'Motorola', 'Moto G60', 'DEMO-MO-G60-004',
     'Aparelho carrega somente quando o cabo fica inclinado.',
-    'Flex de carga danificado. Substituição realizada.',
-    '2026-11-12 11:00:00', '2026-11-15', '2026-11-14 15:10:00', 90,
-    129.00, 90.00, 9.00, 0.00, 210.00,
-    'Aparelho testado com carregador de bancada e entregue ao cliente.'
+    1201, 90,
+    219.00, 4.11, 9.00, 210.00,
+    '2026-11-12 11:00:00', '2026-11-14 15:10:00', '2027-02-12'
 );
 
-/* ---------------------------------------------------------------------
-   7.9 ITENS DAS ORDENS DE SERVIÇO
-   --------------------------------------------------------------------- */
-
-INSERT INTO os_itens (
-    id_os_item, id_empresa, id_os, id_produto, tipo_item, descricao,
-    quantidade, valor_unitario, valor_desconto, custo_unitario,
-    origem_suprimento, status_suprimento, observacoes
+-- ---------------------------------------------------------------------------
+-- 10. ITENS DAS OS
+-- ---------------------------------------------------------------------------
+INSERT INTO itens_os (
+    id_item_os, id_empresa, id_os,
+    tipo, id_servico, id_peca,
+    descricao, quantidade, valor_unitario, valor_total
 ) VALUES
 (
-    1801, 1001, 1701, 1602, 'PECA', 'Bateria para iPhone 11',
-    1.000, 189.00, 0.00, 110.00,
-    'ESTOQUE', 'APLICADO', 'Peça retirada do estoque e instalada no equipamento.'
+    1801, 1001, 1701,
+    'PECA', NULL, 1602,
+    'Bateria para iPhone 11', 1, 189.00, 189.00
 ),
 (
-    1802, 1001, 1701, 1606, 'SERVICO', 'Mão de obra de reparo eletrônico',
-    1.000, 120.00, 10.00, 35.00,
-    'NAO_APLICA', 'APLICADO', 'Substituição da bateria e testes de funcionamento.'
+    1802, 1001, 1701,
+    'SERVICO', 1606, NULL,
+    'Mao de obra de reparo eletronico', 1, 120.00, 120.00
 ),
 (
-    1803, 1001, 1702, NULL, 'PECA', 'Display original Samsung Galaxy A34',
-    1.000, 389.00, 0.00, 270.00,
-    'COMPRA_DIRETA', 'SOLICITADO', 'Peça específica comprada sob encomenda para esta OS.'
+    1803, 1001, 1702,
+    'PECA', NULL, 1608,
+    'Display Samsung Galaxy A34', 1, 389.00, 389.00
 ),
 (
-    1804, 1001, 1702, 1605, 'SERVICO', 'Diagnóstico técnico',
-    1.000, 60.00, 0.00, 20.00,
-    'NAO_APLICA', 'APLICADO', 'Diagnóstico realizado antes da solicitação da peça.'
+    1804, 1001, 1702,
+    'SERVICO', 1605, NULL,
+    'Diagnostico tecnico', 1, 60.00, 60.00
 ),
 (
-    1805, 1001, 1703, 1603, 'PECA', 'Conector de carga USB-C',
-    1.000, 45.00, 0.00, 18.50,
-    'ESTOQUE', 'RESERVADO', 'Peça separada para execução do reparo.'
+    1805, 1001, 1703,
+    'PECA', NULL, 1603,
+    'Conector de carga USB-C', 1, 45.00, 45.00
 ),
 (
-    1806, 1001, 1703, 1606, 'SERVICO', 'Mão de obra de reparo eletrônico',
-    1.000, 120.00, 0.00, 35.00,
-    'NAO_APLICA', 'PENDENTE', 'Serviço será concluído após a substituição do conector.'
+    1806, 1001, 1703,
+    'SERVICO', 1606, NULL,
+    'Mao de obra de reparo eletronico', 1, 120.00, 120.00
 ),
 (
-    1807, 1001, 1704, 1604, 'PECA', 'Flex de carga Motorola Moto G60',
-    1.000, 129.00, 0.00, 68.00,
-    'ESTOQUE', 'APLICADO', 'Peça instalada e testada.'
+    1807, 1001, 1704,
+    'PECA', NULL, 1604,
+    'Flex de carga Motorola Moto G60', 1, 129.00, 129.00
 ),
 (
-    1808, 1001, 1704, 1607, 'SERVICO', 'Serviço de substituição de componente',
-    1.000, 90.00, 9.00, 30.00,
-    'NAO_APLICA', 'APLICADO', 'Desmontagem, substituição e teste final.'
+    1808, 1001, 1704,
+    'SERVICO', 1607, NULL,
+    'Servico de substituicao de componente', 1, 90.00, 90.00
 );
 
-/* ---------------------------------------------------------------------
-   7.10 COMPRAS
-   --------------------------------------------------------------------- */
+INSERT INTO reservas_estoque (
+    id_reserva, id_empresa, id_item_os, id_peca, quantidade, status
+) VALUES (
+    1, 1001, 1805, 1603, 1, 'ACTIVE'
+);
 
-INSERT INTO compras (
-    id_compra, id_empresa, numero_compra, id_fornecedor, id_usuario,
-    status, data_pedido, data_prevista_entrega, data_recebimento,
-    valor_total, observacoes
+INSERT INTO movimentacoes_estoque (
+    id_movimentacao, id_empresa, id_peca, id_os, id_usuario,
+    tipo, quantidade_anterior, delta, quantidade_posterior, motivo
 ) VALUES
-(
-    1901, 1001, 2026001, 1501, 1101,
-    'RECEBIDA', '2026-11-08', '2026-11-12', '2026-11-12',
-    1050.00,
-    'Reposição de displays A52 e baterias iPhone 11 para estoque.'
-),
-(
-    1902, 1001, 2026002, 1502, 1101,
-    'SOLICITADA', '2026-11-26', '2026-12-02', NULL,
-    270.00,
-    'Compra direta de display original Galaxy A34 para atender a OS 2026002.'
+(2101, 1001, 1601, NULL, 1101, 'ENTRADA', 0, 3, 3, 'Saldo inicial de demonstração.'),
+(2102, 1001, 1602, NULL, 1101, 'ENTRADA', 0, 3, 3, 'Saldo inicial de demonstração.'),
+(2103, 1001, 1602, 1701, 1103, 'CONSUMO', 3, -1, 2, 'Peça aplicada na OS 2026001.'),
+(2104, 1001, 1603, NULL, 1101, 'ENTRADA', 0, 8, 8, 'Saldo inicial de demonstração.'),
+(2105, 1001, 1603, 1703, 1103, 'RESERVA', 8, 0, 8, 'Reserva da peça para a OS 2026003.'),
+(2106, 1001, 1604, NULL, 1101, 'ENTRADA', 0, 2, 2, 'Saldo inicial de demonstração.'),
+(2107, 1001, 1604, 1704, 1103, 'CONSUMO', 2, -1, 1, 'Peça aplicada na OS 2026004.');
+
+INSERT INTO alertas_estoque (
+    id_alerta, id_empresa, id_peca, id_os, episodio,
+    saldo_disponivel_no_alerta, estoque_minimo, status
+) VALUES (
+    1, 1001, 1604, 1704, 1, 1, 2, 'OPEN'
 );
 
-/* ---------------------------------------------------------------------
-   7.11 ITENS DAS COMPRAS
-   --------------------------------------------------------------------- */
+INSERT INTO minutas_compra (
+    id_minuta, id_empresa, id_alerta, status
+) VALUES (
+    1, 1001, 1, 'DRAFT'
+);
 
-INSERT INTO compra_itens (
-    id_compra_item, id_empresa, id_compra, id_produto, id_os_item,
-    descricao, quantidade, quantidade_recebida, custo_unitario
+INSERT INTO itens_minuta_compra (
+    id_minuta, id_empresa, id_peca, quantidade_sugerida
+) VALUES (
+    1, 1001, 1604, 1
+);
+
+INSERT INTO os_historico_status (
+    id_empresa, id_os, status_anterior, status_novo, id_usuario_mudou
 ) VALUES
-(
-    2001, 1001, 1901, 1601, NULL,
-    'Display Samsung Galaxy A52', 3.000, 3.000, 240.00
-),
-(
-    2002, 1001, 1901, 1602, NULL,
-    'Bateria para iPhone 11', 3.000, 3.000, 110.00
-),
-(
-    2003, 1001, 1902, NULL, 1803,
-    'Display original Samsung Galaxy A34', 1.000, 0.000, 270.00
-);
-
-/* ---------------------------------------------------------------------
-   7.12 MOVIMENTAÇÕES DO ESTOQUE
-   As entradas e saídas abaixo correspondem aos saldos atuais em produtos.
-   --------------------------------------------------------------------- */
-
-INSERT INTO estoque_movimentacoes (
-    id_movimentacao, id_empresa, id_produto, id_compra_item, id_os_item,
-    tipo, quantidade, motivo
-) VALUES
-(
-    2101, 1001, 1601, 2001, NULL,
-    'ENTRADA', 3.000, 'Recebimento da compra 2026001.'
-),
-(
-    2102, 1001, 1602, 2002, NULL,
-    'ENTRADA', 3.000, 'Recebimento da compra 2026001.'
-),
-(
-    2103, 1001, 1602, NULL, 1801,
-    'SAIDA', 1.000, 'Peça aplicada na OS 2026001.'
-),
-(
-    2104, 1001, 1603, NULL, NULL,
-    'ENTRADA', 8.000, 'Registro do inventário inicial.'
-),
-(
-    2105, 1001, 1604, NULL, NULL,
-    'ENTRADA', 2.000, 'Registro do inventário inicial.'
-),
-(
-    2106, 1001, 1604, NULL, 1807,
-    'SAIDA', 1.000, 'Peça aplicada na OS 2026004.'
-);
-
-/* ---------------------------------------------------------------------
-   7.13 CONTAS A RECEBER
-   --------------------------------------------------------------------- */
-
-INSERT INTO contas_receber (
-    id_conta_receber, id_empresa, id_cliente, id_os, descricao,
-    valor, data_vencimento, data_pagamento, forma_pagamento, status
-) VALUES
-(
-    2201, 1001, 1303, 1701, 'Serviço concluído - OS 2026001',
-    299.00, '2026-11-12', '2026-11-12', 'PIX', 'PAGA'
-),
-(
-    2202, 1001, 1302, 1702, 'Diagnóstico e substituição de display - OS 2026002',
-    449.00, '2026-12-05', NULL, 'PIX', 'ABERTA'
-),
-(
-    2203, 1001, 1301, 1703, 'Reparo de conector USB-C - OS 2026003',
-    165.00, '2026-12-10', NULL, 'Cartão de crédito', 'ABERTA'
-),
-(
-    2204, 1001, 1304, 1704, 'Troca de flex de carga - OS 2026004',
-    210.00, '2026-11-14', '2026-11-14', 'Cartão de débito', 'PAGA'
-);
-
-/* ---------------------------------------------------------------------
-   7.14 CONTAS A PAGAR
-   --------------------------------------------------------------------- */
-
-INSERT INTO contas_pagar (
-    id_conta_pagar, id_empresa, id_fornecedor, id_compra, descricao,
-    valor, data_vencimento, data_pagamento, forma_pagamento, status
-) VALUES
-(
-    2301, 1001, 1501, 1901, 'Compra de peças para reposição de estoque',
-    1050.00, '2026-11-20', '2026-11-20', 'PIX', 'PAGA'
-),
-(
-    2302, 1001, 1502, 1902, 'Display original Galaxy A34 sob encomenda',
-    270.00, '2026-12-05', NULL, 'Boleto', 'ABERTA'
-);
+(1001, 1701, 'Em Atendimento', 'Concluída', 1101),
+(1001, 1702, 'Em Atendimento', 'Aguardando Peças', 1101),
+(1001, 1703, 'Aprovada', 'Em Atendimento', 1101),
+(1001, 1704, 'Em Atendimento', 'Concluída', 1101);
 
 COMMIT;
 
-/* =====================================================================
-   8. CONSULTAS PARA CONFERIR OS DADOS INSERIDOS
-   ===================================================================== */
+SET FOREIGN_KEY_CHECKS = 1;
 
-SELECT * FROM empresas WHERE id_empresa = 1001;
-SELECT * FROM usuarios WHERE id_empresa = 1001;
-SELECT * FROM tecnicos WHERE id_empresa = 1001;
-SELECT * FROM clientes WHERE id_empresa = 1001;
-SELECT * FROM equipamentos WHERE id_empresa = 1001;
-SELECT * FROM fornecedores WHERE id_empresa = 1001;
-SELECT * FROM produtos WHERE id_empresa = 1001 ORDER BY id_produto;
-SELECT * FROM os WHERE id_empresa = 1001 ORDER BY numero_os;
-SELECT * FROM os_itens WHERE id_empresa = 1001 ORDER BY id_os, id_os_item;
-SELECT * FROM compras WHERE id_empresa = 1001 ORDER BY numero_compra;
-SELECT * FROM compra_itens WHERE id_empresa = 1001 ORDER BY id_compra, id_compra_item;
-SELECT * FROM estoque_movimentacoes WHERE id_empresa = 1001 ORDER BY id_movimentacao;
-SELECT * FROM contas_receber WHERE id_empresa = 1001 ORDER BY id_conta_receber;
-SELECT * FROM contas_pagar WHERE id_empresa = 1001 ORDER BY id_conta_pagar;
-
-/* =====================================================================
-   FIM DOS DADOS DE DEMONSTRAÇÃO
-   ===================================================================== */
+-- ---------------------------------------------------------------------------
+-- VERIFICAÇÃO
+-- ---------------------------------------------------------------------------
+SELECT 'empresas'       AS tabela, COUNT(*) AS linhas FROM empresas       WHERE id_empresa = 1001
+UNION ALL
+SELECT 'usuarios',       COUNT(*) FROM usuarios       WHERE id_empresa = 1001
+UNION ALL
+SELECT 'funcionarios',   COUNT(*) FROM funcionarios   WHERE id_empresa = 1001
+UNION ALL
+SELECT 'clientes',       COUNT(*) FROM clientes       WHERE id_empresa = 1001
+UNION ALL
+SELECT 'fornecedores',   COUNT(*) FROM fornecedores   WHERE id_empresa = 1001
+UNION ALL
+SELECT 'servicos',       COUNT(*) FROM servicos        WHERE id_empresa = 1001
+UNION ALL
+SELECT 'itens_estoque',  COUNT(*) FROM itens_estoque  WHERE id_empresa = 1001
+UNION ALL
+SELECT 'ordens_servico', COUNT(*) FROM ordens_servico WHERE id_empresa = 1001
+UNION ALL
+SELECT 'itens_os',       COUNT(*) FROM itens_os       WHERE id_empresa = 1001;
