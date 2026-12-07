@@ -105,10 +105,6 @@ export function LandingView({ plans, onNavigate, onChoosePlan }) {
                 </div>
               ))}
             </div>
-            <div className="landing-floating-note">
-              <span><i className="fa-solid fa-check" aria-hidden="true"></i></span>
-              <div><strong>Informações conectadas</strong><small>Uma rotina mais organizada</small></div>
-            </div>
           </div>
         </section>
 

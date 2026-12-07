@@ -1,10 +1,39 @@
 import React, { useEffect, useState } from 'react';
+import {
+  BarController,
+  BarElement,
+  CategoryScale,
+  Chart as ChartJS,
+  Filler,
+  Legend,
+  LineController,
+  LineElement,
+  LinearScale,
+  PointElement,
+  Tooltip
+} from 'chart.js';
+import { Chart } from 'react-chartjs-2';
 import { apiRequest } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 import { formatMoney } from '../utils/format';
+
+ChartJS.register(
+  BarController,
+  BarElement,
+  CategoryScale,
+  Filler,
+  Legend,
+  LineController,
+  LineElement,
+  LinearScale,
+  PointElement,
+  Tooltip
+);
 
 export function DashboardTab() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const { isDarkMode } = useAuth();
 
   const loadDashboard = async () => {
     try {
@@ -24,6 +53,86 @@ export function DashboardTab() {
   if (loading) return <div className="p-6 text-sm text-slate-500">Carregando Dashboard...</div>;
 
   const faturamento = data ? `R$ ${formatMoney(data.faturamentoTotal).replace('.', ',')}` : 'R$ 0,00';
+  const monthlyMetrics = (data?.graficoMensal || []).map(item => ({
+    label: item.label,
+    revenue: Number(item.faturamento || 0),
+    closedOrders: Number(item.osFechadas || 0)
+  }));
+  const chartTextColor = isDarkMode ? '#cbd5e1' : '#475569';
+  const chartGridColor = isDarkMode ? 'rgba(148, 163, 184, 0.18)' : 'rgba(71, 85, 105, 0.14)';
+  const chartData = {
+    labels: monthlyMetrics.map(item => item.label),
+    datasets: [
+      {
+        type: 'bar',
+        label: 'OS fechadas',
+        data: monthlyMetrics.map(item => item.closedOrders),
+        yAxisID: 'orders',
+        backgroundColor: isDarkMode ? 'rgba(52, 211, 153, 0.68)' : 'rgba(5, 150, 105, 0.68)',
+        borderColor: isDarkMode ? '#34d399' : '#059669',
+        borderRadius: 6,
+        maxBarThickness: 30
+      },
+      {
+        type: 'line',
+        label: 'Faturamento',
+        data: monthlyMetrics.map(item => item.revenue),
+        yAxisID: 'revenue',
+        borderColor: isDarkMode ? '#fb923c' : '#ea580c',
+        backgroundColor: isDarkMode ? 'rgba(251, 146, 60, 0.12)' : 'rgba(234, 88, 12, 0.1)',
+        pointBackgroundColor: isDarkMode ? '#fdba74' : '#c2410c',
+        pointBorderColor: isDarkMode ? '#1e293b' : '#ffffff',
+        pointBorderWidth: 2,
+        pointRadius: 4,
+        tension: 0.35,
+        fill: true
+      }
+    ]
+  };
+  const chartOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: { color: chartTextColor, usePointStyle: true, padding: 18 }
+      },
+      tooltip: {
+        callbacks: {
+          label: context => context.dataset.yAxisID === 'revenue'
+            ? ` ${context.dataset.label}: ${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(context.parsed.y)}`
+            : ` ${context.dataset.label}: ${context.parsed.y}`
+        }
+      }
+    },
+    scales: {
+      x: {
+        ticks: { color: chartTextColor },
+        grid: { display: false }
+      },
+      revenue: {
+        type: 'linear',
+        position: 'left',
+        beginAtZero: true,
+        ticks: {
+          color: chartTextColor,
+          callback: value => new Intl.NumberFormat('pt-BR', {
+            notation: 'compact',
+            maximumFractionDigits: 1
+          }).format(value)
+        },
+        grid: { color: chartGridColor }
+      },
+      orders: {
+        type: 'linear',
+        position: 'right',
+        beginAtZero: true,
+        ticks: { color: chartTextColor, precision: 0 },
+        grid: { drawOnChartArea: false }
+      }
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -89,21 +198,19 @@ export function DashboardTab() {
         <div className="flex justify-between items-center mb-4">
           <h3 className="font-bold text-slate-800 text-lg">Resumo de Vendas & Desempenho</h3>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-slate-500">Filtro:</span>
-            <select className="input-dorfic text-xs py-1">
-              <option>Este Mês</option>
-              <option>Mês Passado</option>
-              <option>Ano Atual</option>
-            </select>
+            <span className="text-xs font-bold text-slate-500">Período: últimos 6 meses</span>
             <button className="btn-dorfic-secondary text-xs px-3 py-1 flex items-center gap-1">
               <i className="fa-solid fa-share-nodes"></i> Compartilhar
             </button>
           </div>
         </div>
-        <div className="h-48 bg-orange-50/50 rounded-xl flex items-center justify-center border border-dashed border-orange-200 text-slate-400">
-          <p className="text-xs text-center">
-            <i className="fa-solid fa-chart-area text-3xl text-orange-400 mb-2 block"></i> Gráfico Visual de Movimentações Financeiras e OS Fechadas
-          </p>
+        <div className="dashboard-chart-container rounded-xl border border-orange-200 bg-orange-50/50 p-3 dark:border-slate-700 dark:bg-slate-900/40">
+          <Chart
+            type="bar"
+            data={chartData}
+            options={chartOptions}
+            aria-label="Faturamento e ordens de serviço concluídas nos últimos seis meses"
+          />
         </div>
       </div>
     </div>

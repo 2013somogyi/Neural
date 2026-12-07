@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { DashboardTab } from '../components/DashboardTab';
 import { ClientesTab } from '../components/ClientesTab';
@@ -37,12 +37,12 @@ export function MainLayout({ onNavigate, showToast }) {
     toggleTheme,
     logout
   } = useAuth();
-  const drawerKey = `nneural_drawer_${user?.id_usuario || user?.id_tecnico || 'anonymous'}`;
   const [activeTab, setActiveTab] = useState(
     user?.perfil === 'Gerente' && plano?.codigo === 'PRO' ? 'tab-inicio' : 'tab-os'
   );
-  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('nneural_drawer_anonymous') === 'collapsed');
+  const [collapsed, setCollapsed] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const sidebarCollapsed = collapsed && !mobileOpen;
 
   const availableModules = useMemo(() => modules.filter(item => {
     if (!canAccess(user?.perfil, item.resource)) return false;
@@ -51,10 +51,6 @@ export function MainLayout({ onNavigate, showToast }) {
   }), [features, user?.perfil]);
   const availableSecondary = secondaryModules.filter(item => canAccess(user?.perfil, item.resource));
   const activeLabel = [...availableModules, ...availableSecondary].find(item => item.id === activeTab)?.label || 'Início';
-
-  useEffect(() => {
-    setCollapsed(localStorage.getItem(drawerKey) === 'collapsed');
-  }, [drawerKey]);
 
   const handleLogout = () => {
     logout();
@@ -86,7 +82,7 @@ export function MainLayout({ onNavigate, showToast }) {
     <button
       key={item.id}
       type="button"
-      title={collapsed ? item.label : undefined}
+      title={sidebarCollapsed ? item.label : undefined}
       aria-label={item.label}
       aria-current={activeTab === item.id ? 'page' : undefined}
       onClick={() => selectTab(item.id)}
@@ -94,10 +90,10 @@ export function MainLayout({ onNavigate, showToast }) {
         activeTab === item.id
           ? 'bg-orange-500 text-white shadow-sm'
           : 'text-slate-700 hover:bg-orange-50 hover:text-orange-700'
-      } ${collapsed ? 'justify-center' : ''}`}
+      } ${sidebarCollapsed ? 'justify-center' : ''}`}
     >
       <i className={`fa-solid ${item.icon} w-5 shrink-0 text-center`} />
-      {!collapsed && <span>{item.label}</span>}
+      {!sidebarCollapsed && <span>{item.label}</span>}
     </button>
   );
 
@@ -113,32 +109,21 @@ export function MainLayout({ onNavigate, showToast }) {
       )}
 
       {/* ── SIDEBAR ─────────────────────────────────────────────────────── */}
-      <aside className={`fixed inset-y-0 left-0 z-40 flex flex-col border-r border-[var(--border-subtle)] bg-[var(--surface)] transition-all duration-200 md:translate-x-0 ${
-        mobileOpen ? 'translate-x-0' : '-translate-x-full'
-      } ${collapsed ? 'w-20' : 'w-64'}`}>
+      <aside
+        aria-hidden={collapsed && !mobileOpen}
+        inert={collapsed && !mobileOpen}
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-[var(--border-subtle)] bg-[var(--surface)] transition-transform duration-200 ${
+          mobileOpen ? 'translate-x-0' : '-translate-x-full'
+        } ${collapsed ? 'md:-translate-x-full' : 'md:translate-x-0'}`}
+      >
 
         {/* Brand header */}
-        <div className={`flex h-16 shrink-0 items-center border-b border-[var(--border-subtle)] px-3 ${collapsed ? 'justify-center' : 'gap-3'}`}>
+        <div className="flex h-16 shrink-0 items-center gap-3 border-b border-[var(--border-subtle)] px-3">
           <div className="bg-dorfic-gradient flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-base font-black text-white select-none">N</div>
-          {!collapsed && (
-            <div className="min-w-0 flex-1">
-              <div className="truncate font-extrabold text-sm text-[var(--text-primary)]">N Neural</div>
-              <div className="truncate text-xs text-[var(--text-secondary)]">{empresa?.nome_juridico || 'Sua empresa'}</div>
-            </div>
-          )}
-          <button
-            type="button"
-            title={collapsed ? 'Expandir menu' : 'Recolher menu'}
-            aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'}
-            onClick={() => {
-              const next = !collapsed;
-              setCollapsed(next);
-              localStorage.setItem(drawerKey, next ? 'collapsed' : 'expanded');
-            }}
-            className={`hidden rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-orange-50 hover:text-orange-600 md:flex items-center justify-center ${collapsed ? 'absolute -right-3.5 top-5 bg-[var(--surface)] shadow border border-[var(--border-subtle)]' : ''}`}
-          >
-            <i className={`fa-solid ${collapsed ? 'fa-chevron-right' : 'fa-chevron-left'} text-xs`} />
-          </button>
+          <div className="min-w-0 flex-1">
+            <div className="truncate font-extrabold text-sm text-[var(--text-primary)]">N Neural</div>
+            <div className="truncate text-xs text-[var(--text-secondary)]">{empresa?.nome_juridico || 'Sua empresa'}</div>
+          </div>
           <button
             type="button"
             aria-label="Fechar menu"
@@ -161,14 +146,14 @@ export function MainLayout({ onNavigate, showToast }) {
           <button
             type="button"
             onClick={() => {/* profile view inline */}}
-            className={`w-full flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-orange-50 transition group ${collapsed ? 'justify-center' : ''}`}
-            title={collapsed ? user?.nome : undefined}
+            className={`w-full flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-orange-50 transition group ${sidebarCollapsed ? 'justify-center' : ''}`}
+            title={sidebarCollapsed ? user?.nome : undefined}
             aria-label="Perfil do usuário"
           >
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-orange-100 font-bold text-orange-800 text-sm select-none group-hover:bg-orange-200 transition">
               {(user?.nome || 'U').slice(0, 1).toUpperCase()}
             </span>
-            {!collapsed && (
+            {!sidebarCollapsed && (
               <div className="min-w-0 flex-1 text-left">
                 <div className="truncate text-sm font-semibold text-[var(--text-primary)]">{user?.nome}</div>
                 <div className="text-xs text-[var(--text-secondary)]">{user?.perfil}</div>
@@ -177,27 +162,34 @@ export function MainLayout({ onNavigate, showToast }) {
           </button>
           <button
             type="button"
-            title={collapsed ? 'Sair' : undefined}
+            title={sidebarCollapsed ? 'Sair' : undefined}
             onClick={handleLogout}
-            className={`w-full mt-0.5 rounded-xl px-3 py-2 text-sm font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 flex items-center gap-3 transition ${collapsed ? 'justify-center' : ''}`}
+            className={`w-full mt-0.5 rounded-xl px-3 py-2 text-sm font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 flex items-center gap-3 transition ${sidebarCollapsed ? 'justify-center' : ''}`}
           >
             <i className="fa-solid fa-arrow-right-from-bracket w-5 text-center shrink-0" />
-            {!collapsed && <span>Sair</span>}
+            {!sidebarCollapsed && <span>Sair</span>}
           </button>
         </div>
       </aside>
 
       {/* ── MAIN CONTENT ─────────────────────────────────────────────── */}
-      <div className={`min-h-screen flex flex-col transition-[padding] duration-200 ${collapsed ? 'md:pl-20' : 'md:pl-64'}`}>
+      <div className={`min-h-screen flex flex-col transition-[padding] duration-200 ${collapsed ? 'md:pl-0' : 'md:pl-64'}`}>
 
         {/* Top header — no logout, no avatar, clean */}
         <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--surface)] px-4 shadow-sm sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
-              aria-label="Abrir menu"
-              onClick={() => setMobileOpen(true)}
-              className="rounded-lg p-2 text-[var(--text-secondary)] hover:bg-orange-50 hover:text-orange-600 md:hidden"
+              aria-label={collapsed ? 'Abrir menu' : 'Recolher menu'}
+              title={collapsed ? 'Abrir menu' : 'Recolher menu'}
+              onClick={() => {
+                if (window.matchMedia('(min-width: 768px)').matches) {
+                  setCollapsed(!collapsed);
+                } else {
+                  setMobileOpen(true);
+                }
+              }}
+              className="rounded-lg p-2 text-[var(--text-secondary)] hover:bg-orange-50 hover:text-orange-600"
             >
               <i className="fa-solid fa-bars" />
             </button>
