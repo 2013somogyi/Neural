@@ -150,6 +150,68 @@ router.get('/', requireRoles('Admin', 'Tecnico', 'Financeiro'), async (req, res)
   res.json(rows.map(mapOrder));
 });
 
+router.get('/:id/comentarios', requireRoles('Tecnico'), async (req, res) => {
+  if (!isValidId(req.params.id)) return res.status(404).json({ message: 'Ordem de Serviço não encontrada.' });
+  const visibility = getOrderVisibilityFilter(req.user, 'o');
+  const orders = await db.query(
+    `SELECT o.id_os
+       FROM ordens_servico o
+      WHERE o.id_os = ? AND o.id_empresa = ? AND o.excluida_em IS NULL${visibility.sql}`,
+    [req.params.id, req.user.id_empresa, ...visibility.values]
+  );
+  if (!orders[0]) return res.status(404).json({ message: 'Ordem de Serviço não encontrada.' });
+
+  const comments = await db.query(
+    `SELECT c.id_comentario, c.id_os, c.id_usuario, c.texto, c.criado_em,
+            u.nome AS autor
+       FROM comentarios_os c
+       JOIN usuarios u
+         ON u.id_empresa = c.id_empresa AND u.id_usuario = c.id_usuario
+      WHERE c.id_empresa = ? AND c.id_os = ?
+      ORDER BY c.criado_em, c.id_comentario`,
+    [req.user.id_empresa, req.params.id]
+  );
+  res.json(comments);
+});
+
+router.post('/:id/comentarios', requireRoles('Tecnico'), async (req, res) => {
+  if (!isValidId(req.params.id)) return res.status(404).json({ message: 'Ordem de Serviço não encontrada.' });
+  const texto = typeof req.body?.texto === 'string' ? req.body.texto.trim() : '';
+  if (!texto || Buffer.byteLength(texto, 'utf8') > 65535) {
+    return res.status(400).json({ message: 'O comentário não pode estar vazio ou exceder o tamanho permitido.' });
+  }
+
+  const visibility = getOrderVisibilityFilter(req.user, 'o');
+  const comment = await db.withTransaction(async connection => {
+    const [orders] = await connection.execute(
+      `SELECT o.id_os
+         FROM ordens_servico o
+        WHERE o.id_os = ? AND o.id_empresa = ? AND o.excluida_em IS NULL${visibility.sql}
+        FOR UPDATE`,
+      [req.params.id, req.user.id_empresa, ...visibility.values]
+    );
+    if (!orders[0]) return null;
+
+    const [result] = await connection.execute(
+      `INSERT INTO comentarios_os (id_empresa, id_os, id_usuario, texto)
+       VALUES (?, ?, ?, ?)`,
+      [req.user.id_empresa, req.params.id, req.user.id_usuario, texto]
+    );
+    const [rows] = await connection.execute(
+      `SELECT c.id_comentario, c.id_os, c.id_usuario, c.texto, c.criado_em,
+              u.nome AS autor
+         FROM comentarios_os c
+         JOIN usuarios u
+           ON u.id_empresa = c.id_empresa AND u.id_usuario = c.id_usuario
+        WHERE c.id_comentario = ? AND c.id_empresa = ?`,
+      [result.insertId, req.user.id_empresa]
+    );
+    return rows[0];
+  });
+  if (!comment) return res.status(404).json({ message: 'Ordem de Serviço não encontrada.' });
+  res.status(201).json(comment);
+});
+
 router.get('/:id', requireRoles('Admin', 'Tecnico', 'Financeiro'), async (req, res) => {
   if (!isValidId(req.params.id)) return res.status(404).json({ message: 'Ordem de Serviço não encontrada.' });
   const visibility = getOrderVisibilityFilter(req.user, 'o');

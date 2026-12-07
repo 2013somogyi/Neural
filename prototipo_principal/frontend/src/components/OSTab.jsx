@@ -28,6 +28,10 @@ export function OSTab({ showToast }) {
   const [showNovaModal, setShowNovaModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [selectedOS, setSelectedOS] = useState(null);
+  const [osComments, setOsComments] = useState([]);
+  const [newComment, setNewComment] = useState('');
+  const [loadingComments, setLoadingComments] = useState(false);
+  const [savingComment, setSavingComment] = useState(false);
 
   const [osForm, setOsForm] = useState({
     id_cliente: '',
@@ -142,8 +146,21 @@ export function OSTab({ showToast }) {
     }
   };
 
+  const loadOSComments = async (osId) => {
+    setLoadingComments(true);
+    try {
+      setOsComments(await apiRequest(`/os/${osId}/comentarios`));
+    } catch (err) {
+      showToast(err.message || 'Não foi possível carregar os comentários da OS.', 'error');
+    } finally {
+      setLoadingComments(false);
+    }
+  };
+
   const openEdicao = (osItem) => {
     setSelectedOS(osItem);
+    setOsComments([]);
+    setNewComment('');
     setOsForm({
       id_cliente: osItem.id_cliente,
       tipo_documento: osItem.tipo_documento || 'OS',
@@ -160,6 +177,27 @@ export function OSTab({ showToast }) {
       valor_desconto: formatCurrencyBRL(osItem.valor_desconto ?? 0)
     });
     setShowEditModal(true);
+    loadOSComments(osItem.id_os);
+  };
+
+  const handleSaveComment = async () => {
+    const texto = newComment.trim();
+    if (!selectedOS || !texto || savingComment) return;
+
+    setSavingComment(true);
+    try {
+      const comment = await apiRequest(`/os/${selectedOS.id_os}/comentarios`, {
+        method: 'POST',
+        body: JSON.stringify({ texto })
+      });
+      setOsComments(current => [...current, comment]);
+      setNewComment('');
+      showToast('Comentário adicionado à OS.');
+    } catch (err) {
+      showToast(err.message || 'Não foi possível adicionar o comentário.', 'error');
+    } finally {
+      setSavingComment(false);
+    }
   };
 
   const handleSaveEdicao = async (e) => {
@@ -586,23 +624,24 @@ export function OSTab({ showToast }) {
               <button onClick={() => setShowEditModal(false)} className="modal-close" aria-label="Fechar"><i className="fa-solid fa-xmark"></i></button>
             </div>
             <div className="modal-body">
-            <form onSubmit={handleSaveEdicao} className="form-grid-2 text-xs">
+            <form id="form-edit-os" onSubmit={handleSaveEdicao} className="form-grid-2 text-xs">
               <fieldset disabled={!canEdit} className="contents">
-                <label className="block font-bold text-slate-700 mb-1">Status:</label>
-                <select
-                  className="input-dorfic w-full"
-                  value={osForm.status}
-                  onChange={e => setOsForm({ ...osForm, status: e.target.value })}
-                >
-                  <option value="Aberta">Aberta</option>
-                  <option value="Em Orçamento">Em Orçamento</option>
-                  <option value="Aprovada">Aprovada</option>
-                  <option value="Em Atendimento">Em Atendimento</option>
-                  <option value="Aguardando Peças">Aguardando Peças</option>
-                  <option value="Concluída">Concluída</option>
-                  <option value="Cancelada">Cancelada</option>
-                </select>
-              </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Status:</label>
+                  <select
+                    className="input-dorfic w-full"
+                    value={osForm.status}
+                    onChange={e => setOsForm({ ...osForm, status: e.target.value })}
+                  >
+                    <option value="Aberta">Aberta</option>
+                    <option value="Em Orçamento">Em Orçamento</option>
+                    <option value="Aprovada">Aprovada</option>
+                    <option value="Em Atendimento">Em Atendimento</option>
+                    <option value="Aguardando Peças">Aguardando Peças</option>
+                    <option value="Concluída">Concluída</option>
+                    <option value="Cancelada">Cancelada</option>
+                  </select>
+                </div>
 
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Tipo Documento:</label>
@@ -679,13 +718,57 @@ export function OSTab({ showToast }) {
                 <label className="block font-bold text-slate-700 mb-1">Relato do Problema:*</label>
                 <textarea
                   className="input-dorfic w-full h-16"
-                  required
+                  readOnly
                   value={osForm.relato_problema}
-                  onChange={e => setOsForm({ ...osForm, relato_problema: e.target.value })}
                 ></textarea>
               </div>
               </fieldset>
             </form>
+            <section className="mt-6 border-t border-[var(--border-subtle)] pt-4" aria-labelledby="os-comments-title">
+              <h4 id="os-comments-title" className="mb-3 text-sm font-bold text-[var(--text-primary)]">Comentários</h4>
+              {loadingComments ? (
+                <p role="status" className="text-sm text-[var(--text-secondary)]">Carregando comentários...</p>
+              ) : osComments.length === 0 ? (
+                <p className="text-sm text-[var(--text-secondary)]">Ainda não há comentários nesta OS.</p>
+              ) : (
+                <ul className="mb-4 space-y-3">
+                  {osComments.map(comment => (
+                    <li key={comment.id_comentario} className="rounded-lg bg-[var(--surface-subtle)] p-3">
+                      <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
+                        <span className="font-semibold text-[var(--text-primary)]">{comment.autor}</span>
+                        <time className="text-xs text-[var(--text-secondary)]" dateTime={comment.criado_em}>
+                          {new Date(comment.criado_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
+                        </time>
+                      </div>
+                      <p className="whitespace-pre-wrap break-words text-sm text-[var(--text-primary)]">{comment.texto}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {canEdit && (
+                <div className="mt-3">
+                  <label htmlFor="os-new-comment" className="mb-1 block font-semibold text-slate-700">Adicionar comentário</label>
+                  <textarea
+                    id="os-new-comment"
+                    className="input-dorfic w-full"
+                    rows="3"
+                    value={newComment}
+                    onChange={e => setNewComment(e.target.value)}
+                    placeholder="Escreva um comentário sobre esta OS..."
+                  />
+                  <div className="mt-2 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={handleSaveComment}
+                      disabled={!newComment.trim() || savingComment}
+                      className="btn-dorfic px-4 py-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {savingComment ? 'Enviando...' : 'Adicionar comentário'}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
             </div>
             <div className="modal-footer">
               {canDelete && (
