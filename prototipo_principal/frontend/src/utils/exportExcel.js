@@ -95,5 +95,5 @@ export function exportToExcel({ fileName, sheetName, headers, rows }) {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  setTimeout(() => URL.revokeObjectURL(downloadUrl), 0);
+  setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
 }
