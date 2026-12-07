@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { apiRequest } from '../api/client';
+import { ExcelExportButton } from './ExcelExportButton';
+import { TableFilterPanel } from './TableFilterPanel';
 import { formatMoney } from '../utils/format';
+import { exportToExcel } from '../utils/exportExcel';
 import { useAuth } from '../context/AuthContext';
 import { formatCurrencyBRL, maskCurrencyBRL, parseCurrencyBRL } from '../utils/validation';
 
@@ -12,7 +15,11 @@ export function OSTab({ showToast }) {
   const [clientes, setClientes] = useState([]);
   const [tecnicos, setTecnicos] = useState([]);
   const [filtroStatus, setFiltroStatus] = useState('');
+  const [filtroTipo, setFiltroTipo] = useState('');
+  const [dataInicio, setDataInicio] = useState('');
+  const [dataFim, setDataFim] = useState('');
   const [busca, setBusca] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
@@ -48,13 +55,24 @@ export function OSTab({ showToast }) {
     }
   };
 
-  const loadOS = async (statusFilter = filtroStatus, searchFilter = busca) => {
+  const loadOS = async (overrides = {}) => {
     try {
       setLoading(true);
       setLoadError('');
-      let url = '/os?';
-      if (statusFilter) url += `status=${encodeURIComponent(statusFilter)}&`;
-      if (searchFilter) url += `busca=${encodeURIComponent(searchFilter)}`;
+      const filters = {
+        status: filtroStatus,
+        tipo: filtroTipo,
+        data_inicio: dataInicio,
+        data_fim: dataFim,
+        busca,
+        ...overrides
+      };
+      const params = new URLSearchParams();
+      Object.entries(filters).forEach(([key, value]) => {
+        if (value) params.set(key, value);
+      });
+      const query = params.toString();
+      const url = query ? `/os?${query}` : '/os';
       const data = await apiRequest(url);
       setOsList(data);
     } catch (err) {
@@ -71,7 +89,18 @@ export function OSTab({ showToast }) {
 
   const handleSearch = (e) => {
     e.preventDefault();
-    loadOS(filtroStatus, busca);
+    loadOS();
+    setFiltersOpen(false);
+  };
+
+  const handleClearFilters = () => {
+    setFiltroStatus('');
+    setFiltroTipo('');
+    setDataInicio('');
+    setDataFim('');
+    setBusca('');
+    loadOS({ status: '', tipo: '', data_inicio: '', data_fim: '', busca: '' });
+    setFiltersOpen(false);
   };
 
   const resetNovoForm = () => {
@@ -184,28 +213,73 @@ export function OSTab({ showToast }) {
   const updateCurrencyField = (field, value) => {
     setOsForm(prev => ({ ...prev, [field]: maskCurrencyBRL(value) }));
   };
+  const hasActiveFilters = Boolean(filtroStatus || filtroTipo || dataInicio || dataFim || busca.trim());
+  const activeFilterCount = [filtroStatus, filtroTipo, dataInicio, dataFim, busca.trim()].filter(Boolean).length;
+
+  const exportOrders = () => {
+    try {
+      exportToExcel({
+        fileName: `ordens-servico-${new Date().toISOString().slice(0, 10)}.xlsx`,
+        sheetName: 'Ordens de Serviço',
+        headers: ['Nº OS', 'Tipo', 'Cliente', 'Equipamento', 'Status', 'Valor (R$)'],
+        rows: osList.map(os => [
+          `000${os.numero_os}`,
+          os.tipo_documento,
+          os.cliente?.nome_completo || 'N/A',
+          `${os.marca || ''} ${os.modelo || ''}`.trim(),
+          os.status,
+          Number(os.valor_liquido || 0)
+        ])
+      });
+      showToast('Tabela de ordens de serviço exportada para Excel.');
+    } catch (err) {
+      showToast(`Erro ao exportar ordens de serviço: ${err.message}`, 'error');
+    }
+  };
 
   return (
     <div className="space-y-4">
-      {/* Top action & filter bar */}
-      <div className="bg-white p-4 rounded-2xl border-2 border-orange-100 shadow-sm flex flex-col md:flex-row justify-between items-center gap-4">
-        <div className="flex items-center gap-3">
-          <h2 className="text-xl font-black text-orange-600 uppercase tracking-wide">Ordem de Serviço (O.S)</h2>
-          {canEdit && <button
+      <TableFilterPanel
+        id="os-filters-panel"
+        title="Ordem de Serviço (O.S)"
+        open={filtersOpen}
+        onToggle={() => setFiltersOpen(open => !open)}
+        activeFilterCount={activeFilterCount}
+        onApply={handleSearch}
+        onClear={handleClearFilters}
+        exportAction={<ExcelExportButton onClick={exportOrders} disabled={loading} />}
+        action={canEdit && (
+          <button
+            type="button"
             onClick={() => { resetNovoForm(); setShowNovaModal(true); }}
-            className="btn-dorfic text-xs px-4 py-2 flex items-center gap-2"
+            className="btn-dorfic flex w-full items-center justify-center gap-2 px-4 py-2 text-xs sm:w-auto"
           >
             <i className="fa-solid fa-file-circle-plus"></i> Nova O.S.
-          </button>}
-        </div>
+          </button>
+        )}
+      >
+        <label className="min-w-0 sm:col-span-2 xl:col-span-2">
+          <span className="mb-1 block text-xs font-semibold text-slate-600">Buscar</span>
+          <span className="relative block">
+            <i className="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true"></i>
+            <input
+              type="search"
+              placeholder="Nº da OS ou cliente"
+              value={busca}
+              onChange={e => setBusca(e.target.value)}
+              className="input-dorfic table-filter-search w-full py-2 text-sm"
+            />
+          </span>
+        </label>
 
-        <form onSubmit={handleSearch} className="flex items-center gap-2 w-full md:w-auto">
+        <label className="min-w-0">
+          <span className="mb-1 block text-xs font-semibold text-slate-600">Status</span>
           <select
             value={filtroStatus}
-            onChange={e => { setFiltroStatus(e.target.value); loadOS(e.target.value, busca); }}
-            className="input-dorfic text-xs py-2"
+            onChange={e => setFiltroStatus(e.target.value)}
+            className="input-dorfic w-full py-2 text-sm"
           >
-            <option value="">Todos os Status</option>
+            <option value="">Todos</option>
             <option value="Aberta">Aberta</option>
             <option value="Em Orçamento">Em Orçamento</option>
             <option value="Aprovada">Aprovada</option>
@@ -214,20 +288,45 @@ export function OSTab({ showToast }) {
             <option value="Concluída">Concluída</option>
             <option value="Cancelada">Cancelada</option>
           </select>
+        </label>
 
+        <label className="min-w-0">
+          <span className="mb-1 block text-xs font-semibold text-slate-600">Tipo</span>
+          <select
+            value={filtroTipo}
+            onChange={e => setFiltroTipo(e.target.value)}
+            className="input-dorfic w-full py-2 text-sm"
+          >
+            <option value="">Todos</option>
+            <option value="OS">OS</option>
+            <option value="Orçamento">Orçamento</option>
+          </select>
+        </label>
+
+        <label className="min-w-0">
+          <span className="mb-1 block text-xs font-semibold text-slate-600">De</span>
           <input
-            type="text"
-            placeholder="Buscar por Cliente ou Equipamento..."
-            value={busca}
-            onChange={e => setBusca(e.target.value)}
-            className="input-dorfic text-xs py-2 w-full md:w-48"
+            type="date"
+            aria-label="Data de abertura inicial"
+            value={dataInicio}
+            onChange={e => setDataInicio(e.target.value)}
+            max={dataFim || undefined}
+            className="input-dorfic w-full py-2 text-sm"
           />
+        </label>
 
-          <button type="submit" className="btn-dorfic text-xs px-3 py-2">
-            <i className="fa-solid fa-magnifying-glass"></i>
-          </button>
-        </form>
-      </div>
+        <label className="min-w-0">
+          <span className="mb-1 block text-xs font-semibold text-slate-600">Até</span>
+          <input
+            type="date"
+            aria-label="Data de abertura final"
+            value={dataFim}
+            onChange={e => setDataFim(e.target.value)}
+            min={dataInicio || undefined}
+            className="input-dorfic w-full py-2 text-sm"
+          />
+        </label>
+      </TableFilterPanel>
 
       {/* Table */}
       <div className="bg-white rounded-2xl border-2 border-orange-100 shadow-sm overflow-hidden">
@@ -261,8 +360,10 @@ export function OSTab({ showToast }) {
               ) : osList.length === 0 ? (
                 <tr>
                   <td colSpan="7" className="p-4 text-center text-slate-500">
-                    Nenhuma ordem de serviço encontrada.
-                    {canEdit && <button type="button" onClick={() => { resetNovoForm(); setShowNovaModal(true); }} className="ml-2 font-bold text-orange-700 underline">Criar primeira OS</button>}
+                    {hasActiveFilters
+                      ? 'Nenhuma OS corresponde aos filtros aplicados.'
+                      : 'Nenhuma ordem de serviço encontrada.'}
+                    {!hasActiveFilters && canEdit && <button type="button" onClick={() => { resetNovoForm(); setShowNovaModal(true); }} className="ml-2 font-bold text-orange-700 underline">Criar primeira OS</button>}
                   </td>
                 </tr>
               ) : (

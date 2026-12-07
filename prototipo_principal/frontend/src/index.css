@@ -109,6 +109,8 @@
   transition: all 0.2s;
 }
 
+.table-filter-search { padding-left: 2.75rem; }
+
 .input-dorfic:focus {
   outline: none;
   border-color: #FF6B00;

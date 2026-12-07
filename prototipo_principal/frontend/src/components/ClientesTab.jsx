@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { apiRequest } from '../api/client';
+import { ExcelExportButton } from './ExcelExportButton';
+import { TableFilterPanel } from './TableFilterPanel';
+import { exportToExcel } from '../utils/exportExcel';
 import { formatMoney } from '../utils/format';
 import { useAuth } from '../context/AuthContext';
 import { isValidBrazilianDocument, isValidBrazilianPhone, isValidEmail, maskBrazilianDocument, maskBrazilianPhone } from '../utils/validation';
@@ -16,6 +19,8 @@ export function ClientesTab({ showToast }) {
   const [clientes, setClientes] = useState([]);
   const [filtroTipo, setFiltroTipo] = useState('nome');
   const [busca, setBusca] = useState('');
+  const [buscaAplicada, setBuscaAplicada] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
 
@@ -45,13 +50,13 @@ export function ClientesTab({ showToast }) {
     ponto_referencia: ''
   });
 
-  const loadClientes = async (term = '') => {
+  const loadClientes = async (term = '', tipo = filtroTipo) => {
     try {
       setLoading(true);
       setLoadError('');
       let url = '/clientes';
       if (term) {
-        url += `?tipo=${filtroTipo}&busca=${encodeURIComponent(term)}`;
+        url += `?tipo=${encodeURIComponent(tipo)}&busca=${encodeURIComponent(term)}`;
       }
       const data = await apiRequest(url);
       setClientes(data);
@@ -68,12 +73,37 @@ export function ClientesTab({ showToast }) {
 
   const handleSearch = (e) => {
     e.preventDefault();
-    loadClientes(busca);
+    setBuscaAplicada(busca.trim());
+    loadClientes(busca, filtroTipo);
+    setFiltersOpen(false);
   };
 
   const resetSearch = () => {
     setBusca('');
-    loadClientes('');
+    setBuscaAplicada('');
+    setFiltroTipo('nome');
+    loadClientes('', 'nome');
+    setFiltersOpen(false);
+  };
+
+  const exportClientes = () => {
+    try {
+      exportToExcel({
+        fileName: `clientes-${new Date().toISOString().slice(0, 10)}.xlsx`,
+        sheetName: 'Clientes',
+        headers: ['Código', 'Nome', 'CPF/CNPJ', 'Telefone', 'E-mail'],
+        rows: clientes.map(cliente => [
+          cliente.codigo,
+          cliente.nome_completo,
+          cliente.cpf_cnpj,
+          cliente.telefone,
+          cliente.email
+        ])
+      });
+      showToast('Tabela de clientes exportada para Excel.');
+    } catch (err) {
+      showToast(`Erro ao exportar clientes: ${err.message}`, 'error');
+    }
   };
 
   const handleSaveNovo = async (e) => {
@@ -87,7 +117,7 @@ export function ClientesTab({ showToast }) {
       showToast('Cliente cadastrado com sucesso!');
       setShowNovoModal(false);
       resetNovoForm();
-      loadClientes();
+      loadClientes(buscaAplicada, filtroTipo);
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -135,7 +165,7 @@ export function ClientesTab({ showToast }) {
       });
       showToast('Cliente atualizado com sucesso!');
       setShowEditModal(false);
-      loadClientes();
+      loadClientes(buscaAplicada, filtroTipo);
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -182,7 +212,7 @@ export function ClientesTab({ showToast }) {
       });
       showToast('Cliente inativado com sucesso!', 'error');
       setShowDeleteModal(false);
-      loadClientes();
+      loadClientes(buscaAplicada, filtroTipo);
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -190,40 +220,51 @@ export function ClientesTab({ showToast }) {
 
   return (
     <div className="space-y-4">
-      {/* Top action & filter bar */}
-      <div className="bg-white p-4 rounded-2xl border-2 border-orange-100 shadow-sm flex flex-col md:flex-row justify-between items-center gap-4">
-        <div className="flex items-center gap-3">
-          <h2 className="text-xl font-black text-orange-600 uppercase tracking-wide">CLIENTE</h2>
-          {canEdit && <button onClick={() => { resetNovoForm(); setShowNovoModal(true); }} className="btn-dorfic text-xs px-4 py-2 flex items-center gap-2">
-            <i className="fa-solid fa-plus"></i> Novo Cliente
-          </button>}
-        </div>
-
-        <form onSubmit={handleSearch} className="flex items-center gap-2 w-full md:w-auto">
+      <TableFilterPanel
+        id="clientes-filters-panel"
+        title="Clientes"
+        open={filtersOpen}
+        onToggle={() => setFiltersOpen(open => !open)}
+        activeFilterCount={buscaAplicada ? 1 : 0}
+        onApply={handleSearch}
+        onClear={resetSearch}
+        exportAction={<ExcelExportButton onClick={exportClientes} disabled={loading} />}
+        action={canEdit && (
+          <button
+            type="button"
+            onClick={() => { resetNovoForm(); setShowNovoModal(true); }}
+            className="btn-dorfic flex w-full items-center justify-center gap-2 px-4 py-2 text-xs sm:w-auto"
+          >
+            <i className="fa-solid fa-plus" aria-hidden="true"></i> Novo Cliente
+          </button>
+        )}
+      >
+        <label className="min-w-0 sm:col-span-2 xl:col-span-2">
+          <span className="mb-1 block text-xs font-semibold text-slate-600">Buscar</span>
+          <span className="relative block">
+            <i className="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true"></i>
+            <input
+              type="search"
+              placeholder="Nome, código ou telefone"
+              value={busca}
+              onChange={e => setBusca(e.target.value)}
+              className="input-dorfic table-filter-search w-full py-2 text-sm"
+            />
+          </span>
+        </label>
+        <label className="min-w-0">
+          <span className="mb-1 block text-xs font-semibold text-slate-600">Buscar em</span>
           <select
             value={filtroTipo}
             onChange={e => setFiltroTipo(e.target.value)}
-            className="input-dorfic text-xs py-2"
+            className="input-dorfic w-full py-2 text-sm"
           >
             <option value="nome">Nome</option>
             <option value="codigo">Código</option>
             <option value="telefone">Telefone</option>
           </select>
-          <input
-            type="text"
-            placeholder="Pesquisar..."
-            value={busca}
-            onChange={e => setBusca(e.target.value)}
-            className="input-dorfic text-xs py-2 w-full md:w-48"
-          />
-          <button type="submit" className="btn-dorfic text-xs px-3 py-2">
-            <i className="fa-solid fa-magnifying-glass"></i>
-          </button>
-          <button type="button" onClick={resetSearch} className="btn-dorfic-secondary text-xs px-3 py-2">
-            Resetar
-          </button>
-        </form>
-      </div>
+        </label>
+      </TableFilterPanel>
 
       {/* Table */}
       <div className="bg-white rounded-2xl border-2 border-orange-100 shadow-sm overflow-hidden">
@@ -248,7 +289,7 @@ export function ClientesTab({ showToast }) {
                 <tr>
                   <td colSpan="6" className="p-4 text-center text-red-700">
                     <span>{loadError}</span>
-                    <button type="button" onClick={() => loadClientes(busca)} className="ml-3 font-bold underline">
+                    <button type="button" onClick={() => loadClientes(buscaAplicada, filtroTipo)} className="ml-3 font-bold underline">
                       Tentar novamente
                     </button>
                   </td>
@@ -256,8 +297,8 @@ export function ClientesTab({ showToast }) {
               ) : clientes.length === 0 ? (
                 <tr>
                   <td colSpan="6" className="p-4 text-center text-slate-500">
-                    {busca ? 'Nenhum cliente encontrado para esta busca.' : 'Nenhum cliente cadastrado.'}
-                    {canEdit && !busca && (
+                    {buscaAplicada ? 'Nenhum cliente encontrado para esta busca.' : 'Nenhum cliente cadastrado.'}
+                    {canEdit && !buscaAplicada && (
                       <button type="button" onClick={() => setShowNovoModal(true)} className="ml-2 font-bold text-orange-700 underline">
                         Cadastrar primeiro cliente
                       </button>

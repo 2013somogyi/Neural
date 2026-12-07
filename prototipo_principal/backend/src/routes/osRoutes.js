@@ -62,6 +62,16 @@ function isValidMoney(value) {
   return Number.isFinite(Number(value)) && Number(value) >= 0;
 }
 
+function isValidDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return year >= 1000
+    && date.getUTCFullYear() === year
+    && date.getUTCMonth() === month - 1
+    && date.getUTCDate() === day;
+}
+
 function mapOrder(row) {
   return {
     ...row,
@@ -94,13 +104,41 @@ router.get('/', requireRoles('Admin', 'Tecnico', 'Financeiro'), async (req, res)
   const conditions = ['o.id_empresa = ?', 'o.excluida_em IS NULL'];
   const values = [req.user.id_empresa];
   if (req.query.status) {
+    if (!validStatuses.includes(String(req.query.status))) {
+      return res.status(400).json({ message: 'Status inválido.' });
+    }
     conditions.push('o.status = ?');
     values.push(req.query.status);
   }
+  if (req.query.tipo) {
+    if (!['OS', 'Orçamento'].includes(String(req.query.tipo))) {
+      return res.status(400).json({ message: 'Tipo de documento inválido.' });
+    }
+    conditions.push('o.tipo_documento = ?');
+    values.push(req.query.tipo);
+  }
+  const dataInicio = req.query.data_inicio ? String(req.query.data_inicio) : '';
+  const dataFim = req.query.data_fim ? String(req.query.data_fim) : '';
+  if ((dataInicio && !isValidDate(dataInicio)) || (dataFim && !isValidDate(dataFim))) {
+    return res.status(400).json({ message: 'Informe um período de datas válido.' });
+  }
+  if (dataInicio && dataFim && dataInicio > dataFim) {
+    return res.status(400).json({ message: 'A data inicial não pode ser posterior à data final.' });
+  }
+  if (dataInicio) {
+    conditions.push('o.aberta_em >= ?');
+    values.push(`${dataInicio} 00:00:00`);
+  }
+  if (dataFim) {
+    conditions.push('o.aberta_em < DATE_ADD(?, INTERVAL 1 DAY)');
+    values.push(dataFim);
+  }
   if (req.query.busca) {
-    conditions.push('(c.nome LIKE ? OR o.equipamento_tipo LIKE ? OR CAST(o.numero_os AS CHAR) LIKE ?)');
+    conditions.push(`(c.nome LIKE ? OR o.equipamento_tipo LIKE ?
+      OR CAST(o.numero_os AS CHAR) LIKE ?
+      OR CONCAT('000', CAST(o.numero_os AS CHAR)) LIKE ?)`);
     const search = `%${String(req.query.busca).trim()}%`;
-    values.push(search, search, search);
+    values.push(search, search, search, search);
   }
   values.push(...visibility.values);
   const rows = await db.query(

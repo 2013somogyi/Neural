@@ -1,6 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { apiRequest } from '../api/client';
+import { ExcelExportButton } from './ExcelExportButton';
+import { TableFilterPanel } from './TableFilterPanel';
+import { exportToExcel } from '../utils/exportExcel';
 import { formatMoney } from '../utils/format';
+import { matchesSearch } from '../utils/search';
 import { useAuth } from '../context/AuthContext';
 
 export function EstoqueTab({ showToast }) {
@@ -11,6 +15,9 @@ export function EstoqueTab({ showToast }) {
   const [fornecedores, setFornecedores] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [selectedPeca, setSelectedPeca] = useState(null);
 
@@ -42,6 +49,47 @@ export function EstoqueTab({ showToast }) {
   useEffect(() => {
     loadPecas();
   }, []);
+
+  const handleApplyFilters = (event) => {
+    event.preventDefault();
+    setAppliedSearch(searchTerm.trim());
+    setFiltersOpen(false);
+  };
+
+  const handleClearFilters = () => {
+    setSearchTerm('');
+    setAppliedSearch('');
+    setFiltersOpen(false);
+  };
+
+  const pecasFiltradas = pecas.filter(peca => matchesSearch([
+    peca.id_peca,
+    peca.nome_peca,
+    peca.categoria,
+    peca.fornecedor_nome,
+    fornecedores.find(fornecedor => fornecedor.id_fornecedor === peca.id_fornecedor)?.nome_juridico
+  ], appliedSearch));
+
+  const exportPecas = () => {
+    try {
+      exportToExcel({
+        fileName: `estoque-pecas-${new Date().toISOString().slice(0, 10)}.xlsx`,
+        sheetName: 'Estoque e Peças',
+        headers: ['ID Peça', 'Nome da Peça', 'Categoria', 'Custo Atual (R$)', 'Preço de Venda (R$)', 'Estoque'],
+        rows: pecasFiltradas.map(peca => [
+          peca.id_peca,
+          peca.nome_peca,
+          peca.categoria,
+          Number(peca.preco_custo_atual || 0),
+          Number(peca.preco_venda || 0),
+          Number(peca.quantidade_estoque || 0)
+        ])
+      });
+      showToast('Tabela de estoque exportada para Excel.');
+    } catch (err) {
+      showToast(`Erro ao exportar estoque: ${err.message}`, 'error');
+    }
+  };
 
   const openNovo = () => {
     setSelectedPeca(null);
@@ -105,12 +153,35 @@ export function EstoqueTab({ showToast }) {
 
   return (
     <div className="space-y-4">
-      <div className="bg-white p-4 rounded-2xl border-2 border-orange-100 shadow-sm flex justify-between items-center flex-wrap gap-4">
-        <h2 className="text-xl font-black text-orange-600 uppercase">Estoque & Peças (PECA)</h2>
-        {canEdit && <button onClick={openNovo} className="btn-dorfic text-xs px-4 py-2 flex items-center gap-2">
-          <i className="fa-solid fa-box-archive"></i> Cadastrar Nova Peça
-        </button>}
-      </div>
+      <TableFilterPanel
+        id="estoque-filters-panel"
+        title="Estoque & Peças (PECA)"
+        open={filtersOpen}
+        onToggle={() => setFiltersOpen(open => !open)}
+        activeFilterCount={appliedSearch ? 1 : 0}
+        onApply={handleApplyFilters}
+        onClear={handleClearFilters}
+        exportAction={<ExcelExportButton onClick={exportPecas} disabled={loading} />}
+        action={canEdit && (
+          <button type="button" onClick={openNovo} className="btn-dorfic flex w-full items-center justify-center gap-2 px-4 py-2 text-xs sm:w-auto">
+            <i className="fa-solid fa-box-archive" aria-hidden="true"></i> Cadastrar Nova Peça
+          </button>
+        )}
+      >
+        <label className="min-w-0 sm:col-span-2 xl:col-span-3">
+          <span className="mb-1 block text-xs font-semibold text-slate-600">Buscar peça</span>
+          <span className="relative block">
+            <i className="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true"></i>
+            <input
+              type="search"
+              placeholder="Nome, categoria ou fornecedor"
+              value={searchTerm}
+              onChange={event => setSearchTerm(event.target.value)}
+              className="input-dorfic table-filter-search w-full py-2 text-sm"
+            />
+          </span>
+        </label>
+      </TableFilterPanel>
 
       <div className="bg-white rounded-2xl border-2 border-orange-100 shadow-sm overflow-hidden">
         <table className="w-full text-left text-xs border-collapse">
@@ -137,12 +208,14 @@ export function EstoqueTab({ showToast }) {
                   <button type="button" onClick={loadPecas} className="ml-3 font-bold underline">Tentar novamente</button>
                 </td>
               </tr>
-            ) : pecas.length === 0 ? (
+            ) : pecasFiltradas.length === 0 ? (
               <tr>
-                <td colSpan="7" className="p-4 text-center text-slate-500">Nenhuma peça cadastrada.</td>
+                <td colSpan="7" className="p-4 text-center text-slate-500">
+                  {appliedSearch ? 'Nenhuma peça encontrada para esta busca.' : 'Nenhuma peça cadastrada.'}
+                </td>
               </tr>
             ) : (
-              pecas.map(p => (
+              pecasFiltradas.map(p => (
                 <tr key={p.id_peca}>
                   <td className="p-3 font-mono text-slate-500">{p.id_peca}</td>
                   <td className="p-3 font-bold text-slate-800">{p.nome_peca}</td>

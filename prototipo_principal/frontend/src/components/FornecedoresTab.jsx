@@ -1,11 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { apiRequest } from '../api/client';
+import { ExcelExportButton } from './ExcelExportButton';
+import { TableFilterPanel } from './TableFilterPanel';
+import { exportToExcel } from '../utils/exportExcel';
+import { matchesSearch } from '../utils/search';
 import { isValidCNPJ, isValidBrazilianPhone, isValidEmail, maskBrazilianDocument, maskBrazilianPhone } from '../utils/validation';
 
 export function FornecedoresTab({ showToast }) {
   const [fornecedores, setFornecedores] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [selectedForn, setSelectedForn] = useState(null);
   const [formErrors, setFormErrors] = useState({});
@@ -34,6 +41,47 @@ export function FornecedoresTab({ showToast }) {
   useEffect(() => {
     loadFornecedores();
   }, []);
+
+  const handleApplyFilters = (event) => {
+    event.preventDefault();
+    setAppliedSearch(searchTerm.trim());
+    setFiltersOpen(false);
+  };
+
+  const handleClearFilters = () => {
+    setSearchTerm('');
+    setAppliedSearch('');
+    setFiltersOpen(false);
+  };
+
+  const fornecedoresFiltrados = fornecedores.filter(fornecedor => matchesSearch([
+    fornecedor.id_fornecedor,
+    fornecedor.nome_juridico,
+    fornecedor.cnpj,
+    fornecedor.produtos,
+    fornecedor.telefone,
+    fornecedor.email
+  ], appliedSearch));
+
+  const exportFornecedores = () => {
+    try {
+      exportToExcel({
+        fileName: `fornecedores-${new Date().toISOString().slice(0, 10)}.xlsx`,
+        sheetName: 'Fornecedores',
+        headers: ['ID', 'Nome Jurídico', 'CNPJ', 'Produtos Fornecidos', 'Telefone'],
+        rows: fornecedoresFiltrados.map(fornecedor => [
+          fornecedor.id_fornecedor,
+          fornecedor.nome_juridico,
+          fornecedor.cnpj,
+          fornecedor.produtos,
+          fornecedor.telefone
+        ])
+      });
+      showToast('Tabela de fornecedores exportada para Excel.');
+    } catch (err) {
+      showToast(`Erro ao exportar fornecedores: ${err.message}`, 'error');
+    }
+  };
 
   const openNovo = () => {
     setSelectedForn(null);
@@ -116,12 +164,35 @@ export function FornecedoresTab({ showToast }) {
 
   return (
     <div className="space-y-4">
-      <div className="bg-white p-4 rounded-2xl border-2 border-orange-100 shadow-sm flex justify-between items-center flex-wrap gap-4">
-        <h2 className="text-xl font-black text-orange-600 uppercase">Fornecedores</h2>
-        <button onClick={openNovo} className="btn-dorfic text-xs px-4 py-2 flex items-center gap-2">
-          <i className="fa-solid fa-truck-ramp-box"></i> Novo Fornecedor
-        </button>
-      </div>
+      <TableFilterPanel
+        id="fornecedores-filters-panel"
+        title="Fornecedores"
+        open={filtersOpen}
+        onToggle={() => setFiltersOpen(open => !open)}
+        activeFilterCount={appliedSearch ? 1 : 0}
+        onApply={handleApplyFilters}
+        onClear={handleClearFilters}
+        exportAction={<ExcelExportButton onClick={exportFornecedores} disabled={loading} />}
+        action={
+          <button type="button" onClick={openNovo} className="btn-dorfic flex w-full items-center justify-center gap-2 px-4 py-2 text-xs sm:w-auto">
+            <i className="fa-solid fa-truck-ramp-box" aria-hidden="true"></i> Novo Fornecedor
+          </button>
+        }
+      >
+        <label className="min-w-0 sm:col-span-2 xl:col-span-3">
+          <span className="mb-1 block text-xs font-semibold text-slate-600">Buscar fornecedor</span>
+          <span className="relative block">
+            <i className="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true"></i>
+            <input
+              type="search"
+              placeholder="Nome, CNPJ, produto ou contato"
+              value={searchTerm}
+              onChange={event => setSearchTerm(event.target.value)}
+              className="input-dorfic table-filter-search w-full py-2 text-sm"
+            />
+          </span>
+        </label>
+      </TableFilterPanel>
 
       <div className="bg-white rounded-2xl border-2 border-orange-100 shadow-sm overflow-hidden">
         <table className="w-full text-left text-xs border-collapse">
@@ -147,12 +218,14 @@ export function FornecedoresTab({ showToast }) {
                   <button type="button" onClick={loadFornecedores} className="ml-3 font-bold underline">Tentar novamente</button>
                 </td>
               </tr>
-            ) : fornecedores.length === 0 ? (
+            ) : fornecedoresFiltrados.length === 0 ? (
               <tr>
-                <td colSpan="6" className="p-4 text-center text-slate-500">Nenhum fornecedor cadastrado.</td>
+                <td colSpan="6" className="p-4 text-center text-slate-500">
+                  {appliedSearch ? 'Nenhum fornecedor encontrado para esta busca.' : 'Nenhum fornecedor cadastrado.'}
+                </td>
               </tr>
             ) : (
-              fornecedores.map(f => (
+              fornecedoresFiltrados.map(f => (
                 <tr key={f.id_fornecedor}>
                   <td className="p-3 font-mono text-slate-500">{f.id_fornecedor}</td>
                   <td className="p-3 font-bold text-slate-800">{f.nome_juridico}</td>

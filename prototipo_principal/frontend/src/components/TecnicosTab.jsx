@@ -1,12 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { apiRequest } from '../api/client';
+import { ExcelExportButton } from './ExcelExportButton';
+import { TableFilterPanel } from './TableFilterPanel';
 import { formatMoney } from '../utils/format';
+import { matchesSearch } from '../utils/search';
+import { exportToExcel } from '../utils/exportExcel';
 import { formatCurrencyBRL, isValidBrazilianPhone, isValidEmail, maskBrazilianPhone, maskCurrencyBRL, parseCurrencyBRL } from '../utils/validation';
 
 export function TecnicosTab({ showToast }) {
   const [tecnicos, setTecnicos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [selectedTec, setSelectedTec] = useState(null);
   const [formErrors, setFormErrors] = useState({});
@@ -37,6 +44,47 @@ export function TecnicosTab({ showToast }) {
   useEffect(() => {
     loadTecnicos();
   }, []);
+
+  const handleApplyFilters = (event) => {
+    event.preventDefault();
+    setAppliedSearch(searchTerm.trim());
+    setFiltersOpen(false);
+  };
+
+  const handleClearFilters = () => {
+    setSearchTerm('');
+    setAppliedSearch('');
+    setFiltersOpen(false);
+  };
+
+  const tecnicosFiltrados = tecnicos.filter(tecnico => matchesSearch([
+    tecnico.id_tecnico,
+    tecnico.nome,
+    tecnico.login,
+    tecnico.cargo,
+    tecnico.email,
+    tecnico.telefone
+  ], appliedSearch));
+
+  const exportTecnicos = () => {
+    try {
+      exportToExcel({
+        fileName: `tecnicos-${new Date().toISOString().slice(0, 10)}.xlsx`,
+        sheetName: 'Técnicos',
+        headers: ['ID Técnico', 'Nome', 'Login', 'Cargo', 'Salário Fixo (R$)'],
+        rows: tecnicosFiltrados.map(tecnico => [
+          tecnico.id_tecnico,
+          tecnico.nome,
+          tecnico.login,
+          tecnico.cargo,
+          Number(tecnico.salario_fixo || 0)
+        ])
+      });
+      showToast('Tabela de técnicos exportada para Excel.');
+    } catch (err) {
+      showToast(`Erro ao exportar técnicos: ${err.message}`, 'error');
+    }
+  };
 
   const openNovo = () => {
     setSelectedTec(null);
@@ -125,12 +173,35 @@ export function TecnicosTab({ showToast }) {
 
   return (
     <div className="space-y-4">
-      <div className="bg-white p-4 rounded-2xl border-2 border-orange-100 shadow-sm flex justify-between items-center flex-wrap gap-4">
-        <h2 className="text-xl font-black text-orange-600 uppercase">Técnicos / Usuários (TECNICO)</h2>
-        <button onClick={openNovo} className="btn-dorfic text-xs px-4 py-2 flex items-center gap-2">
-          <i className="fa-solid fa-user-plus"></i> Novo Técnico
-        </button>
-      </div>
+      <TableFilterPanel
+        id="tecnicos-filters-panel"
+        title="Técnicos / Usuários (TECNICO)"
+        open={filtersOpen}
+        onToggle={() => setFiltersOpen(open => !open)}
+        activeFilterCount={appliedSearch ? 1 : 0}
+        onApply={handleApplyFilters}
+        onClear={handleClearFilters}
+        exportAction={<ExcelExportButton onClick={exportTecnicos} disabled={loading} />}
+        action={
+          <button type="button" onClick={openNovo} className="btn-dorfic flex w-full items-center justify-center gap-2 px-4 py-2 text-xs sm:w-auto">
+            <i className="fa-solid fa-user-plus" aria-hidden="true"></i> Novo Técnico
+          </button>
+        }
+      >
+        <label className="min-w-0 sm:col-span-2 xl:col-span-3">
+          <span className="mb-1 block text-xs font-semibold text-slate-600">Buscar técnico</span>
+          <span className="relative block">
+            <i className="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true"></i>
+            <input
+              type="search"
+              placeholder="Nome, login, cargo ou contato"
+              value={searchTerm}
+              onChange={event => setSearchTerm(event.target.value)}
+              className="input-dorfic table-filter-search w-full py-2 text-sm"
+            />
+          </span>
+        </label>
+      </TableFilterPanel>
 
       <div className="bg-white rounded-2xl border-2 border-orange-100 shadow-sm overflow-hidden">
         {loadError && (
@@ -161,12 +232,14 @@ export function TecnicosTab({ showToast }) {
               <tr>
                 <td colSpan="6" className="p-4 text-center text-red-700">Não foi possível carregar os técnicos.</td>
               </tr>
-            ) : tecnicos.length === 0 ? (
+            ) : tecnicosFiltrados.length === 0 ? (
               <tr>
-                <td colSpan="6" className="p-4 text-center text-slate-500">Nenhum técnico cadastrado.</td>
+                <td colSpan="6" className="p-4 text-center text-slate-500">
+                  {appliedSearch ? 'Nenhum técnico encontrado para esta busca.' : 'Nenhum técnico cadastrado.'}
+                </td>
               </tr>
             ) : (
-              tecnicos.map(t => (
+              tecnicosFiltrados.map(t => (
                 <tr key={t.id_tecnico}>
                   <td className="p-3 font-mono text-slate-500">{t.id_tecnico}</td>
                   <td className="p-3 font-bold text-slate-800">{t.nome}</td>
