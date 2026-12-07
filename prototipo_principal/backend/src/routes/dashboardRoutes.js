@@ -4,7 +4,7 @@ const { authMiddleware, requireRoles } = require('../middleware/auth');
 const { requireFeature } = require('../middleware/subscription');
 
 const router = express.Router();
-router.use(authMiddleware, requireRoles('Gerente'), requireFeature('dashboard'));
+router.use(authMiddleware, requireRoles('Admin'), requireFeature('dashboard'));
 
 router.get('/', async (req, res) => {
   const companyId = req.user.id_empresa;
