@@ -157,44 +157,47 @@ export function RelatoriosTab({ showToast }) {
   };
 
   return (
-    <div className="rounded-2xl border-2 border-orange-100 bg-white p-6 shadow-sm">
-      <h2 className="mb-4 text-xl font-black uppercase text-orange-600">Relatórios do Sistema</h2>
+    <div className="tab-card-padded space-y-4">
+      <div className="tab-header">
+        <h2 className="tab-title">Relatórios do Sistema</h2>
+        <p className="tab-subtitle">Exporte dados operacionais em PDF ou Excel.</p>
+      </div>
       <div className="grid gap-4 md:grid-cols-3">
-        <div className="rounded-xl border border-orange-200 bg-orange-50 p-4">
-          <h3 className="mb-1 text-sm font-bold text-slate-800">Relatório de OS por Período</h3>
-          <p className="mb-3 text-xs text-slate-500">Exporte as ordens de serviço e seus valores.</p>
+        <div className="report-card">
+          <h3 className="report-card-title">Relatório de OS por Período</h3>
+          <p className="report-card-desc">Exporte as ordens de serviço e seus valores.</p>
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={() => gerarRelatorioPDF('os')} className="btn-dorfic flex items-center justify-center gap-1 px-2 py-2 text-xs">
-              <i className="fa-solid fa-file-pdf" aria-hidden="true"></i> Gerar PDF
+              <i className="fa-solid fa-file-pdf" aria-hidden="true"></i> PDF
             </button>
             <button type="button" onClick={() => gerarRelatorioExcel('os')} className="btn-dorfic-secondary flex items-center justify-center gap-1 px-2 py-2 text-xs">
-              <i className="fa-solid fa-file-excel text-emerald-700" aria-hidden="true"></i> Gerar Excel
+              <i className="fa-solid fa-file-excel text-emerald-600" aria-hidden="true"></i> Excel
             </button>
           </div>
         </div>
 
-        <div className="rounded-xl border border-orange-200 bg-orange-50 p-4">
-          <h3 className="mb-1 text-sm font-bold text-slate-800">Relatório de Giro de Estoque</h3>
-          <p className="mb-3 text-xs text-slate-500">Consulte saldos e custos das peças cadastradas.</p>
+        <div className="report-card">
+          <h3 className="report-card-title">Relatório de Giro de Estoque</h3>
+          <p className="report-card-desc">Consulte saldos e custos das peças cadastradas.</p>
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={() => gerarRelatorioPDF('estoque')} className="btn-dorfic flex items-center justify-center gap-1 px-2 py-2 text-xs">
-              <i className="fa-solid fa-file-pdf" aria-hidden="true"></i> Gerar PDF
+              <i className="fa-solid fa-file-pdf" aria-hidden="true"></i> PDF
             </button>
             <button type="button" onClick={() => gerarRelatorioExcel('estoque')} className="btn-dorfic-secondary flex items-center justify-center gap-1 px-2 py-2 text-xs">
-              <i className="fa-solid fa-file-excel text-emerald-700" aria-hidden="true"></i> Gerar Excel
+              <i className="fa-solid fa-file-excel text-emerald-600" aria-hidden="true"></i> Excel
             </button>
           </div>
         </div>
 
-        <div className="rounded-xl border border-orange-200 bg-orange-50 p-4">
-          <h3 className="mb-1 text-sm font-bold text-slate-800">Produtividade de Técnicos</h3>
-          <p className="mb-3 text-xs text-slate-500">Veja as OS atribuídas e concluídas por técnico.</p>
+        <div className="report-card">
+          <h3 className="report-card-title">Produtividade de Técnicos</h3>
+          <p className="report-card-desc">Veja as OS atribuídas e concluídas por técnico.</p>
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={() => gerarRelatorioPDF('tecnicos')} className="btn-dorfic flex items-center justify-center gap-1 px-2 py-2 text-xs">
-              <i className="fa-solid fa-file-pdf" aria-hidden="true"></i> Gerar PDF
+              <i className="fa-solid fa-file-pdf" aria-hidden="true"></i> PDF
             </button>
             <button type="button" onClick={() => gerarRelatorioExcel('tecnicos')} className="btn-dorfic-secondary flex items-center justify-center gap-1 px-2 py-2 text-xs">
-              <i className="fa-solid fa-file-excel text-emerald-700" aria-hidden="true"></i> Gerar Excel
+              <i className="fa-solid fa-file-excel text-emerald-600" aria-hidden="true"></i> Excel
             </button>
           </div>
         </div>

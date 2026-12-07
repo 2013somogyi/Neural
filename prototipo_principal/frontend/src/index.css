@@ -1687,3 +1687,434 @@ html {
 
 /* Remove old main-header-logout that added duplicate Sair */
 .main-header-logout { display: none !important; }
+
+/* =============================================================================
+   DESIGN SYSTEM — CLASSES SEMÂNTICAS UNIFICADAS
+   Usadas em todos os módulos (tabs, modais, tabelas, formulários).
+   ============================================================================= */
+
+/* ── Superfícies ─────────────────────────────────────────────────────────── */
+
+/* Card de seção principal — container branco com borda laranja */
+.tab-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 1rem;
+  box-shadow: 0 1px 6px rgba(0,0,0,0.05);
+  overflow: hidden;
+}
+
+.dark .tab-card {
+  box-shadow: 0 2px 10px rgba(0,0,0,0.25);
+}
+
+/* Card com padding interno (para seções sem tabela) */
+.tab-card-padded {
+  background: var(--surface);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 1rem;
+  box-shadow: 0 1px 6px rgba(0,0,0,0.05);
+  padding: 1.25rem;
+}
+
+.dark .tab-card-padded {
+  box-shadow: 0 2px 10px rgba(0,0,0,0.25);
+}
+
+/* Card de metric / stat (dashboard) */
+.metric-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 1rem;
+  box-shadow: 0 1px 6px rgba(0,0,0,0.05);
+  padding: 1.1rem 1.25rem;
+}
+
+.dark .metric-card {
+  box-shadow: 0 2px 10px rgba(0,0,0,0.25);
+}
+
+/* ── Cabeçalho de seção (título laranja + subtítulo) ─────────────────────── */
+
+.tab-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding-bottom: 0.5rem;
+}
+
+.tab-title {
+  font-size: 1.1rem;
+  font-weight: 900;
+  color: var(--accent-text);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+}
+
+.tab-subtitle {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+/* ── Tabelas ─────────────────────────────────────────────────────────────── */
+
+.tab-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tab-table {
+  width: 100%;
+  text-align: left;
+  font-size: 0.75rem;
+  border-collapse: collapse;
+}
+
+.tab-table thead tr {
+  background: var(--surface-muted);
+  border-bottom: 1.5px solid var(--border-subtle);
+}
+
+.tab-table th {
+  padding: 0.65rem 0.875rem;
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-text);
+  white-space: nowrap;
+}
+
+.tab-table tbody tr {
+  border-bottom: 1px solid var(--border-subtle);
+  transition: background 0.12s;
+}
+
+.tab-table tbody tr:last-child {
+  border-bottom: none;
+}
+
+.tab-table tbody tr:hover {
+  background: var(--surface-muted);
+}
+
+.tab-table td {
+  padding: 0.65rem 0.875rem;
+  color: var(--text-primary);
+  vertical-align: middle;
+}
+
+/* Célula de ID / código */
+.td-id {
+  font-family: ui-monospace, 'Cascadia Code', monospace;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+/* Célula de nome principal */
+.td-name {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+/* Célula de valor monetário em destaque */
+.td-money-positive {
+  font-weight: 700;
+  color: #059669;
+}
+.dark .td-money-positive { color: #34d399; }
+
+.td-money-cost {
+  color: #dc2626;
+}
+.dark .td-money-cost { color: #f87171; }
+
+/* Célula de ações (centralizada) */
+.td-actions {
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Estado vazio / loading / erro na tabela */
+.tab-table-state td {
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+/* ── Status badge (OS) ───────────────────────────────────────────────────── */
+
+.status-badge {
+  display: inline-block;
+  padding: 0.2rem 0.55rem;
+  border-radius: 0.4rem;
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.status-aberta       { background: #dbeafe; color: #1d4ed8; border: 1px solid #bfdbfe; }
+.status-orcamento    { background: #ede9fe; color: #6d28d9; border: 1px solid #ddd6fe; }
+.status-aprovada     { background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
+.status-atendimento  { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
+.status-pecas        { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+.status-concluida    { background: #d1fae5; color: #047857; border: 1px solid #6ee7b7; }
+.status-cancelada    { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+.status-default      { background: var(--surface-muted); color: var(--text-secondary); border: 1px solid var(--border-subtle); }
+
+.dark .status-aberta      { background: #1e3a5f; color: #93c5fd; border-color: #1d4ed8; }
+.dark .status-orcamento   { background: #2e1065; color: #c4b5fd; border-color: #6d28d9; }
+.dark .status-aprovada    { background: #052e16; color: #6ee7b7; border-color: #065f46; }
+.dark .status-atendimento { background: #431407; color: #fdba74; border-color: #c2410c; }
+.dark .status-pecas       { background: #3b1f07; color: #fcd34d; border-color: #92400e; }
+.dark .status-concluida   { background: #052e16; color: #34d399; border-color: #047857; }
+.dark .status-cancelada   { background: #450a0a; color: #fca5a5; border-color: #991b1b; }
+
+/* ── Botões de ação inline na tabela ─────────────────────────────────────── */
+
+.btn-row-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.btn-row-action:hover {
+  background: var(--surface-muted);
+  color: var(--accent-text);
+}
+
+.btn-row-action-blue { color: #3b82f6; }
+.btn-row-action-blue:hover { background: #eff6ff; color: #1d4ed8; }
+.dark .btn-row-action-blue:hover { background: #1e3a5f; color: #93c5fd; }
+
+/* ── Barra de stats / footer da listagem ─────────────────────────────────── */
+
+.tab-stats-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 0.875rem;
+  border-radius: 0.75rem;
+  background: var(--surface-muted);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--accent-text);
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* ── Modais ──────────────────────────────────────────────────────────────── */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(2, 6, 23, 0.6);
+  backdrop-filter: blur(4px);
+}
+
+.modal-box {
+  background: var(--surface);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 1rem;
+  width: 100%;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+
+.dark .modal-box {
+  box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.modal-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 900;
+  color: var(--text-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.modal-title i {
+  color: var(--accent-action);
+}
+
+.modal-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 1rem;
+  flex-shrink: 0;
+  transition: background 0.15s, color 0.15s;
+}
+
+.modal-close:hover {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.dark .modal-close:hover {
+  background: #450a0a;
+  color: #f87171;
+}
+
+.modal-body {
+  padding: 1.25rem;
+}
+
+.modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.modal-footer-end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* ── Formulários dentro de modais ────────────────────────────────────────── */
+
+.form-grid {
+  display: grid;
+  gap: 0.875rem;
+}
+
+.form-grid-2 {
+  display: grid;
+  gap: 0.875rem;
+}
+
+@media (min-width: 580px) {
+  .form-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.form-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.form-label-required::after {
+  content: ' *';
+  color: #ef4444;
+}
+
+/* Info box dentro de formulário */
+.form-info-box {
+  padding: 0.65rem 0.875rem;
+  border-radius: 0.6rem;
+  background: var(--surface-muted);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+/* ── Botão de exclusão (destrutivo) ──────────────────────────────────────── */
+
+.btn-danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 1rem;
+  border-radius: 0.6rem;
+  background: #dc2626;
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-danger:hover { background: #b91c1c; }
+.btn-danger:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ── Report cards (Relatórios) ───────────────────────────────────────────── */
+
+.report-card {
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: var(--surface-muted);
+  border: 1px solid var(--border-subtle);
+}
+
+.report-card-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 0.25rem;
+}
+
+.report-card-desc {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.75rem;
+  line-height: 1.4;
+}
+
+/* ── Ícone de módulo em card stat ────────────────────────────────────────── */
+
+.stat-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 0.65rem;
+  flex-shrink: 0;
+  background: var(--surface-muted);
+  color: var(--accent-text);
+  font-size: 0.95rem;
+}

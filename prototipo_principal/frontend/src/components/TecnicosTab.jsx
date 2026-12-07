@@ -208,51 +208,46 @@ export function TecnicosTab({ showToast }) {
         </label>
       </TableFilterPanel>
 
-      <div className="bg-white rounded-2xl border-2 border-orange-100 shadow-sm overflow-hidden">
+      <div className="tab-card">
         {loadError && (
-          <div role="alert" className="flex items-center justify-between gap-4 bg-red-50 px-4 py-3 text-sm text-red-800">
-            <span>{loadError}</span>
-            <button type="button" onClick={loadTecnicos} className="btn-dorfic-secondary shrink-0 px-3 py-2">
+          <div role="alert" className="feedback-banner feedback-error mx-4 mt-4">
+            <i className="fa-solid fa-circle-xmark mr-2" />
+            <span className="flex-1">{loadError}</span>
+            <button type="button" onClick={loadTecnicos} className="btn-dorfic-secondary shrink-0 px-3 py-1.5 text-xs ml-2">
               Tentar novamente
             </button>
           </div>
         )}
-        <table className="w-full text-left text-xs border-collapse">
-          <thead className="bg-orange-50 text-orange-900 font-extrabold uppercase border-b border-orange-200">
+        <table className="tab-table">
+          <thead>
             <tr>
-              <th className="p-3">ID Técnico</th>
-              <th className="p-3">Nome</th>
-              <th className="p-3">Login</th>
-              <th className="p-3">Cargo</th>
-              <th className="p-3">Salário Fixo</th>
-              <th className="p-3 text-center">Ações</th>
+              <th>ID</th>
+              <th>Nome</th>
+              <th>Login</th>
+              <th>Cargo</th>
+              <th>Salário Fixo</th>
+              <th className="text-center">Ações</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-orange-100">
+          <tbody>
             {loading ? (
-              <tr>
-                <td colSpan="6" className="p-4 text-center text-slate-500">Carregando técnicos...</td>
-              </tr>
+              <tr className="tab-table-state"><td colSpan="6">Carregando técnicos…</td></tr>
             ) : loadError ? (
-              <tr>
-                <td colSpan="6" className="p-4 text-center text-red-700">Não foi possível carregar os técnicos.</td>
-              </tr>
+              <tr className="tab-table-state"><td colSpan="6">Não foi possível carregar os técnicos.</td></tr>
             ) : tecnicosFiltrados.length === 0 ? (
-              <tr>
-                <td colSpan="6" className="p-4 text-center text-slate-500">
-                  {appliedSearch ? 'Nenhum técnico encontrado para esta busca.' : 'Nenhum técnico cadastrado.'}
-                </td>
+              <tr className="tab-table-state">
+                <td colSpan="6">{appliedSearch ? 'Nenhum técnico encontrado para esta busca.' : 'Nenhum técnico cadastrado.'}</td>
               </tr>
             ) : (
               tecnicosFiltrados.map(t => (
                 <tr key={t.id_tecnico}>
-                  <td className="p-3 font-mono text-slate-500">{t.id_tecnico}</td>
-                  <td className="p-3 font-bold text-slate-800">{t.nome}</td>
-                  <td className="p-3 text-orange-600 font-mono text-xs">{t.login}</td>
-                  <td className="p-3">{t.cargo}</td>
-                  <td className="sensitive-value p-3">R$ {formatMoney(t.salario_fixo)}</td>
-                  <td className="p-3 text-center">
-                    <button onClick={() => openEdicao(t)} className="text-slate-400 hover:text-orange-600">
+                  <td className="td-id">{t.id_tecnico}</td>
+                  <td className="td-name">{t.nome}</td>
+                  <td className="font-mono text-xs text-[var(--accent-text)]">{t.login}</td>
+                  <td>{t.cargo}</td>
+                  <td className="sensitive-value">R$ {formatMoney(t.salario_fixo)}</td>
+                  <td className="td-actions">
+                    <button onClick={() => openEdicao(t)} className="btn-row-action" title="Editar">
                       <i className="fa-solid fa-pen"></i>
                     </button>
                   </td>
@@ -264,131 +259,82 @@ export function TecnicosTab({ showToast }) {
       </div>
 
       {showModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-dorfic-card w-full max-w-lg p-6 relative">
-            <div className="flex justify-between items-center border-b border-orange-200 pb-3 mb-4">
-              <h3 className="text-lg font-black text-slate-900">
-                {selectedTec ? 'EDITAR TÉCNICO' : 'CADASTRAR TÉCNICO'}
+        <div className="modal-overlay">
+          <div className="modal-box w-full max-w-lg">
+            <div className="modal-header">
+              <h3 className="modal-title">
+                <i className={`fa-solid ${selectedTec ? 'fa-user-pen' : 'fa-user-plus'}`}></i>
+                {selectedTec ? 'Editar Técnico' : 'Cadastrar Técnico'}
               </h3>
-              <button onClick={() => setShowModal(false)} className="text-slate-400 hover:text-red-500 font-bold text-xl">X</button>
+              <button onClick={() => setShowModal(false)} className="modal-close" aria-label="Fechar">
+                <i className="fa-solid fa-xmark"></i>
+              </button>
             </div>
-
-            <form onSubmit={handleSave} className="space-y-3 text-xs">
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Nome Completo:*</label>
-                <input
-                  type="text"
-                  className="input-dorfic w-full"
-                  required
-                  autoComplete="name"
-                  placeholder="Digite o nome completo"
-                  value={form.nome}
-                  onChange={e => setForm({ ...form, nome: e.target.value })}
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Login:*</label>
-                <input
-                  type="text"
-                  className="input-dorfic w-full"
-                  required
-                  autoComplete="username"
-                  placeholder="Digite o login"
-                  value={form.login}
-                  onChange={e => setForm({ ...form, login: e.target.value })}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="tecnico-email" className="block font-bold text-slate-700 mb-1">E-mail:*</label>
-                <input
-                  id="tecnico-email"
-                  type="text"
-                  inputMode="email"
-                  className="input-dorfic w-full"
-                  required
-                  autoComplete="email"
-                  value={form.email}
-                  aria-invalid={Boolean(formErrors.email)}
-                  aria-describedby={formErrors.email ? 'tecnico-email-error' : undefined}
-                  onInput={e => updateFormField('email', e.currentTarget.value)}
-                />
-                {formErrors.email && <p className="field-error" id="tecnico-email-error">{formErrors.email}</p>}
-              </div>
-
-              <div>
-                <label htmlFor="tecnico-telefone" className="block font-bold text-slate-700 mb-1">Telefone:</label>
-                <input
-                  id="tecnico-telefone"
-                  type="text"
-                  className="input-dorfic w-full"
-                  autoComplete="tel"
-                  placeholder="(00) 00000-0000"
-                  value={form.telefone}
-                  aria-invalid={Boolean(formErrors.telefone)}
-                  aria-describedby={formErrors.telefone ? 'tecnico-telefone-error' : undefined}
-                  onInput={e => updateFormField('telefone', e.currentTarget.value)}
-                />
-                {formErrors.telefone && <p className="field-error" id="tecnico-telefone-error">{formErrors.telefone}</p>}
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Cargo:</label>
-                  <input
-                    type="text"
-                    className="input-dorfic w-full"
-                    value={form.cargo}
-                    onChange={e => setForm({ ...form, cargo: e.target.value })}
-                  />
+            <div className="modal-body">
+              <form onSubmit={handleSave} className="form-grid text-xs">
+                <div className="form-field">
+                  <label className="form-label form-label-required">Nome Completo</label>
+                  <input type="text" className="input-dorfic w-full" required autoComplete="name"
+                    placeholder="Digite o nome completo" value={form.nome}
+                    onChange={e => setForm({ ...form, nome: e.target.value })} />
                 </div>
-                <div>
-                  <label htmlFor="tecnico-salario" className="block font-bold text-slate-700 mb-1">Salário Fixo (R$):</label>
-                  <input
-                    id="tecnico-salario"
-                    type="text"
-                    inputMode="decimal"
-                    className="input-dorfic w-full"
-                    value={form.salario_fixo}
-                    aria-label="Salário fixo em reais"
-                    onInput={e => updateFormField('salario_fixo', e.currentTarget.value)}
-                  />
+                <div className="form-field">
+                  <label className="form-label form-label-required">Login</label>
+                  <input type="text" className="input-dorfic w-full" required autoComplete="username"
+                    placeholder="Digite o login" value={form.login}
+                    onChange={e => setForm({ ...form, login: e.target.value })} />
                 </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">
-                  Senha: {selectedTec ? '(deixe em branco para manter)' : '*'}
-                </label>
-                <input
-                  type="password"
-                  className="input-dorfic w-full"
-                  required={!selectedTec}
-                  autoComplete={selectedTec ? 'new-password' : 'new-password'}
-                  minLength={8}
-                  placeholder={selectedTec ? 'Deixe em branco para manter' : 'Mínimo de 8 caracteres'}
-                  value={form.senha}
-                  onChange={e => setForm({ ...form, senha: e.target.value })}
-                />
-              </div>
-
-              <div className="pt-4 flex justify-between gap-3 border-t border-orange-100">
-                {selectedTec ? (
-                  <button type="button" onClick={handleDelete} className="bg-red-600 hover:bg-red-700 text-white font-bold px-4 py-2 rounded-xl">
-                    Inativar
-                  </button>
-                ) : <div></div>}
-                <div className="flex gap-2">
-                  <button type="button" onClick={() => setShowModal(false)} className="btn-dorfic-secondary px-6 py-2">
-                    Cancelar
-                  </button>
-                  <button type="submit" className="btn-dorfic px-8 py-2">
-                    Salvar
-                  </button>
+                <div className="form-field">
+                  <label htmlFor="tecnico-email" className="form-label form-label-required">E-mail</label>
+                  <input id="tecnico-email" type="text" inputMode="email" className="input-dorfic w-full"
+                    required autoComplete="email" value={form.email}
+                    aria-invalid={Boolean(formErrors.email)}
+                    aria-describedby={formErrors.email ? 'tec-email-error' : undefined}
+                    onInput={e => updateFormField('email', e.currentTarget.value)} />
+                  {formErrors.email && <p className="field-error" id="tec-email-error">{formErrors.email}</p>}
                 </div>
+                <div className="form-field">
+                  <label htmlFor="tecnico-telefone" className="form-label">Telefone</label>
+                  <input id="tecnico-telefone" type="text" className="input-dorfic w-full"
+                    autoComplete="tel" placeholder="(00) 00000-0000" value={form.telefone}
+                    aria-invalid={Boolean(formErrors.telefone)}
+                    aria-describedby={formErrors.telefone ? 'tec-tel-error' : undefined}
+                    onInput={e => updateFormField('telefone', e.currentTarget.value)} />
+                  {formErrors.telefone && <p className="field-error" id="tec-tel-error">{formErrors.telefone}</p>}
+                </div>
+                <div className="form-grid-2">
+                  <div className="form-field">
+                    <label className="form-label">Cargo</label>
+                    <input type="text" className="input-dorfic w-full" value={form.cargo}
+                      onChange={e => setForm({ ...form, cargo: e.target.value })} />
+                  </div>
+                  <div className="form-field">
+                    <label htmlFor="tecnico-salario" className="form-label">Salário Fixo (R$)</label>
+                    <input id="tecnico-salario" type="text" inputMode="decimal" className="input-dorfic w-full"
+                      value={form.salario_fixo} aria-label="Salário fixo em reais"
+                      onInput={e => updateFormField('salario_fixo', e.currentTarget.value)} />
+                  </div>
+                </div>
+                <div className="form-field">
+                  <label className="form-label">
+                    Senha {selectedTec ? '(deixe em branco para manter)' : <span className="text-red-500">*</span>}
+                  </label>
+                  <input type="password" className="input-dorfic w-full" required={!selectedTec}
+                    autoComplete="new-password" minLength={8}
+                    placeholder={selectedTec ? 'Deixe em branco para manter' : 'Mínimo de 8 caracteres'}
+                    value={form.senha} onChange={e => setForm({ ...form, senha: e.target.value })} />
+                </div>
+              </form>
+            </div>
+            <div className="modal-footer">
+              {selectedTec
+                ? <button type="button" onClick={handleDelete} className="btn-danger"><i className="fa-solid fa-user-slash"></i> Inativar</button>
+                : <div />}
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setShowModal(false)} className="btn-dorfic-secondary px-6 py-2">Cancelar</button>
+                <button type="button" onClick={e => handleSave(e)} className="btn-dorfic px-8 py-2">Salvar</button>
               </div>
-            </form>
+            </div>
           </div>
         </div>
       )}

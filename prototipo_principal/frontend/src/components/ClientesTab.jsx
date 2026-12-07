@@ -281,39 +281,37 @@ export function ClientesTab({ showToast }) {
       </TableFilterPanel>
 
       {/* Table */}
-      <div className="bg-white rounded-2xl border-2 border-orange-100 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead className="bg-orange-50 text-orange-900 font-extrabold uppercase border-b border-orange-200">
+      <div className="tab-card">
+        <div className="tab-table-wrap">
+          <table className="tab-table">
+            <thead>
               <tr>
-                <th className="p-3">Código</th>
-                <th className="p-3">Nome / Nome Completo</th>
-                <th className="p-3">CPF/CNPJ</th>
-                <th className="p-3">Telefone</th>
-                <th className="p-3">E-mail</th>
-                <th className="p-3 text-center">Ações</th>
+                <th>Código</th>
+                <th>Nome / Nome Completo</th>
+                <th>CPF/CNPJ</th>
+                <th>Telefone</th>
+                <th>E-mail</th>
+                <th className="text-center">Ações</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-orange-100">
+            <tbody>
               {loading ? (
-                <tr>
-                  <td colSpan="6" className="p-4 text-center text-slate-500">Carregando clientes...</td>
-                </tr>
+                <tr className="tab-table-state"><td colSpan="6">Carregando clientes…</td></tr>
               ) : loadError ? (
-                <tr>
-                  <td colSpan="6" className="p-4 text-center text-red-700">
-                    <span>{loadError}</span>
-                    <button type="button" onClick={() => loadClientes(buscaAplicada, filtroTipo)} className="ml-3 font-bold underline">
+                <tr className="tab-table-state">
+                  <td colSpan="6">
+                    <span className="text-red-600">{loadError}</span>
+                    <button type="button" onClick={() => loadClientes(buscaAplicada, filtroTipo)} className="ml-3 font-bold underline text-[var(--accent-text)]">
                       Tentar novamente
                     </button>
                   </td>
                 </tr>
               ) : clientes.length === 0 ? (
-                <tr>
-                  <td colSpan="6" className="p-4 text-center text-slate-500">
+                <tr className="tab-table-state">
+                  <td colSpan="6">
                     {buscaAplicada ? 'Nenhum cliente encontrado para esta busca.' : 'Nenhum cliente cadastrado.'}
                     {canEdit && !buscaAplicada && (
-                      <button type="button" onClick={() => setShowNovoModal(true)} className="ml-2 font-bold text-orange-700 underline">
+                      <button type="button" onClick={() => setShowNovoModal(true)} className="ml-2 font-bold text-[var(--accent-text)] underline">
                         Cadastrar primeiro cliente
                       </button>
                     )}
@@ -322,26 +320,20 @@ export function ClientesTab({ showToast }) {
               ) : (
                 clientes.map(c => (
                   <tr key={c.id_cliente}>
-                    <td className="p-3 font-mono font-bold text-orange-600">{c.codigo}</td>
-                    <td className="p-3 font-bold text-slate-800">{c.nome_completo}</td>
-                    <td className="p-3">{c.cpf_cnpj}</td>
-                    <td className="p-3">{c.telefone}</td>
-                    <td className="p-3">{c.email}</td>
-                    <td className="p-3 text-center space-x-2">
-                      <button
-                        onClick={() => openHistorico(c)}
-                        className="text-blue-500 hover:text-blue-700 bg-blue-50 p-2 rounded-lg transition"
-                        title="Histórico"
-                      >
+                    <td className="td-id">{c.codigo}</td>
+                    <td className="td-name">{c.nome_completo}</td>
+                    <td>{c.cpf_cnpj}</td>
+                    <td>{c.telefone}</td>
+                    <td>{c.email}</td>
+                    <td className="td-actions">
+                      <button onClick={() => openHistorico(c)} className="btn-row-action btn-row-action-blue" title="Histórico">
                         <i className="fa-solid fa-clock-rotate-left"></i>
                       </button>
-                      {canEdit && <button
-                          onClick={() => openEdicao(c)}
-                          className="text-orange-500 hover:text-orange-700 bg-orange-50 p-2 rounded-lg transition"
-                          title="Editar"
-                        >
+                      {canEdit && (
+                        <button onClick={() => openEdicao(c)} className="btn-row-action" title="Editar">
                           <i className="fa-solid fa-pen"></i>
-                        </button>}
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))
@@ -352,23 +344,25 @@ export function ClientesTab({ showToast }) {
       </div>
 
       {/* Bottom stats bar */}
-      <div className="bg-orange-100 border border-orange-200 rounded-xl p-3 flex justify-between items-center text-xs font-black text-orange-900">
+      <div className="tab-stats-bar">
         <span>CLIENTES: {String(clientes.length).padStart(3, '0')}</span>
         <span>REGISTROS ATIVOS: {clientes.length}</span>
       </div>
 
       {/* MODAL NOVO CLIENTE */}
       {showNovoModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-dorfic-card w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6 relative">
-            <div className="flex justify-between items-center border-b border-orange-200 pb-3 mb-4">
-              <h3 className="text-lg font-black text-slate-900 flex items-center gap-2">
-                <i className="fa-solid fa-user-plus text-orange-500"></i> ADICIONAR NOVO CLIENTE
+        <div className="modal-overlay">
+          <div className="modal-box w-full max-w-3xl">
+            <div className="modal-header">
+              <h3 className="modal-title">
+                <i className="fa-solid fa-user-plus"></i> Adicionar Novo Cliente
               </h3>
-              <button onClick={() => setShowNovoModal(false)} className="text-slate-400 hover:text-red-500 font-bold text-xl">X</button>
+              <button onClick={() => setShowNovoModal(false)} className="modal-close" aria-label="Fechar">
+                <i className="fa-solid fa-xmark"></i>
+              </button>
             </div>
-
-            <form onSubmit={handleSaveNovo} className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            <div className="modal-body">
+            <form onSubmit={handleSaveNovo} className="form-grid-2 text-xs">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Nome Completo:*</label>
                 <input
@@ -520,7 +514,7 @@ export function ClientesTab({ showToast }) {
                   onChange={e => setClienteForm({ ...clienteForm, ponto_referencia: e.target.value })}
                 />
               </div>
-              <div className="md:col-span-2 pt-4 flex justify-end gap-3 border-t border-orange-100">
+              <div className="md:col-span-2 pt-4 flex justify-end gap-3 border-t border-[var(--border-subtle)]">
                 <button type="button" onClick={() => setShowNovoModal(false)} className="btn-dorfic-secondary px-6 py-2">
                   Cancelar
                 </button>
@@ -529,22 +523,25 @@ export function ClientesTab({ showToast }) {
                 </button>
               </div>
             </form>
+            </div>
           </div>
         </div>
       )}
 
       {/* MODAL EDITAR CLIENTE */}
       {showEditModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-dorfic-card w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6 relative">
-            <div className="flex justify-between items-center border-b border-orange-200 pb-3 mb-4">
-              <h3 className="text-lg font-black text-slate-900 flex items-center gap-2">
-                <i className="fa-solid fa-user-pen text-orange-500"></i> EDIÇÃO DE CLIENTE
+        <div className="modal-overlay">
+          <div className="modal-box w-full max-w-3xl">
+            <div className="modal-header">
+              <h3 className="modal-title">
+                <i className="fa-solid fa-user-pen"></i> Editar Cliente
               </h3>
-              <button onClick={() => setShowEditModal(false)} className="text-slate-400 hover:text-red-500 font-bold text-xl">X</button>
+              <button onClick={() => setShowEditModal(false)} className="modal-close" aria-label="Fechar">
+                <i className="fa-solid fa-xmark"></i>
+              </button>
             </div>
-
-            <form onSubmit={handleSaveEdicao} className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            <div className="modal-body">
+            <form onSubmit={handleSaveEdicao} className="form-grid-2 text-xs">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Código:</label>
                 <input type="text" className="input-dorfic w-full bg-slate-100" readOnly value={clienteForm.codigo || ''} />
@@ -612,15 +609,13 @@ export function ClientesTab({ showToast }) {
                 {formErrors.email && <p className="field-error" id="cliente-edit-email-error">{formErrors.email}</p>}
               </div>
 
-              <div className="md:col-span-2 pt-4 flex justify-between gap-3 border-t border-orange-100">
-                {canDelete && <button
-                  type="button"
-                  onClick={handleConfirmDelete}
-                  className="bg-red-600 hover:bg-red-700 text-white font-bold px-6 py-2 rounded-xl text-xs shadow"
-                >
-                  Deletar
-                </button>}
-                <div className="flex gap-2">
+              <div className="md:col-span-2 pt-4 flex justify-between gap-3 border-t border-[var(--border-subtle)]">
+                {canDelete && (
+                  <button type="button" onClick={handleConfirmDelete} className="btn-danger">
+                    <i className="fa-solid fa-trash"></i> Deletar
+                  </button>
+                )}
+                <div className="flex gap-2 ml-auto">
                   <button type="button" onClick={() => setShowEditModal(false)} className="btn-dorfic-secondary px-6 py-2">
                     Cancelar
                   </button>
@@ -630,31 +625,32 @@ export function ClientesTab({ showToast }) {
                 </div>
               </div>
             </form>
+            </div>
           </div>
         </div>
       )}
 
       {/* MODAL DELETAR CLIENTE */}
       {showDeleteModal && selectedCliente && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-dorfic-card w-full max-w-md p-6 text-center relative border-2 border-red-200">
-            <div className="w-12 h-12 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl font-black">
-              <i className="fa-solid fa-triangle-exclamation"></i>
-            </div>
-            <h3 className="text-lg font-black text-slate-900 mb-2">DELETAR CLIENTE</h3>
-            <p className="text-xs text-slate-600 mb-4">Certeza que deseja deletar o cliente:</p>
-
-            <div className="bg-orange-50 border border-orange-200 rounded-xl p-3 text-xs font-mono font-bold text-slate-800 mb-6">
-              {selectedCliente.codigo} | {selectedCliente.nome_completo} | {selectedCliente.telefone}
-            </div>
-
-            <div className="flex gap-3 justify-center">
-              <button onClick={() => setShowDeleteModal(false)} className="btn-dorfic-secondary px-6 py-2 text-xs">
-                Voltar
-              </button>
-              <button onClick={handleExecuteDelete} className="bg-red-600 hover:bg-red-700 text-white font-bold px-6 py-2 rounded-xl text-xs shadow">
-                Deletar
-              </button>
+        <div className="modal-overlay">
+          <div className="modal-box w-full max-w-md">
+            <div className="modal-body text-center">
+              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-100 text-red-600 text-xl">
+                <i className="fa-solid fa-triangle-exclamation"></i>
+              </div>
+              <h3 className="modal-title justify-center mb-2 text-red-600">Deletar Cliente</h3>
+              <p className="text-xs text-[var(--text-secondary)] mb-4">Certeza que deseja deletar o cliente:</p>
+              <div className="form-info-box font-mono mb-6">
+                {selectedCliente.codigo} | {selectedCliente.nome_completo} | {selectedCliente.telefone}
+              </div>
+              <div className="flex gap-3 justify-center">
+                <button onClick={() => setShowDeleteModal(false)} className="btn-dorfic-secondary px-6 py-2 text-xs">
+                  Voltar
+                </button>
+                <button onClick={handleExecuteDelete} className="btn-danger px-6 py-2">
+                  <i className="fa-solid fa-trash"></i> Deletar
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -662,45 +658,50 @@ export function ClientesTab({ showToast }) {
 
       {/* MODAL HISTÓRICO CLIENTE */}
       {showHistModal && clienteHistData && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-dorfic-card w-full max-w-2xl p-6 relative">
-            <div className="flex justify-between items-center border-b border-orange-200 pb-3 mb-4">
-              <h3 className="text-lg font-black text-slate-900 uppercase">HISTÓRICO DO CLIENTE</h3>
-              <button onClick={() => setShowHistModal(false)} className="text-slate-400 hover:text-red-500 font-bold text-xl">X</button>
-            </div>
-
-            <div className="bg-orange-50 p-4 rounded-xl border border-orange-200 text-xs space-y-1 mb-4">
-              <div><strong>Nome:</strong> {clienteHistData.nome_completo}</div>
-              <div><strong>Código:</strong> {clienteHistData.codigo}</div>
-              <div><strong>Telefone:</strong> {clienteHistData.telefone}</div>
-              <div><strong>E-mail:</strong> {clienteHistData.email}</div>
-            </div>
-
-            <h4 className="font-bold text-slate-800 text-sm mb-2">Ordens de Serviço Relacionadas:</h4>
-            <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
-              {(!clienteHistData.os || clienteHistData.os.length === 0) ? (
-                <p className="text-xs text-slate-500 italic">Nenhuma OS encontrada para este cliente.</p>
-              ) : (
-                clienteHistData.os.map(os => (
-                  <div key={os.id_os} className="border border-orange-200 rounded-lg overflow-hidden text-xs">
-                    <div className="bg-orange-50 p-2 border-b border-orange-200 flex justify-between font-bold">
-                      <span>OS: 000{os.numero_os} | {os.data_abertura}</span>
-                      <span className="text-orange-600">{os.status}</span>
-                    </div>
-                    <div className="p-2 bg-white">
-                      <p><strong>Equip:</strong> {os.marca} {os.modelo}</p>
-                      <p><strong>Problema:</strong> {os.relato_problema}</p>
-                      <p className="mt-1 font-bold">Valor: R$ {formatMoney(os.valor_liquido)}</p>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-
-            <div className="mt-6 text-right">
-              <button onClick={() => setShowHistModal(false)} className="btn-dorfic-secondary px-6 py-2 text-xs">
-                Fechar
+        <div className="modal-overlay">
+          <div className="modal-box w-full max-w-2xl">
+            <div className="modal-header">
+              <h3 className="modal-title">
+                <i className="fa-solid fa-clock-rotate-left"></i> Histórico do Cliente
+              </h3>
+              <button onClick={() => setShowHistModal(false)} className="modal-close" aria-label="Fechar">
+                <i className="fa-solid fa-xmark"></i>
               </button>
+            </div>
+            <div className="modal-body">
+              <div className="form-info-box space-y-1 mb-4">
+                <div><strong>Nome:</strong> {clienteHistData.nome_completo}</div>
+                <div><strong>Código:</strong> {clienteHistData.codigo}</div>
+                <div><strong>Telefone:</strong> {clienteHistData.telefone}</div>
+                <div><strong>E-mail:</strong> {clienteHistData.email}</div>
+              </div>
+
+              <h4 className="font-bold text-[var(--text-primary)] text-sm mb-2">Ordens de Serviço Relacionadas:</h4>
+              <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+                {(!clienteHistData.os || clienteHistData.os.length === 0) ? (
+                  <p className="text-xs text-[var(--text-secondary)] italic">Nenhuma OS encontrada para este cliente.</p>
+                ) : (
+                  clienteHistData.os.map(os => (
+                    <div key={os.id_os} className="tab-card text-xs overflow-hidden">
+                      <div className="flex justify-between font-bold px-3 py-2 bg-[var(--surface-muted)] border-b border-[var(--border-subtle)]">
+                        <span>OS: 000{os.numero_os} | {os.data_abertura}</span>
+                        <span className="text-[var(--accent-text)]">{os.status}</span>
+                      </div>
+                      <div className="px-3 py-2">
+                        <p><strong>Equip:</strong> {os.marca} {os.modelo}</p>
+                        <p><strong>Problema:</strong> {os.relato_problema}</p>
+                        <p className="mt-1 font-bold">Valor: R$ {formatMoney(os.valor_liquido)}</p>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="mt-5 flex justify-end">
+                <button onClick={() => setShowHistModal(false)} className="btn-dorfic-secondary px-6 py-2 text-xs">
+                  Fechar
+                </button>
+              </div>
             </div>
           </div>
         </div>

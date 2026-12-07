@@ -193,50 +193,48 @@ export function EstoqueTab({ showToast }) {
         </label>
       </TableFilterPanel>
 
-      <div className="bg-white rounded-2xl border-2 border-orange-100 shadow-sm overflow-hidden">
-        <table className="w-full text-left text-xs border-collapse">
-          <thead className="bg-orange-50 text-orange-900 font-extrabold uppercase border-b border-orange-200">
+      <div className="tab-card">
+        <table className="tab-table">
+          <thead>
             <tr>
-              <th className="p-3">ID Peça</th>
-              <th className="p-3">Nome da Peça</th>
-              <th className="p-3">Categoria</th>
-              <th className="p-3">Custo Atual</th>
-              <th className="p-3">Preço Venda</th>
-              <th className="p-3">Estoque</th>
-              <th className="p-3 text-center">Ações</th>
+              <th>ID Peça</th>
+              <th>Nome da Peça</th>
+              <th>Categoria</th>
+              <th>Custo Atual</th>
+              <th>Preço Venda</th>
+              <th>Estoque</th>
+              <th className="text-center">Ações</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-orange-100">
+          <tbody>
             {loading ? (
-              <tr>
-                <td colSpan="7" className="p-4 text-center text-slate-500">Carregando peças...</td>
-              </tr>
+              <tr className="tab-table-state"><td colSpan="7">Carregando peças…</td></tr>
             ) : loadError ? (
-              <tr>
-                <td colSpan="7" className="p-4 text-center text-red-700">
-                  <span>{loadError}</span>
-                  <button type="button" onClick={loadPecas} className="ml-3 font-bold underline">Tentar novamente</button>
+              <tr className="tab-table-state">
+                <td colSpan="7">
+                  <span className="text-red-600">{loadError}</span>
+                  <button type="button" onClick={loadPecas} className="ml-3 font-bold underline text-[var(--accent-text)]">Tentar novamente</button>
                 </td>
               </tr>
             ) : pecasFiltradas.length === 0 ? (
-              <tr>
-                <td colSpan="7" className="p-4 text-center text-slate-500">
-                  {appliedSearch ? 'Nenhuma peça encontrada para esta busca.' : 'Nenhuma peça cadastrada.'}
-                </td>
+              <tr className="tab-table-state">
+                <td colSpan="7">{appliedSearch ? 'Nenhuma peça encontrada para esta busca.' : 'Nenhuma peça cadastrada.'}</td>
               </tr>
             ) : (
               pecasFiltradas.map(p => (
                 <tr key={p.id_peca}>
-                  <td className="p-3 font-mono text-slate-500">{p.id_peca}</td>
-                  <td className="p-3 font-bold text-slate-800">{p.nome_peca}</td>
-                  <td className="p-3">{p.categoria}</td>
-                  <td className="p-3 text-red-500">R$ {formatMoney(p.preco_custo_atual)}</td>
-                  <td className="p-3 text-emerald-600 font-bold">R$ {formatMoney(p.preco_venda)}</td>
-                  <td className="p-3 font-black text-lg">{p.quantidade_estoque}</td>
-                  <td className="p-3 text-center">
-                    {canEdit && <button onClick={() => openEdicao(p)} className="text-slate-400 hover:text-orange-600">
-                      <i className="fa-solid fa-pen"></i>
-                    </button>}
+                  <td className="td-id">{p.id_peca}</td>
+                  <td className="td-name">{p.nome_peca}</td>
+                  <td>{p.categoria}</td>
+                  <td className="td-money-cost">R$ {formatMoney(p.preco_custo_atual)}</td>
+                  <td className="td-money-positive">R$ {formatMoney(p.preco_venda)}</td>
+                  <td className="font-black text-lg text-[var(--text-primary)]">{p.quantidade_estoque}</td>
+                  <td className="td-actions">
+                    {canEdit && (
+                      <button onClick={() => openEdicao(p)} className="btn-row-action" title="Editar">
+                        <i className="fa-solid fa-pen"></i>
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))
@@ -246,101 +244,70 @@ export function EstoqueTab({ showToast }) {
       </div>
 
       {showModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-dorfic-card w-full max-w-lg p-6 relative">
-            <div className="flex justify-between items-center border-b border-orange-200 pb-3 mb-4">
-              <h3 className="text-lg font-black text-slate-900">
-                {selectedPeca ? 'EDITAR PEÇA' : 'CADASTRAR PEÇA'}
+        <div className="modal-overlay">
+          <div className="modal-box w-full max-w-lg">
+            <div className="modal-header">
+              <h3 className="modal-title">
+                <i className={`fa-solid ${selectedPeca ? 'fa-pen' : 'fa-box-archive'}`}></i>
+                {selectedPeca ? 'Editar Peça' : 'Cadastrar Peça'}
               </h3>
-              <button onClick={() => setShowModal(false)} className="text-slate-400 hover:text-red-500 font-bold text-xl">X</button>
+              <button onClick={() => setShowModal(false)} className="modal-close" aria-label="Fechar">
+                <i className="fa-solid fa-xmark"></i>
+              </button>
             </div>
-
-            <form onSubmit={handleSave} className="space-y-3 text-xs">
-              {hasStockControl && (
-                <div className="rounded-lg bg-orange-50 p-3 text-xs text-slate-700">
-                  O saldo inicial e as alterações de estoque devem ser lançados em Movimentações.
-                </div>
-              )}
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Nome da Peça:*</label>
-                <input
-                  type="text"
-                  className="input-dorfic w-full"
-                  required
-                  value={form.nome_peca}
-                  onChange={e => setForm({ ...form, nome_peca: e.target.value })}
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Categoria:</label>
-                <input
-                  type="text"
-                  className="input-dorfic w-full"
-                  value={form.categoria}
-                  onChange={e => setForm({ ...form, categoria: e.target.value })}
-                />
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Fornecedor:*</label>
-                <select
-                  className="input-dorfic w-full"
-                  required
-                  value={form.id_fornecedor}
-                  onChange={e => setForm({ ...form, id_fornecedor: e.target.value })}
-                >
-                  <option value="">Selecione um fornecedor</option>
-                  {fornecedores.map(fornecedor => (
-                    <option key={fornecedor.id_fornecedor} value={fornecedor.id_fornecedor}>
-                      {fornecedor.nome_juridico}
-                    </option>
-                  ))}
-                </select>
-                {fornecedores.length === 0 && (
-                  <p className="mt-1 text-red-600">Cadastre um fornecedor antes de incluir peças no estoque.</p>
+            <div className="modal-body">
+              <form onSubmit={handleSave} className="form-grid text-xs">
+                {hasStockControl && (
+                  <p className="form-info-box">
+                    O saldo inicial e as alterações de estoque devem ser lançados em Movimentações.
+                  </p>
                 )}
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Preço Custo (R$):</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    className="input-dorfic w-full"
-                    value={form.preco_custo_atual}
-                    onChange={e => setForm({ ...form, preco_custo_atual: e.target.value })}
-                  />
+                <div className="form-field">
+                  <label className="form-label form-label-required">Nome da Peça</label>
+                  <input type="text" className="input-dorfic w-full" required value={form.nome_peca}
+                    onChange={e => setForm({ ...form, nome_peca: e.target.value })} />
                 </div>
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Preço Venda (R$):</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    className="input-dorfic w-full"
-                    value={form.preco_venda}
-                    onChange={e => setForm({ ...form, preco_venda: e.target.value })}
-                  />
+                <div className="form-field">
+                  <label className="form-label">Categoria</label>
+                  <input type="text" className="input-dorfic w-full" value={form.categoria}
+                    onChange={e => setForm({ ...form, categoria: e.target.value })} />
                 </div>
-              </div>
-
-              <div className="pt-4 flex justify-between gap-3 border-t border-orange-100">
-                {selectedPeca ? (
-                  <button type="button" onClick={handleDelete} className="bg-red-600 hover:bg-red-700 text-white font-bold px-4 py-2 rounded-xl">
-                    Excluir
-                  </button>
-                ) : <div></div>}
-                <div className="flex gap-2">
-                  <button type="button" onClick={() => setShowModal(false)} className="btn-dorfic-secondary px-6 py-2">
-                    Cancelar
-                  </button>
-                  <button type="submit" className="btn-dorfic px-8 py-2">
-                    Salvar
-                  </button>
+                <div className="form-field">
+                  <label className="form-label form-label-required">Fornecedor</label>
+                  <select className="input-dorfic w-full" required value={form.id_fornecedor}
+                    onChange={e => setForm({ ...form, id_fornecedor: e.target.value })}>
+                    <option value="">Selecione um fornecedor</option>
+                    {fornecedores.map(f => (
+                      <option key={f.id_fornecedor} value={f.id_fornecedor}>{f.nome_juridico}</option>
+                    ))}
+                  </select>
+                  {fornecedores.length === 0 && (
+                    <p className="field-error">Cadastre um fornecedor antes de incluir peças no estoque.</p>
+                  )}
                 </div>
+                <div className="form-grid-2">
+                  <div className="form-field">
+                    <label className="form-label">Preço Custo (R$)</label>
+                    <input type="number" step="0.01" className="input-dorfic w-full" value={form.preco_custo_atual}
+                      onChange={e => setForm({ ...form, preco_custo_atual: e.target.value })} />
+                  </div>
+                  <div className="form-field">
+                    <label className="form-label">Preço Venda (R$)</label>
+                    <input type="number" step="0.01" className="input-dorfic w-full" value={form.preco_venda}
+                      onChange={e => setForm({ ...form, preco_venda: e.target.value })} />
+                  </div>
+                </div>
+              </form>
+            </div>
+            <div className="modal-footer">
+              {selectedPeca
+                ? <button type="button" onClick={handleDelete} className="btn-danger"><i className="fa-solid fa-trash"></i> Excluir</button>
+                : <div />}
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setShowModal(false)} className="btn-dorfic-secondary px-6 py-2">Cancelar</button>
+                <button type="button" onClick={e => handleSave(e)} className="btn-dorfic px-8 py-2">Salvar</button>
               </div>
-            </form>
+            </div>
           </div>
         </div>
       )}

@@ -188,7 +188,7 @@ export function DashboardTab() {
 
   if (!data) {
     return (
-      <section className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200" role="alert">
+      <section className="tab-card-padded feedback-error" role="alert">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="font-semibold">Não foi possível carregar a visão geral</h2>
@@ -197,7 +197,7 @@ export function DashboardTab() {
           <button
             type="button"
             onClick={loadDashboard}
-            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-current px-4 py-2 text-sm font-semibold transition hover:bg-rose-100 dark:hover:bg-rose-900/40"
+            className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-current px-4 py-2 text-sm font-semibold transition hover:opacity-80"
           >
             <i className="fas fa-rotate" aria-hidden="true"></i>
             Tentar novamente
@@ -265,17 +265,16 @@ export function DashboardTab() {
   }
 
   return (
-    <div className="w-full min-w-0 space-y-5 sm:space-y-6">
+    <div className="w-full min-w-0 space-y-5">
+      {/* Cabeçalho */}
       <header className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-xl font-black uppercase text-orange-600">Visão geral</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Indicadores operacionais e financeiros da sua empresa.
-          </p>
+        <div className="tab-header">
+          <h1 className="tab-title">Visão geral</h1>
+          <p className="tab-subtitle">Indicadores operacionais e financeiros da sua empresa.</p>
         </div>
         <div className="flex min-w-0 flex-col items-start gap-3 sm:flex-row sm:items-center">
           {lastUpdatedAt && (
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-[var(--text-secondary)]">
               Atualizado {lastUpdatedAt.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
             </span>
           )}
@@ -283,7 +282,7 @@ export function DashboardTab() {
             type="button"
             onClick={loadDashboard}
             disabled={loading}
-            className="btn-dorfic-secondary inline-flex min-h-10 items-center justify-center gap-2 px-4 py-2 text-sm disabled:cursor-wait disabled:opacity-60"
+            className="btn-dorfic-secondary inline-flex min-h-9 items-center justify-center gap-2 px-4 py-2 text-sm disabled:cursor-wait disabled:opacity-60"
           >
             <i className={`fas fa-rotate ${loading ? 'animate-spin' : ''}`} aria-hidden="true"></i>
             {loading ? 'Atualizando...' : 'Atualizar'}
@@ -292,23 +291,25 @@ export function DashboardTab() {
       </header>
 
       {loadError && (
-        <div className="flex flex-col gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-200 sm:flex-row sm:items-center sm:justify-between" role="alert">
-          <span>Falha ao atualizar os indicadores: {loadError}</span>
-          <button type="button" onClick={loadDashboard} className="shrink-0 font-semibold underline underline-offset-2">
+        <div className="feedback-banner feedback-error" role="alert">
+          <i className="fa-solid fa-circle-xmark mr-2" />
+          <span className="flex-1">Falha ao atualizar os indicadores: {loadError}</span>
+          <button type="button" onClick={loadDashboard} className="shrink-0 font-semibold underline underline-offset-2 ml-3">
             Tentar novamente
           </button>
         </div>
       )}
 
+      {/* KPI cards */}
       <section className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-4" aria-label="Indicadores principais">
         {metrics.map(metric => (
-          <article key={metric.label} className="min-w-0 rounded-2xl border-2 border-orange-100 bg-white p-4 shadow-sm sm:p-5">
+          <article key={metric.label} className="metric-card min-w-0">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs font-bold uppercase tracking-wide text-slate-500">{metric.label}</p>
-                <p className="mt-2 break-words text-2xl font-black tracking-tight text-slate-900">{metric.value}</p>
+                <p className="text-xs font-bold uppercase tracking-wide text-[var(--text-secondary)]">{metric.label}</p>
+                <p className="mt-2 break-words text-2xl font-black tracking-tight text-[var(--text-primary)]">{metric.value}</p>
               </div>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-orange-700 dark:bg-orange-950/50 dark:text-orange-300">
+              <span className="stat-icon">
                 <i className={`fas ${metric.icon}`} aria-hidden="true"></i>
               </span>
             </div>
@@ -318,40 +319,40 @@ export function DashboardTab() {
                 {metric.comparison.label}
               </p>
             ) : (
-              <p className="mt-4 text-xs text-slate-500">{metric.helper}</p>
+              <p className="mt-4 text-xs text-[var(--text-secondary)]">{metric.helper}</p>
             )}
           </article>
         ))}
       </section>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <section className="min-w-0 rounded-2xl border-2 border-orange-100 bg-white p-4 shadow-sm sm:p-6 xl:col-span-2" aria-labelledby="monthly-chart-title">
-          <div className="mb-5">
-            <h2 id="monthly-chart-title" className="text-base font-black uppercase text-orange-600">Desempenho mensal</h2>
-            <p className="mt-1 text-sm text-slate-500">Faturamento e ordens concluídas nos últimos seis meses.</p>
+      {/* Gráfico + status */}
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+        <section className="tab-card-padded min-w-0 xl:col-span-2" aria-labelledby="monthly-chart-title">
+          <div className="mb-5 tab-header">
+            <h2 id="monthly-chart-title" className="tab-title">Desempenho mensal</h2>
+            <p className="tab-subtitle">Faturamento e ordens concluídas nos últimos seis meses.</p>
           </div>
-          <div className="dashboard-chart-container h-[260px] w-full sm:h-[320px]" role="img" aria-label="Gráfico de faturamento e ordens de serviço concluídas nos últimos seis meses">
+          <div className="h-[260px] w-full sm:h-[300px]" role="img" aria-label="Gráfico de faturamento e OS concluídas">
             <Chart type="bar" data={chartData} options={chartOptions} />
           </div>
         </section>
 
-        <section className="min-w-0 rounded-2xl border-2 border-orange-100 bg-white p-4 shadow-sm sm:p-6" aria-labelledby="order-status-title">
-          <div className="mb-5">
-            <h2 id="order-status-title" className="text-base font-black uppercase text-orange-600">Ordens por status</h2>
-            <p className="mt-1 text-sm text-slate-500">{formatNumber(statusTotal)} OS não excluídas</p>
+        <section className="tab-card-padded min-w-0" aria-labelledby="order-status-title">
+          <div className="mb-5 tab-header">
+            <h2 id="order-status-title" className="tab-title">Ordens por status</h2>
+            <p className="tab-subtitle">{formatNumber(statusTotal)} OS registradas</p>
           </div>
-          <div className="space-y-4">
+          <div className="space-y-3">
             {ORDER_STATUSES.map(status => {
               const count = orderStatusCounts.get(status.label) || 0;
               const percentage = statusTotal ? (count / statusTotal) * 100 : 0;
-
               return (
                 <div key={status.label}>
-                  <div className="mb-1.5 flex items-center justify-between gap-3 text-sm">
-                    <span className="truncate text-slate-500">{status.label}</span>
-                    <span className="shrink-0 font-bold tabular-nums text-slate-800">{formatNumber(count)}</span>
+                  <div className="mb-1 flex items-center justify-between gap-3 text-xs">
+                    <span className="truncate text-[var(--text-secondary)]">{status.label}</span>
+                    <span className="shrink-0 font-bold tabular-nums text-[var(--text-primary)]">{formatNumber(count)}</span>
                   </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-orange-50 dark:bg-orange-950/40">
+                  <div className="h-1.5 overflow-hidden rounded-full bg-[var(--surface-muted)]">
                     <div className={`h-full rounded-full transition-[width] duration-500 ${status.color}`} style={{ width: `${percentage}%` }} />
                   </div>
                 </div>
@@ -361,21 +362,22 @@ export function DashboardTab() {
         </section>
       </div>
 
+      {/* Pontos de atenção */}
       <section aria-labelledby="attention-title">
-        <div className="mb-4">
-          <h2 id="attention-title" className="text-base font-black uppercase text-orange-600">Pontos de atenção</h2>
-          <p className="mt-1 text-sm text-slate-500">Acompanhe situações que podem exigir uma ação da equipe.</p>
+        <div className="mb-4 tab-header">
+          <h2 id="attention-title" className="tab-title">Pontos de atenção</h2>
+          <p className="tab-subtitle">Situações que podem exigir ação da equipe.</p>
         </div>
         <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {alerts.map(alert => (
-            <article key={alert.label} className="flex min-w-0 items-start gap-3 rounded-2xl border-2 border-orange-100 bg-white p-4 shadow-sm sm:gap-4 sm:p-5">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-orange-700 dark:bg-orange-950/50 dark:text-orange-300">
+            <article key={alert.label} className="metric-card flex min-w-0 items-start gap-3">
+              <span className="stat-icon shrink-0">
                 <i className={`fas ${alert.icon}`} aria-hidden="true"></i>
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-bold uppercase tracking-wide text-slate-500">{alert.label}</p>
-                <p className="mt-1 text-2xl font-black tabular-nums text-slate-900">{formatNumber(alert.count)}</p>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="text-xs font-bold uppercase tracking-wide text-[var(--text-secondary)]">{alert.label}</p>
+                <p className="mt-1 text-2xl font-black tabular-nums text-[var(--text-primary)]">{formatNumber(alert.count)}</p>
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">
                   {alert.count ? alert.description : 'Nenhum item nesta situação.'}
                 </p>
               </div>

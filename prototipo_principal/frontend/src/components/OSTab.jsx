@@ -165,22 +165,49 @@ export function OSTab({ showToast }) {
   const handleSaveEdicao = async (e) => {
     e.preventDefault();
     try {
+      // Campos que o backend aceita no PUT /os/:id
+      // 'relato_problema' NÃO está em allowedUpdateFields — não enviar
       const updateFields = [
         'tipo_documento', 'prioridade', 'equipamento_tipo', 'marca', 'modelo',
-        'numero_serie', 'relato_problema', 'prazo_garantia_dias', 'status',
+        'numero_serie', 'prazo_garantia_dias', 'status',
         'valor_total', 'valor_desconto'
       ];
-      if (['Gerente', 'Master'].includes(user?.perfil)) updateFields.push('id_tecnico_responsavel');
-      const updates = Object.fromEntries(updateFields.map(field => {
-        const value = osForm[field];
+      if (['Admin', 'Gerente', 'Master'].includes(user?.perfil)) {
+        updateFields.push('id_tecnico_responsavel');
+      }
+
+      const updates = {};
+      for (const field of updateFields) {
+        const raw = osForm[field];
+
         if (field === 'valor_total' || field === 'valor_desconto') {
-          return [field, parseCurrencyBRL(value)];
+          updates[field] = parseCurrencyBRL(raw);
+          continue;
         }
-        if (value !== '') return [field, value];
-        return [field, ['valor_total', 'valor_desconto'].includes(field) ? 0
-          : field === 'prazo_garantia_dias' ? 90
-            : null];
-      }));
+
+        if (field === 'prazo_garantia_dias') {
+          const days = Number(raw);
+          // Só envia se for um número válido dentro do intervalo aceito pelo backend (30–90)
+          if (Number.isInteger(days) && days >= 30 && days <= 90) {
+            updates[field] = days;
+          }
+          continue;
+        }
+
+        if (field === 'id_tecnico_responsavel') {
+          // Só envia se tiver um valor real; null/vazio omite o campo
+          if (raw && String(raw).trim() !== '') {
+            updates[field] = raw;
+          }
+          continue;
+        }
+
+        // Para todos os outros campos de texto: só envia se não for string vazia
+        if (raw !== null && raw !== undefined && String(raw).trim() !== '') {
+          updates[field] = raw;
+        }
+      }
+
       await apiRequest(`/os/${selectedOS.id_os}`, {
         method: 'PUT',
         body: JSON.stringify(updates)
@@ -328,69 +355,66 @@ export function OSTab({ showToast }) {
       </TableFilterPanel>
 
       {/* Table */}
-      <div className="bg-white rounded-2xl border-2 border-orange-100 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead className="bg-orange-50 text-orange-900 font-extrabold uppercase border-b border-orange-200">
+      <div className="tab-card">
+        <div className="tab-table-wrap">
+          <table className="tab-table">
+            <thead>
               <tr>
-                <th className="p-3">Nº OS</th>
-                <th className="p-3">Tipo</th>
-                <th className="p-3">Cliente</th>
-                <th className="p-3">Equipamento</th>
-                <th className="p-3">Status</th>
-                <th className="p-3">Valor Líquido</th>
-                <th className="p-3 text-center">Ações</th>
+                <th>Nº OS</th>
+                <th>Tipo</th>
+                <th>Cliente</th>
+                <th>Equipamento</th>
+                <th>Status</th>
+                <th>Valor Líquido</th>
+                <th className="text-center">Ações</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-orange-100">
+            <tbody>
               {loading ? (
-                <tr>
-                  <td colSpan="7" className="p-4 text-center text-slate-500">Carregando Ordens de Serviço...</td>
-                </tr>
+                <tr className="tab-table-state"><td colSpan="7">Carregando Ordens de Serviço…</td></tr>
               ) : loadError ? (
-                <tr>
-                  <td colSpan="7" className="p-4 text-center text-red-700">
-                    <span>{loadError}</span>
-                    <button type="button" onClick={() => loadOS()} className="ml-3 font-bold underline">
+                <tr className="tab-table-state">
+                  <td colSpan="7">
+                    <span className="text-red-600">{loadError}</span>
+                    <button type="button" onClick={() => loadOS()} className="ml-3 font-bold underline text-[var(--accent-text)]">
                       Tentar novamente
                     </button>
                   </td>
                 </tr>
               ) : osList.length === 0 ? (
-                <tr>
-                  <td colSpan="7" className="p-4 text-center text-slate-500">
-                    {hasActiveFilters
-                      ? 'Nenhuma OS corresponde aos filtros aplicados.'
-                      : 'Nenhuma ordem de serviço encontrada.'}
-                    {!hasActiveFilters && canEdit && <button type="button" onClick={() => { resetNovoForm(); setShowNovaModal(true); }} className="ml-2 font-bold text-orange-700 underline">Criar primeira OS</button>}
+                <tr className="tab-table-state">
+                  <td colSpan="7">
+                    {hasActiveFilters ? 'Nenhuma OS corresponde aos filtros aplicados.' : 'Nenhuma ordem de serviço encontrada.'}
+                    {!hasActiveFilters && canEdit && (
+                      <button type="button" onClick={() => { resetNovoForm(); setShowNovaModal(true); }} className="ml-2 font-bold text-[var(--accent-text)] underline">Criar primeira OS</button>
+                    )}
                   </td>
                 </tr>
               ) : (
                 osList.map(o => {
-                  let statusBadge = 'bg-slate-100 text-slate-700';
-                  if (o.status === 'Em Atendimento') statusBadge = 'bg-blue-100 text-blue-700 border border-blue-200';
-                  if (o.status === 'Concluída') statusBadge = 'bg-emerald-100 text-emerald-700 border border-emerald-200';
-                  if (o.status === 'Aguardando Peças') statusBadge = 'bg-orange-100 text-orange-700 border border-orange-200';
-                  if (o.status === 'Cancelada') statusBadge = 'bg-red-100 text-red-700 border border-red-200';
+                  const statusClass = {
+                    'Aberta': 'status-aberta',
+                    'Em Orçamento': 'status-orcamento',
+                    'Aprovada': 'status-aprovada',
+                    'Em Atendimento': 'status-atendimento',
+                    'Aguardando Peças': 'status-pecas',
+                    'Concluída': 'status-concluida',
+                    'Cancelada': 'status-cancelada'
+                  }[o.status] || 'status-default';
 
                   return (
                     <tr key={o.id_os}>
-                      <td className="p-3 font-mono font-bold text-slate-800">000{o.numero_os}</td>
-                      <td className="p-3">{o.tipo_documento}</td>
-                      <td className="p-3 font-bold">{o.cliente ? o.cliente.nome_completo : 'N/A'}</td>
-                      <td className="p-3">{o.marca} {o.modelo}</td>
-                      <td className="p-3">
-                        <span className={`px-2 py-1 rounded-md text-[10px] font-black uppercase tracking-wider ${statusBadge}`}>
-                          {o.status}
-                        </span>
+                      <td className="font-mono font-bold text-[var(--text-primary)]">000{o.numero_os}</td>
+                      <td>{o.tipo_documento}</td>
+                      <td className="td-name">{o.cliente ? o.cliente.nome_completo : 'N/A'}</td>
+                      <td>{o.marca} {o.modelo}</td>
+                      <td>
+                        <span className={`status-badge ${statusClass}`}>{o.status}</span>
                       </td>
-                      <td className="p-3 font-bold">R$ {formatMoney(o.valor_liquido)}</td>
-                      <td className="p-3 text-center">
-                        <button
-                          onClick={() => openEdicao(o)}
-                          className="btn-dorfic text-[10px] px-3 py-1 uppercase tracking-wider"
-                        >
-                          Abrir / Editar
+                      <td className="td-money-positive">R$ {formatMoney(o.valor_liquido)}</td>
+                      <td className="td-actions">
+                        <button onClick={() => openEdicao(o)} className="btn-row-action" title="Editar">
+                          <i className="fa-solid fa-pen"></i>
                         </button>
                       </td>
                     </tr>
@@ -404,14 +428,14 @@ export function OSTab({ showToast }) {
 
       {/* MODAL NOVA OS */}
       {showNovaModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-dorfic-card w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6 relative">
-            <div className="flex justify-between items-center border-b border-orange-200 pb-3 mb-4">
-              <h3 className="text-lg font-black text-slate-900">ABRIR NOVA ORDEM DE SERVIÇO</h3>
-              <button onClick={() => setShowNovaModal(false)} className="text-slate-400 hover:text-red-500 font-bold text-xl">X</button>
+        <div className="modal-overlay">
+          <div className="modal-box w-full max-w-3xl">
+            <div className="modal-header">
+              <h3 className="modal-title"><i className="fa-solid fa-file-circle-plus"></i> Abrir Nova Ordem de Serviço</h3>
+              <button onClick={() => setShowNovaModal(false)} className="modal-close" aria-label="Fechar"><i className="fa-solid fa-xmark"></i></button>
             </div>
-
-            <form onSubmit={handleSaveNova} className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            <div className="modal-body">
+            <form onSubmit={handleSaveNova} className="form-grid-2 text-xs">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Cliente:*</label>
                 <select
@@ -539,7 +563,7 @@ export function OSTab({ showToast }) {
                 ></textarea>
               </div>
 
-              <div className="md:col-span-2 pt-4 flex justify-end gap-3 border-t border-orange-100">
+              <div className="md:col-span-2 pt-4 flex justify-end gap-3 border-t border-[var(--border-subtle)]">
                 <button type="button" onClick={() => setShowNovaModal(false)} className="btn-dorfic-secondary px-6 py-2">
                   Cancelar
                 </button>
@@ -548,22 +572,22 @@ export function OSTab({ showToast }) {
                 </button>
               </div>
             </form>
+            </div>
           </div>
         </div>
       )}
 
       {/* MODAL EDITAR OS */}
       {showEditModal && selectedOS && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-dorfic-card w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6 relative">
-            <div className="flex justify-between items-center border-b border-orange-200 pb-3 mb-4">
-              <h3 className="text-lg font-black text-slate-900">EDITAR ORDEM DE SERVIÇO (Nº 000{selectedOS.numero_os})</h3>
-              <button onClick={() => setShowEditModal(false)} className="text-slate-400 hover:text-red-500 font-bold text-xl">X</button>
+        <div className="modal-overlay">
+          <div className="modal-box w-full max-w-3xl">
+            <div className="modal-header">
+              <h3 className="modal-title"><i className="fa-solid fa-screwdriver-wrench"></i> OS Nº 000{selectedOS.numero_os}</h3>
+              <button onClick={() => setShowEditModal(false)} className="modal-close" aria-label="Fechar"><i className="fa-solid fa-xmark"></i></button>
             </div>
-
-            <form onSubmit={handleSaveEdicao} className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            <div className="modal-body">
+            <form onSubmit={handleSaveEdicao} className="form-grid-2 text-xs">
               <fieldset disabled={!canEdit} className="contents">
-              <div>
                 <label className="block font-bold text-slate-700 mb-1">Status:</label>
                 <select
                   className="input-dorfic w-full"
@@ -661,25 +685,19 @@ export function OSTab({ showToast }) {
                 ></textarea>
               </div>
               </fieldset>
-
-              <div className="md:col-span-2 pt-4 flex justify-between gap-3 border-t border-orange-100">
-                {canDelete && <button
-                  type="button"
-                  onClick={handleDeleteOS}
-                  className="bg-red-600 hover:bg-red-700 text-white font-bold px-6 py-2 rounded-xl text-xs shadow"
-                >
-                  Excluir
-                </button>}
-                <div className="flex gap-2">
-                  <button type="button" onClick={() => setShowEditModal(false)} className="btn-dorfic-secondary px-6 py-2">
-                    Cancelar
-                  </button>
-                  {canEdit && <button type="submit" className="btn-dorfic px-8 py-2">
-                    Salvar
-                  </button>}
-                </div>
-              </div>
             </form>
+            </div>
+            <div className="modal-footer">
+              {canDelete && (
+                <button type="button" onClick={handleDeleteOS} className="btn-danger">
+                  <i className="fa-solid fa-trash"></i> Excluir
+                </button>
+              )}
+              <div className="flex gap-2 ml-auto">
+                <button type="button" onClick={() => setShowEditModal(false)} className="btn-dorfic-secondary px-6 py-2">Cancelar</button>
+                {canEdit && <button type="submit" form="form-edit-os" className="btn-dorfic px-8 py-2">Salvar</button>}
+              </div>
+            </div>
           </div>
         </div>
       )}

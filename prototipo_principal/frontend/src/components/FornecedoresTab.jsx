@@ -195,157 +195,119 @@ export function FornecedoresTab({ showToast }) {
         </label>
       </TableFilterPanel>
 
-      <div className="bg-white rounded-2xl border-2 border-orange-100 shadow-sm overflow-hidden">
-        <table className="w-full text-left text-xs border-collapse">
-          <thead className="bg-orange-50 text-orange-900 font-extrabold uppercase border-b border-orange-200">
-            <tr>
-              <th className="p-3">ID</th>
-              <th className="p-3">Nome Jurídico</th>
-              <th className="p-3">CNPJ</th>
-              <th className="p-3">Produtos Fornecidos</th>
-              <th className="p-3">Contato</th>
-              <th className="p-3 text-center">Ações</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-orange-100">
-            {loading ? (
+      <div className="tab-card">
+        <div className="tab-table-wrap">
+          <table className="tab-table">
+            <thead>
               <tr>
-                <td colSpan="6" className="p-4 text-center text-slate-500">Carregando fornecedores...</td>
+                <th>ID</th>
+                <th>Nome Jurídico</th>
+                <th>CNPJ</th>
+                <th>Produtos Fornecidos</th>
+                <th>Contato</th>
+                <th className="text-center">Ações</th>
               </tr>
-            ) : loadError ? (
-              <tr>
-                <td colSpan="6" className="p-4 text-center text-red-700">
-                  <span>{loadError}</span>
-                  <button type="button" onClick={loadFornecedores} className="ml-3 font-bold underline">Tentar novamente</button>
-                </td>
-              </tr>
-            ) : fornecedoresFiltrados.length === 0 ? (
-              <tr>
-                <td colSpan="6" className="p-4 text-center text-slate-500">
-                  {appliedSearch ? 'Nenhum fornecedor encontrado para esta busca.' : 'Nenhum fornecedor cadastrado.'}
-                </td>
-              </tr>
-            ) : (
-              fornecedoresFiltrados.map(f => (
-                <tr key={f.id_fornecedor}>
-                  <td className="p-3 font-mono text-slate-500">{f.id_fornecedor}</td>
-                  <td className="p-3 font-bold text-slate-800">{f.nome_juridico}</td>
-                  <td className="p-3">{f.cnpj}</td>
-                  <td className="p-3 text-xs truncate max-w-[150px]">{f.produtos}</td>
-                  <td className="p-3">{f.telefone}</td>
-                  <td className="p-3 text-center">
-                    <button onClick={() => openEdicao(f)} className="text-slate-400 hover:text-orange-600">
-                      <i className="fa-solid fa-pen"></i>
-                    </button>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr className="tab-table-state"><td colSpan="6">Carregando fornecedores…</td></tr>
+              ) : loadError ? (
+                <tr className="tab-table-state">
+                  <td colSpan="6">
+                    <span className="text-red-600">{loadError}</span>
+                    <button type="button" onClick={loadFornecedores} className="ml-3 font-bold underline text-[var(--accent-text)]">Tentar novamente</button>
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : fornecedoresFiltrados.length === 0 ? (
+                <tr className="tab-table-state">
+                  <td colSpan="6">{appliedSearch ? 'Nenhum fornecedor encontrado para esta busca.' : 'Nenhum fornecedor cadastrado.'}</td>
+                </tr>
+              ) : (
+                fornecedoresFiltrados.map(f => (
+                  <tr key={f.id_fornecedor}>
+                    <td className="td-id">{f.id_fornecedor}</td>
+                    <td className="td-name">{f.nome_juridico}</td>
+                    <td>{f.cnpj}</td>
+                    <td className="max-w-[150px] truncate text-xs">{f.produtos}</td>
+                    <td>{f.telefone}</td>
+                    <td className="td-actions">
+                      <button onClick={() => openEdicao(f)} className="btn-row-action" title="Editar">
+                        <i className="fa-solid fa-pen"></i>
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {showModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-dorfic-card w-full max-w-lg p-6 relative">
-            <div className="flex justify-between items-center border-b border-orange-200 pb-3 mb-4">
-              <h3 className="text-lg font-black text-slate-900">
-                {selectedForn ? 'EDITAR FORNECEDOR' : 'CADASTRAR FORNECEDOR'}
+        <div className="modal-overlay">
+          <div className="modal-box w-full max-w-lg">
+            <div className="modal-header">
+              <h3 className="modal-title">
+                <i className={`fa-solid ${selectedForn ? 'fa-pen' : 'fa-truck-ramp-box'}`}></i>
+                {selectedForn ? 'Editar Fornecedor' : 'Cadastrar Fornecedor'}
               </h3>
-              <button onClick={() => setShowModal(false)} className="text-slate-400 hover:text-red-500 font-bold text-xl">X</button>
+              <button onClick={() => setShowModal(false)} className="modal-close" aria-label="Fechar">
+                <i className="fa-solid fa-xmark"></i>
+              </button>
             </div>
-
-            <form onSubmit={handleSave} className="space-y-3 text-xs">
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Nome Jurídico:*</label>
-                <input
-                  type="text"
-                  className="input-dorfic w-full"
-                  required
-                  autoComplete="organization"
-                  placeholder="Digite o nome jurídico"
-                  value={form.nome_juridico}
-                  onChange={e => setForm({ ...form, nome_juridico: e.target.value })}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="fornecedor-cnpj" className="block font-bold text-slate-700 mb-1">CNPJ:*</label>
-                <input
-                  id="fornecedor-cnpj"
-                  type="text"
-                  className="input-dorfic w-full"
-                  required
-                  placeholder="Digite o CNPJ"
-                  value={form.cnpj}
-                  aria-invalid={Boolean(formErrors.cnpj)}
-                  aria-describedby={formErrors.cnpj ? 'fornecedor-cnpj-error' : undefined}
-                  onInput={e => updateFormField('cnpj', e.currentTarget.value)}
-                />
-                {formErrors.cnpj && <p className="field-error" id="fornecedor-cnpj-error">{formErrors.cnpj}</p>}
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Produtos Fornecidos:</label>
-                <input
-                  type="text"
-                  className="input-dorfic w-full"
-                  autoComplete="tel"
-                  placeholder="Telefone (opcional)"
-                  value={form.produtos}
-                  onChange={e => setForm({ ...form, produtos: e.target.value })}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor="fornecedor-telefone" className="block font-bold text-slate-700 mb-1">Telefone:</label>
-                  <input
-                    id="fornecedor-telefone"
-                    type="text"
-                    className="input-dorfic w-full"
-                    value={form.telefone}
-                    placeholder="(00) 00000-0000"
-                    aria-invalid={Boolean(formErrors.telefone)}
-                    aria-describedby={formErrors.telefone ? 'fornecedor-telefone-error' : undefined}
-                    onInput={e => updateFormField('telefone', e.currentTarget.value)}
-                  />
-                  {formErrors.telefone && <p className="field-error" id="fornecedor-telefone-error">{formErrors.telefone}</p>}
+            <div className="modal-body">
+              <form onSubmit={handleSave} className="form-grid text-xs">
+                <div className="form-field">
+                  <label className="form-label form-label-required">Nome Jurídico</label>
+                  <input type="text" className="input-dorfic w-full" required autoComplete="organization"
+                    placeholder="Digite o nome jurídico" value={form.nome_juridico}
+                    onChange={e => setForm({ ...form, nome_juridico: e.target.value })} />
                 </div>
-                <div>
-                  <label htmlFor="fornecedor-email" className="block font-bold text-slate-700 mb-1">E-mail:</label>
-                  <input
-                    id="fornecedor-email"
-                    type="text"
-                    inputMode="email"
-                    className="input-dorfic w-full"
-                    autoComplete="email"
-                    placeholder="E-mail (opcional)"
-                    value={form.email}
-                    aria-invalid={Boolean(formErrors.email)}
-                    aria-describedby={formErrors.email ? 'fornecedor-email-error' : undefined}
-                    onInput={e => updateFormField('email', e.currentTarget.value)}
-                  />
-                  {formErrors.email && <p className="field-error" id="fornecedor-email-error">{formErrors.email}</p>}
+                <div className="form-field">
+                  <label htmlFor="fornecedor-cnpj" className="form-label form-label-required">CNPJ</label>
+                  <input id="fornecedor-cnpj" type="text" className="input-dorfic w-full" required
+                    placeholder="Digite o CNPJ" value={form.cnpj}
+                    aria-invalid={Boolean(formErrors.cnpj)}
+                    aria-describedby={formErrors.cnpj ? 'forn-cnpj-error' : undefined}
+                    onInput={e => updateFormField('cnpj', e.currentTarget.value)} />
+                  {formErrors.cnpj && <p className="field-error" id="forn-cnpj-error">{formErrors.cnpj}</p>}
                 </div>
-              </div>
-
-              <div className="pt-4 flex justify-between gap-3 border-t border-orange-100">
-                {selectedForn ? (
-                  <button type="button" onClick={handleDelete} className="bg-red-600 hover:bg-red-700 text-white font-bold px-4 py-2 rounded-xl">
-                    Excluir
-                  </button>
-                ) : <div></div>}
-                <div className="flex gap-2">
-                  <button type="button" onClick={() => setShowModal(false)} className="btn-dorfic-secondary px-6 py-2">
-                    Cancelar
-                  </button>
-                  <button type="submit" className="btn-dorfic px-8 py-2">
-                    Salvar
-                  </button>
+                <div className="form-field">
+                  <label className="form-label">Produtos Fornecidos</label>
+                  <input type="text" className="input-dorfic w-full" placeholder="Ex.: Telas, baterias…"
+                    value={form.produtos} onChange={e => setForm({ ...form, produtos: e.target.value })} />
                 </div>
+                <div className="form-grid-2">
+                  <div className="form-field">
+                    <label htmlFor="fornecedor-telefone" className="form-label">Telefone</label>
+                    <input id="fornecedor-telefone" type="text" className="input-dorfic w-full"
+                      value={form.telefone} placeholder="(00) 00000-0000"
+                      aria-invalid={Boolean(formErrors.telefone)}
+                      aria-describedby={formErrors.telefone ? 'forn-tel-error' : undefined}
+                      onInput={e => updateFormField('telefone', e.currentTarget.value)} />
+                    {formErrors.telefone && <p className="field-error" id="forn-tel-error">{formErrors.telefone}</p>}
+                  </div>
+                  <div className="form-field">
+                    <label htmlFor="fornecedor-email" className="form-label">E-mail</label>
+                    <input id="fornecedor-email" type="text" inputMode="email" className="input-dorfic w-full"
+                      autoComplete="email" placeholder="E-mail (opcional)" value={form.email}
+                      aria-invalid={Boolean(formErrors.email)}
+                      aria-describedby={formErrors.email ? 'forn-email-error' : undefined}
+                      onInput={e => updateFormField('email', e.currentTarget.value)} />
+                    {formErrors.email && <p className="field-error" id="forn-email-error">{formErrors.email}</p>}
+                  </div>
+                </div>
+              </form>
+            </div>
+            <div className="modal-footer">
+              {selectedForn
+                ? <button type="button" onClick={handleDelete} className="btn-danger"><i className="fa-solid fa-trash"></i> Excluir</button>
+                : <div />}
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setShowModal(false)} className="btn-dorfic-secondary px-6 py-2">Cancelar</button>
+                <button type="button" onClick={e => handleSave(e)} className="btn-dorfic px-8 py-2">Salvar</button>
               </div>
-            </form>
+            </div>
           </div>
         </div>
       )}
