@@ -2,17 +2,23 @@ import React from 'react';
 import { apiRequest } from '../api/client';
 import { exportToExcel } from '../utils/exportExcel';
 import { formatMoney } from '../utils/format';
+import { mapOrdersToExcelRows, orderExcelHeaders } from '../utils/orderExcelRows';
 import { jsPDF } from 'jspdf';
 import { autoTable } from 'jspdf-autotable';
 
 async function getReportData(tipo) {
   if (tipo === 'os') {
-    const osList = await apiRequest('/os');
+    const [osList, clients] = await Promise.all([
+      apiRequest('/os'),
+      apiRequest('/clientes')
+    ]);
     return {
       titulo: 'Relatório Analítico de Ordens de Serviço',
       sheetName: 'Ordens de Serviço',
       headers: ['Nº OS', 'Cliente', 'Equipamento', 'Status', 'Valor (R$)', 'Abertura'],
       currencyColumns: [4],
+      excelHeaders: orderExcelHeaders,
+      excelRows: mapOrdersToExcelRows(osList, clients),
       rows: osList.map(os => [
         `000${os.numero_os}`,
         os.cliente?.nome_completo || os.cliente_nome || 'N/A',
@@ -31,6 +37,23 @@ async function getReportData(tipo) {
       sheetName: 'Estoque e Peças',
       headers: ['ID', 'Peça', 'Categoria', 'Qtd. Estoque', 'Custo (R$)'],
       currencyColumns: [4],
+      excelHeaders: [
+        'ID Peça', 'Nome da peça', 'Categoria', 'Fornecedor', 'Custo atual (R$)',
+        'Preço de venda (R$)', 'Estoque disponível', 'Saldo físico', 'Saldo reservado',
+        'Estoque mínimo'
+      ],
+      excelRows: pecas.map(peca => [
+        peca.id_peca,
+        peca.nome_peca,
+        peca.categoria || '',
+        peca.fornecedor_nome || '',
+        Number(peca.preco_custo_atual || 0),
+        Number(peca.preco_venda || 0),
+        Number(peca.quantidade_estoque || 0),
+        Number(peca.saldo_fisico || 0),
+        Number(peca.saldo_reservado || 0),
+        Number(peca.estoque_minimo || 0)
+      ]),
       rows: pecas.map(peca => [
         peca.id_peca,
         peca.nome_peca,
@@ -124,8 +147,8 @@ export function RelatoriosTab({ showToast }) {
       exportToExcel({
         fileName: `NNeural_Relatorio_${tipo}_${dataAtual}.xlsx`,
         sheetName: report.sheetName,
-        headers: report.headers,
-        rows: report.rows
+        headers: report.excelHeaders || report.headers,
+        rows: report.excelRows || report.rows
       });
       showToast(`Relatório de ${tipo.toUpperCase()} exportado para Excel!`);
     } catch (err) {

@@ -71,11 +71,16 @@ export function TecnicosTab({ showToast }) {
       exportToExcel({
         fileName: `tecnicos-${new Date().toISOString().slice(0, 10)}.xlsx`,
         sheetName: 'Técnicos',
-        headers: ['ID Técnico', 'Nome', 'Login', 'Cargo', 'Salário Fixo (R$)'],
+        headers: [
+          'ID Técnico', 'Nome', 'Login', 'E-mail', 'Telefone',
+          'Cargo', 'Salário Fixo (R$)'
+        ],
         rows: tecnicosFiltrados.map(tecnico => [
           tecnico.id_tecnico,
           tecnico.nome,
           tecnico.login,
+          tecnico.email,
+          tecnico.telefone,
           tecnico.cargo,
           Number(tecnico.salario_fixo || 0)
         ])

@@ -91,13 +91,27 @@ export function ClientesTab({ showToast }) {
       exportToExcel({
         fileName: `clientes-${new Date().toISOString().slice(0, 10)}.xlsx`,
         sheetName: 'Clientes',
-        headers: ['Código', 'Nome', 'CPF/CNPJ', 'Telefone', 'E-mail'],
+        headers: [
+          'Código', 'Nome completo', 'CPF/CNPJ', 'RG', 'Telefone', 'E-mail',
+          'CEP', 'Logradouro', 'Número', 'Complemento', 'Bairro', 'Cidade',
+          'UF', 'Ponto de referência', 'Detalhes gerais'
+        ],
         rows: clientes.map(cliente => [
           cliente.codigo,
           cliente.nome_completo,
           cliente.cpf_cnpj,
+          cliente.rg,
           cliente.telefone,
-          cliente.email
+          cliente.email,
+          cliente.cep,
+          cliente.logradouro,
+          cliente.numero,
+          cliente.complemento,
+          cliente.bairro,
+          cliente.cidade,
+          cliente.uf,
+          cliente.ponto_referencia,
+          cliente.detalhes_geral
         ])
       });
       showToast('Tabela de clientes exportada para Excel.');

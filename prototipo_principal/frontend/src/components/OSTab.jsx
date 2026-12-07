@@ -4,6 +4,7 @@ import { ExcelExportButton } from './ExcelExportButton';
 import { TableFilterPanel } from './TableFilterPanel';
 import { formatMoney } from '../utils/format';
 import { exportToExcel } from '../utils/exportExcel';
+import { mapOrdersToExcelRows, orderExcelHeaders } from '../utils/orderExcelRows';
 import { useAuth } from '../context/AuthContext';
 import { formatCurrencyBRL, maskCurrencyBRL, parseCurrencyBRL } from '../utils/validation';
 
@@ -216,20 +217,18 @@ export function OSTab({ showToast }) {
   const hasActiveFilters = Boolean(filtroStatus || filtroTipo || dataInicio || dataFim || busca.trim());
   const activeFilterCount = [filtroStatus, filtroTipo, dataInicio, dataFim, busca.trim()].filter(Boolean).length;
 
-  const exportOrders = () => {
+  const exportOrders = async () => {
     try {
+      const currentOrderIds = new Set(osList.map(os => String(os.id_os)));
+      const needsOriginLookup = osList.some(os => (
+        os.os_garantia_origem_id && !currentOrderIds.has(String(os.os_garantia_origem_id))
+      ));
+      const allOrders = needsOriginLookup ? await apiRequest('/os') : osList;
       exportToExcel({
         fileName: `ordens-servico-${new Date().toISOString().slice(0, 10)}.xlsx`,
         sheetName: 'Ordens de Serviço',
-        headers: ['Nº OS', 'Tipo', 'Cliente', 'Equipamento', 'Status', 'Valor (R$)'],
-        rows: osList.map(os => [
-          `000${os.numero_os}`,
-          os.tipo_documento,
-          os.cliente?.nome_completo || 'N/A',
-          `${os.marca || ''} ${os.modelo || ''}`.trim(),
-          os.status,
-          Number(os.valor_liquido || 0)
-        ])
+        headers: orderExcelHeaders,
+        rows: mapOrdersToExcelRows(osList, clientes, allOrders)
       });
       showToast('Tabela de ordens de serviço exportada para Excel.');
     } catch (err) {

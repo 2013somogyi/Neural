@@ -68,13 +68,14 @@ export function FornecedoresTab({ showToast }) {
       exportToExcel({
         fileName: `fornecedores-${new Date().toISOString().slice(0, 10)}.xlsx`,
         sheetName: 'Fornecedores',
-        headers: ['ID', 'Nome Jurídico', 'CNPJ', 'Produtos Fornecidos', 'Telefone'],
+        headers: ['ID', 'Nome Jurídico', 'CNPJ', 'Produtos Fornecidos', 'Telefone', 'E-mail'],
         rows: fornecedoresFiltrados.map(fornecedor => [
           fornecedor.id_fornecedor,
           fornecedor.nome_juridico,
           fornecedor.cnpj,
           fornecedor.produtos,
-          fornecedor.telefone
+          fornecedor.telefone,
+          fornecedor.email
         ])
       });
       showToast('Tabela de fornecedores exportada para Excel.');

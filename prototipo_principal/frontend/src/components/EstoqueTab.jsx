@@ -75,14 +75,24 @@ export function EstoqueTab({ showToast }) {
       exportToExcel({
         fileName: `estoque-pecas-${new Date().toISOString().slice(0, 10)}.xlsx`,
         sheetName: 'Estoque e Peças',
-        headers: ['ID Peça', 'Nome da Peça', 'Categoria', 'Custo Atual (R$)', 'Preço de Venda (R$)', 'Estoque'],
+        headers: [
+          'ID Peça', 'Nome da Peça', 'Categoria', 'Fornecedor',
+          'Custo Atual (R$)', 'Preço de Venda (R$)', 'Estoque disponível',
+          'Saldo físico', 'Saldo reservado', 'Estoque mínimo'
+        ],
         rows: pecasFiltradas.map(peca => [
           peca.id_peca,
           peca.nome_peca,
           peca.categoria,
+          peca.fornecedor_nome || fornecedores.find(fornecedor => (
+            String(fornecedor.id_fornecedor) === String(peca.id_fornecedor)
+          ))?.nome_juridico || '',
           Number(peca.preco_custo_atual || 0),
           Number(peca.preco_venda || 0),
-          Number(peca.quantidade_estoque || 0)
+          Number(peca.quantidade_estoque || 0),
+          Number(peca.saldo_fisico || 0),
+          Number(peca.saldo_reservado || 0),
+          Number(peca.estoque_minimo || 0)
         ])
       });
       showToast('Tabela de estoque exportada para Excel.');

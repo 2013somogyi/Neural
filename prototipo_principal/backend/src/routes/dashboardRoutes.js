@@ -8,7 +8,7 @@ router.use(authMiddleware, requireRoles('Gerente'), requireFeature('dashboard'))
 
 router.get('/', async (req, res) => {
   const companyId = req.user.id_empresa;
-  const [companies, orders, clients, parts, technicians, monthlyOrders] = await Promise.all([
+  const [companies, orders, clients, parts, technicians, monthlyOrders, orderStatuses] = await Promise.all([
     db.query(
       `SELECT id_empresa, nome AS nome_juridico, cnpj_normalizado AS cnpj,
               telefone_normalizado AS telefone, email, modelo_estoque
@@ -19,13 +19,24 @@ router.get('/', async (req, res) => {
       `SELECT COUNT(*) AS qtdOS,
               COALESCE(SUM(CASE WHEN status = 'Concluída' THEN valor_liquido ELSE 0 END), 0) AS faturamentoTotal,
               COALESCE(SUM(CASE WHEN status = 'Concluída'
-                AND data_fim_garantia >= CURRENT_DATE THEN 1 ELSE 0 END), 0) AS garantiasAtivas
+                AND data_fim_garantia >= CURRENT_DATE THEN 1 ELSE 0 END), 0) AS garantiasAtivas,
+              COALESCE(SUM(CASE WHEN status NOT IN ('Concluída', 'Cancelada') THEN 1 ELSE 0 END), 0) AS osEmAberto,
+              COALESCE(SUM(CASE WHEN status = 'Aguardando Peças' THEN 1 ELSE 0 END), 0) AS osAguardandoPecas,
+              COALESCE(SUM(CASE WHEN status NOT IN ('Concluída', 'Cancelada')
+                AND atualizada_em < DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 7 DAY)
+                THEN 1 ELSE 0 END), 0) AS osSemAtualizacao
          FROM ordens_servico
         WHERE id_empresa = ? AND excluida_em IS NULL`,
       [companyId]
     ),
     db.query('SELECT COUNT(*) AS totalClientes FROM clientes WHERE id_empresa = ? AND ativo = 1', [companyId]),
-    db.query('SELECT COUNT(*) AS totalPecas FROM itens_estoque WHERE id_empresa = ? AND ativo = 1', [companyId]),
+    db.query(
+      `SELECT COUNT(*) AS totalPecas,
+              COALESCE(SUM(CASE WHEN saldo_disponivel <= estoque_minimo THEN 1 ELSE 0 END), 0) AS itensAbaixoMinimo
+         FROM itens_estoque
+        WHERE id_empresa = ? AND ativo = 1`,
+      [companyId]
+    ),
     db.query(
       `SELECT COUNT(*) AS totalTecnicos
          FROM funcionarios f
@@ -45,6 +56,13 @@ router.get('/', async (req, res) => {
           AND concluida_em < DATE_ADD(LAST_DAY(CURRENT_DATE), INTERVAL 1 DAY)
         GROUP BY DATE_FORMAT(concluida_em, '%Y-%m')
         ORDER BY mes`,
+      [companyId]
+    ),
+    db.query(
+      `SELECT status, COUNT(*) AS total
+         FROM ordens_servico
+        WHERE id_empresa = ? AND excluida_em IS NULL
+        GROUP BY status`,
       [companyId]
     )
   ]);
@@ -72,14 +90,31 @@ router.get('/', async (req, res) => {
       osFechadas: Number(row?.osFechadas || 0)
     };
   });
+  const mesAtualKey = `${currentYear}-${String(currentMonth).padStart(2, '0')}`;
+  const mesAnteriorDate = new Date(Date.UTC(currentYear, currentMonth - 2, 1));
+  const mesAnteriorKey = `${mesAnteriorDate.getUTCFullYear()}-${String(mesAnteriorDate.getUTCMonth() + 1).padStart(2, '0')}`;
+  const mesAtual = monthlyOrdersByMonth.get(mesAtualKey);
+  const mesAnterior = monthlyOrdersByMonth.get(mesAnteriorKey);
 
   res.json({
     empresa: companies[0],
     faturamentoTotal: orders[0].faturamentoTotal,
     qtdOS: orders[0].qtdOS,
     garantiasAtivas: orders[0].garantiasAtivas,
+    osEmAberto: Number(orders[0].osEmAberto || 0),
+    osAguardandoPecas: Number(orders[0].osAguardandoPecas || 0),
+    osSemAtualizacao: Number(orders[0].osSemAtualizacao || 0),
+    faturamentoMes: Number(mesAtual?.faturamento || 0),
+    osFechadasMes: Number(mesAtual?.osFechadas || 0),
+    faturamentoMesAnterior: Number(mesAnterior?.faturamento || 0),
+    osFechadasMesAnterior: Number(mesAnterior?.osFechadas || 0),
+    osPorStatus: orderStatuses.map(row => ({
+      status: row.status,
+      total: Number(row.total || 0)
+    })),
     totalClientes: clients[0].totalClientes,
     totalPecas: parts[0].totalPecas,
+    itensAbaixoMinimo: Number(parts[0].itensAbaixoMinimo || 0),
     totalTecnicos: technicians[0].totalTecnicos,
     graficoMensal
   });
