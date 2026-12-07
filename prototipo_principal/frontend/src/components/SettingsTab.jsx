@@ -5,7 +5,6 @@
  *   2. Ordens de serviço
  *   3. Estoque e compras
  *   4. Financeiro
- *   5. Usuários e permissões
  *   6. Notificações
  *   7. Preferências do sistema
  */
@@ -701,108 +700,6 @@ function FinanceiroCategory({ showToast }) {
   );
 }
 
-// ─── CATEGORY 5: Usuários e permissões ──────────────────────────────────────
-
-const RBAC_ROLES = ['Admin', 'Gerente', 'Atendente', 'Tecnico', 'Financeiro'];
-const RBAC_MODULES = ['Dashboard', 'OS', 'Clientes', 'Estoque', 'Compras', 'Financeiro', 'Relatórios', 'Config'];
-const RBAC_ACTIONS = ['Ver', 'Criar', 'Editar', 'Deletar', 'Aprovar', 'Cancelar'];
-
-// Default matrix — read-only display (enforced by backend)
-const DEFAULT_MATRIX = {
-  Admin:      { Dashboard:['Ver','Criar','Editar','Deletar','Aprovar','Cancelar'], OS:['Ver','Criar','Editar','Deletar','Aprovar','Cancelar'], Clientes:['Ver','Criar','Editar','Deletar'], Estoque:['Ver','Criar','Editar','Deletar'], Compras:['Ver','Criar','Editar','Deletar'], Financeiro:['Ver','Criar','Editar','Deletar'], 'Relatórios':['Ver'], Config:['Ver','Editar'] },
-  Gerente:    { Dashboard:['Ver'], OS:['Ver','Criar','Editar','Aprovar'], Clientes:['Ver','Criar','Editar'], Estoque:['Ver','Criar','Editar'], Compras:['Ver','Criar','Editar'], Financeiro:['Ver','Criar','Editar'], 'Relatórios':['Ver'], Config:[] },
-  Atendente:  { Dashboard:[], OS:['Ver','Criar','Editar'], Clientes:['Ver','Criar','Editar'], Estoque:['Ver'], Compras:[], Financeiro:[], 'Relatórios':[], Config:[] },
-  Tecnico:    { Dashboard:[], OS:['Ver','Criar','Editar'], Clientes:['Ver','Editar'], Estoque:['Ver','Editar'], Compras:[], Financeiro:[], 'Relatórios':[], Config:[] },
-  Financeiro: { Dashboard:['Ver'], OS:['Ver'], Clientes:['Ver'], Estoque:['Ver'], Compras:['Ver','Criar','Editar'], Financeiro:['Ver','Criar','Editar'], 'Relatórios':['Ver'], Config:[] },
-};
-
-function UsuariosPermissoesCategory() {
-  const [activeRole, setActiveRole] = useState('Admin');
-
-  return (
-    <div className="space-y-4">
-      <div className="settings-card">
-        <div className="settings-card-header">
-          <h3 className="settings-card-title">Matriz de Permissões (RBAC)</h3>
-          <p className="settings-card-desc">
-            Visão consolidada das permissões por perfil. As permissões são aplicadas pelo backend —
-            este painel é informativo e ajuda a planejar acessos.
-          </p>
-        </div>
-        <div className="settings-card-body">
-          {/* Role tabs */}
-          <div className="rbac-role-tabs">
-            {RBAC_ROLES.map(r => (
-              <button key={r} type="button" onClick={() => setActiveRole(r)}
-                className={`rbac-role-tab ${activeRole === r ? 'rbac-role-tab-active' : ''}`}>
-                {r}
-              </button>
-            ))}
-          </div>
-
-          {/* Permission grid */}
-          <div className="rbac-grid-wrapper">
-            <table className="rbac-table">
-              <thead>
-                <tr>
-                  <th className="rbac-th rbac-th-module">Módulo</th>
-                  {RBAC_ACTIONS.map(a => (
-                    <th key={a} className="rbac-th">{a}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {RBAC_MODULES.map(mod => {
-                  const perms = DEFAULT_MATRIX[activeRole]?.[mod] ?? [];
-                  return (
-                    <tr key={mod} className="rbac-row">
-                      <td className="rbac-td-module">{mod}</td>
-                      {RBAC_ACTIONS.map(action => (
-                        <td key={action} className="rbac-td">
-                          {perms.includes(action)
-                            ? <i className="fa-solid fa-check text-green-500" title={`${activeRole} pode ${action} em ${mod}`} />
-                            : <i className="fa-solid fa-xmark text-[var(--text-secondary)] opacity-30" />}
-                        </td>
-                      ))}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          <p className="text-xs text-[var(--text-secondary)] mt-3">
-            <i className="fa-solid fa-shield-halved mr-1" />
-            A autorização real é sempre aplicada pelo servidor. Esta matriz reflete o design de permissões do sistema.
-          </p>
-        </div>
-      </div>
-
-      <SettingCard title="Restrições especiais" description="Controles sensíveis habilitados por perfil.">
-        <div className="special-restrictions-grid">
-          {[
-            { label: 'Ver dados financeiros sigilosos', roles: ['Admin', 'Financeiro', 'Gerente'] },
-            { label: 'Conceder descontos em OS', roles: ['Admin', 'Gerente'] },
-            { label: 'Cancelar Ordens de Serviço', roles: ['Admin', 'Gerente'] },
-            { label: 'Ajustar saldo de estoque', roles: ['Admin', 'Gerente'] },
-          ].map(r => (
-            <div key={r.label} className="special-restriction-row">
-              <span className="text-sm font-medium text-[var(--text-primary)]">{r.label}</span>
-              <div className="flex flex-wrap gap-1.5">
-                {RBAC_ROLES.map(role => (
-                  <span key={role} className={`rbac-badge ${r.roles.includes(role) ? 'rbac-badge-on' : 'rbac-badge-off'}`}>
-                    {role}
-                  </span>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      </SettingCard>
-    </div>
-  );
-}
-
 // ─── CATEGORY 6: Notificações ────────────────────────────────────────────────
 
 const NOTIFICATION_EVENTS = [
@@ -813,8 +710,6 @@ const NOTIFICATION_EVENTS = [
   { id: 'estoque_baixo', label: 'Estoque abaixo do mínimo', group: 'Estoque' },
   { id: 'compra_pendente', label: 'Compra pendente', group: 'Estoque' },
   { id: 'produto_recebido', label: 'Produto recebido', group: 'Estoque' },
-  { id: 'conta_pagar_vence', label: 'Conta a pagar próxima do vencimento', group: 'Financeiro' },
-  { id: 'conta_receber_vence', label: 'Conta a receber próxima do vencimento', group: 'Financeiro' },
 ];
 
 function NotificacoesCategory({ showToast }) {
@@ -1019,7 +914,6 @@ const CATEGORIES = [
   { id: 'os',            label: 'Ordens de serviço',         icon: 'fa-screwdriver-wrench', Component: OrdensServicoCategory },
   { id: 'estoque',       label: 'Estoque e compras',         icon: 'fa-boxes-stacked',      Component: EstoqueComprasCategory },
   { id: 'financeiro',    label: 'Financeiro',                icon: 'fa-wallet',             Component: FinanceiroCategory },
-  { id: 'usuarios',      label: 'Usuários e permissões',     icon: 'fa-shield-halved',      Component: UsuariosPermissoesCategory },
   { id: 'notificacoes',  label: 'Notificações',              icon: 'fa-bell',               Component: NotificacoesCategory },
   { id: 'preferencias',  label: 'Preferências do sistema',   icon: 'fa-sliders',            Component: PreferenciasCategory },
 ];

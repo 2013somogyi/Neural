@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { isValidCNPJ, isValidBrazilianPhone, isValidEmail, maskBrazilianDocument, maskBrazilianPhone } from '../utils/validation';
 
-export function CadEmpresaView({ onNavigate, showToast, onSaveTempEmpresa }) {
+export function CadEmpresaView({ onNavigate, showToast, onSaveTempEmpresa, planoId }) {
   const [cepLoading, setCepLoading] = useState(false);
   const [errors, setErrors] = useState({});
   const [empresa, setEmpresaState] = useState({
@@ -19,6 +19,12 @@ export function CadEmpresaView({ onNavigate, showToast, onSaveTempEmpresa }) {
     horario_funcionamento: '',
     modelo_estoque: 'Com Estoque'
   });
+
+  useEffect(() => {
+    if (planoId === 'basico') {
+      setEmpresaState(prev => ({ ...prev, modelo_estoque: 'Sem Estoque' }));
+    }
+  }, [planoId]);
 
   const handleChange = (field, value) => {
     setEmpresaState(prev => ({ ...prev, [field]: value }));
@@ -245,7 +251,7 @@ export function CadEmpresaView({ onNavigate, showToast, onSaveTempEmpresa }) {
               value={empresa.modelo_estoque}
               onChange={e => handleChange('modelo_estoque', e.target.value)}
             >
-              <option value="Com Estoque">Com controle de estoque</option>
+              <option value="Com Estoque" disabled={planoId === 'basico'}>Com controle de estoque (Disponível no plano avançado)</option>
               <option value="Sem Estoque">Sem controle de estoque</option>
             </select>
             <p className="mt-2 text-xs text-slate-600">

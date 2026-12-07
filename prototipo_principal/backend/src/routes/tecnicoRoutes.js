@@ -5,7 +5,7 @@ const { authMiddleware, requireRoles } = require('../middleware/auth');
 const { normalizeBrazilianPhone } = require('../utils/normalization');
 
 const router = express.Router();
-router.use(authMiddleware, requireRoles('Admin'));
+router.use(authMiddleware);
 
 const technicianSelect = `SELECT f.id_funcionario AS id_tecnico, f.id_empresa,
                                  u.id_usuario, u.nome, u.login_normalizado AS login,
@@ -31,7 +31,19 @@ function validateSalary(value) {
   return Number.isFinite(salary) && salary >= 0 ? salary : null;
 }
 
-router.get('/', async (req, res) => {
+router.get('/opcoes', authMiddleware, async (req, res) => {
+  const rows = await db.query(
+    `SELECT f.id_funcionario AS id, u.nome
+       FROM funcionarios f
+       JOIN usuarios u ON u.id_empresa=f.id_empresa AND u.id_usuario=f.id_usuario
+      WHERE f.id_empresa=? AND f.ativo=1 AND u.ativo=1
+      ORDER BY u.nome`,
+    [req.user.id_empresa]
+  );
+  res.json(rows);
+});
+
+router.get('/', requireRoles('Admin'), async (req, res) => {
   const active = req.query.ativo === '0' ? 0 : 1;
   const technicians = await db.query(
     `${technicianSelect}
@@ -42,7 +54,7 @@ router.get('/', async (req, res) => {
   res.json(technicians);
 });
 
-router.post('/', async (req, res) => {
+router.post('/', requireRoles('Admin'), async (req, res) => {
   const { nome, login, email, senha, telefone, cargo } = req.body;
   if (!nome || !login || !email || !senha) {
     return res.status(400).json({ message: 'Nome, login, e-mail e senha são obrigatórios.' });
@@ -101,7 +113,7 @@ router.post('/', async (req, res) => {
   }
 });
 
-router.put('/:id', async (req, res) => {
+router.put('/:id', requireRoles('Admin'), async (req, res) => {
   if (!isValidId(req.params.id)) return res.status(404).json({ message: 'Técnico não encontrado.' });
   const allowedFields = ['nome', 'login', 'email', 'telefone', 'cargo', 'salario_fixo', 'senha'];
   const entries = Object.entries(req.body);
@@ -192,7 +204,7 @@ router.put('/:id', async (req, res) => {
   }
 });
 
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', requireRoles('Admin'), async (req, res) => {
   if (!isValidId(req.params.id)) return res.status(404).json({ message: 'Técnico não encontrado.' });
   const result = await db.query(
     `UPDATE funcionarios SET ativo = 0

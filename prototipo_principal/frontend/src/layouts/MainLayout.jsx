@@ -9,40 +9,47 @@ import { RelatoriosTab } from '../components/RelatoriosTab';
 import { TecnicosTab } from '../components/TecnicosTab';
 import { SettingsTab } from '../components/SettingsTab';
 import { SuporteTab } from '../components/ConfigAndSuporteTabs';
+import { canAccess } from '../auth/access';
 
 const modules = [
-  { id: 'tab-inicio', label: 'Visão geral', icon: 'fa-chart-pie', roles: ['Admin'] },
-  { id: 'tab-clientes', label: 'Clientes', icon: 'fa-users', roles: ['Admin', 'Tecnico', 'Financeiro'] },
-  { id: 'tab-os', label: 'Ordens de serviço', icon: 'fa-screwdriver-wrench', roles: ['Admin', 'Tecnico', 'Financeiro'] },
-  { id: 'tab-estoque', label: 'Peças e estoque', icon: 'fa-boxes-stacked', roles: ['Admin', 'Tecnico'], stock: true },
-  { id: 'tab-fornecedor', label: 'Fornecedores', icon: 'fa-truck-field', roles: ['Admin'] },
-  { id: 'tab-relatorio', label: 'Relatórios', icon: 'fa-chart-line', roles: ['Admin'] },
-  { id: 'tab-tecnicos', label: 'Equipe', icon: 'fa-user-gear', roles: ['Admin'] }
+  { id: 'tab-inicio', label: 'Visão geral', icon: 'fa-chart-pie', resource: 'dashboard', feature: 'dashboard' },
+  { id: 'tab-clientes', label: 'Clientes', icon: 'fa-users', resource: 'clientes' },
+  { id: 'tab-os', label: 'Ordens de serviço', icon: 'fa-screwdriver-wrench', resource: 'os' },
+  { id: 'tab-estoque', label: 'Peças e estoque', icon: 'fa-boxes-stacked', resource: 'estoque', feature: 'estoque' },
+  { id: 'tab-fornecedor', label: 'Fornecedores', icon: 'fa-truck-field', resource: 'fornecedores' },
+  { id: 'tab-relatorio', label: 'Relatórios', icon: 'fa-chart-line', resource: 'relatorios' },
+  { id: 'tab-tecnicos', label: 'Equipe', icon: 'fa-user-gear', resource: 'equipe' },
+  { id: 'tab-empresas', label: 'Empresas', icon: 'fa-building', resource: 'empresas' }
 ];
 
 const secondaryModules = [
-  { id: 'tab-config', label: 'Configurações', icon: 'fa-gear', roles: ['Admin'] },
-  { id: 'tab-suporte', label: 'Suporte', icon: 'fa-circle-question', roles: ['Admin', 'Tecnico', 'Financeiro'] }
+  { id: 'tab-config', label: 'Configurações', icon: 'fa-gear', resource: 'configuracoes' },
+  { id: 'tab-suporte', label: 'Suporte', icon: 'fa-circle-question', resource: 'suporte' }
 ];
 
 export function MainLayout({ onNavigate, showToast }) {
   const {
     user,
     empresa,
+    plano,
+    features,
     isDarkMode,
     toggleTheme,
     logout
   } = useAuth();
   const drawerKey = `nneural_drawer_${user?.id_usuario || user?.id_tecnico || 'anonymous'}`;
-  const [activeTab, setActiveTab] = useState('tab-clientes');
+  const [activeTab, setActiveTab] = useState(
+    user?.perfil === 'Gerente' && plano?.codigo === 'PRO' ? 'tab-inicio' : 'tab-os'
+  );
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('nneural_drawer_anonymous') === 'collapsed');
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const availableModules = useMemo(() => modules.filter(item => {
-    if (!item.roles.includes(user?.perfil)) return false;
-    return !item.stock || empresa?.modelo_estoque !== 'Sem Estoque';
-  }), [empresa?.modelo_estoque, user?.perfil]);
-  const availableSecondary = secondaryModules.filter(item => item.roles.includes(user?.perfil));
+    if (!canAccess(user?.perfil, item.resource)) return false;
+    if (item.feature && !features[item.feature]) return true;
+    return true;
+  }), [features, user?.perfil]);
+  const availableSecondary = secondaryModules.filter(item => canAccess(user?.perfil, item.resource));
   const activeLabel = [...availableModules, ...availableSecondary].find(item => item.id === activeTab)?.label || 'Início';
 
   useEffect(() => {

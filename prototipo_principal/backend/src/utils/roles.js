@@ -1,24 +1,21 @@
-const databaseToApiRole = {
-  ADMIN: 'Admin',
+const databaseToApiRole = Object.freeze({
+  MASTER: 'Master',
   GERENTE: 'Gerente',
-  SUPERVISOR: 'Supervisor',
-  FINANCEIRO: 'Financeiro',
-  ATENDENTE: 'Atendente',
-  TECNICO: 'Tecnico',
-  SUPRIMENTOS: 'Suprimentos',
-  ESTOQUISTA: 'Estoquista'
-};
+  TECNICO: 'Tecnico'
+});
 
-const apiToDatabaseRole = Object.fromEntries(
-  Object.entries(databaseToApiRole).map(([databaseRole, apiRole]) => [apiRole, databaseRole])
-);
+const apiToDatabaseRole = Object.freeze({
+  Master: 'MASTER',
+  Gerente: 'GERENTE',
+  Tecnico: 'TECnico'.replace('TECnico', 'TECNICO')
+});
 
 function toApiRole(role) {
-  return databaseToApiRole[role] || role;
+  return databaseToApiRole[String(role || '').toUpperCase()] || null;
 }
 
 function toDatabaseRole(role) {
-  return apiToDatabaseRole[role] || role;
+  return apiToDatabaseRole[String(role || '')] || null;
 }
 
 module.exports = { toApiRole, toDatabaseRole };

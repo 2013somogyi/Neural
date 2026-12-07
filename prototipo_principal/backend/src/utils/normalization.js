@@ -1,7 +1,13 @@
 const { digitsOnly } = require('./validation');
+const { parsePhoneNumberFromString } = require('libphonenumber-js');
 
 function normalizeBrazilianPhone(value) {
-  let phone = digitsOnly(value);
+  const raw = String(value || '').trim();
+  const parsed = parsePhoneNumberFromString(raw.startsWith('+') ? raw : `+55${digitsOnly(raw)}`, 'BR');
+  let phone = parsed?.isValid() ? digitsOnly(parsed.nationalNumber) : null;
+  if (!phone) {
+    phone = digitsOnly(raw);
+  }
   if (phone.startsWith('55') && [12, 13].includes(phone.length)) {
     phone = phone.slice(2);
   }

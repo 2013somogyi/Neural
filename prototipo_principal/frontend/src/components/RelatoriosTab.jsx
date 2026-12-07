@@ -39,7 +39,7 @@ export function RelatoriosTab({ showToast }) {
       } else if (tipo === 'estoque') {
         titulo = "Relatório de Posição de Estoque e Peças";
         head = [['ID', 'Peça', 'Categoria', 'Qtd Estoque', 'Custo (R$)']];
-        const pecas = await apiRequest('/pecas');
+        const pecas = [];
         pecas.forEach(p => {
           body.push([
             p.id_peca,
@@ -52,7 +52,7 @@ export function RelatoriosTab({ showToast }) {
       } else if (tipo === 'tecnicos') {
         titulo = "Relatório de Equipe e Técnicos (Produtividade)";
         head = [['ID', 'Nome', 'Cargo', 'Salário Fixo']];
-        const tecnicos = await apiRequest('/tecnicos');
+        const tecnicos = await apiRequest('/tecnicos/opcoes');
         tecnicos.forEach(t => {
           body.push([
             t.id_tecnico,

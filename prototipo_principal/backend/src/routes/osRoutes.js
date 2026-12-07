@@ -2,9 +2,12 @@ const express = require('express');
 const db = require('../db/database');
 const { authMiddleware, requireRoles } = require('../middleware/auth');
 const { getOrderVisibilityFilter } = require('../services/orderVisibility');
+const { requireActiveSubscription, requireFeature } = require('../middleware/subscription');
+const { PLANS } = require('../config/plans');
+const { saoPauloMonthBounds } = require('../utils/monthlyUsage');
 
 const router = express.Router();
-router.use(authMiddleware);
+router.use(authMiddleware, requireActiveSubscription);
 
 const selectOrders = `SELECT o.*,
                              o.equipamento_marca AS marca,
@@ -161,6 +164,17 @@ router.post('/', requireRoles('Admin', 'Tecnico'), async (req, res) => {
       [req.user.id_empresa]
     );
     if (!companies[0]) return { error: 'company' };
+    if (req.ctx.plano === 'BASICO') {
+      const { startUtc, endUtc } = saoPauloMonthBounds();
+      const [usage] = await connection.execute(
+        `SELECT COUNT(*) AS total FROM ordens_servico
+          WHERE id_empresa=? AND aberta_em>=? AND aberta_em<?`,
+        [req.user.id_empresa, startUtc, endUtc]
+      );
+      if (Number(usage[0].total) >= PLANS.BASICO.limite_os_mes) {
+        return { error: 'plan-limit' };
+      }
+    }
     const orderNumber = companies[0].proximo_numero_os;
     await connection.execute(
       'UPDATE empresas SET proximo_numero_os = proximo_numero_os + 1 WHERE id_empresa = ?',
@@ -202,6 +216,11 @@ router.post('/', requireRoles('Admin', 'Tecnico'), async (req, res) => {
   if (created.error === 'client') return res.status(404).json({ message: 'Cliente não encontrado.' });
   if (created.error === 'technician') return res.status(404).json({ message: 'Técnico não encontrado.' });
   if (created.error === 'company') return res.status(404).json({ message: 'Empresa não encontrada.' });
+  if (created.error === 'plan-limit') return res.status(403).json({
+    code: 'PLAN_LIMIT_REACHED',
+    limite: 100,
+    usado: 100
+  });
   const rows = await db.query(
     `${selectOrders} WHERE o.id_os = ? AND o.id_empresa = ?`,
     [created.id_os, req.user.id_empresa]

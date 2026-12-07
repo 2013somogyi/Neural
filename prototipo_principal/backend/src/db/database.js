@@ -35,6 +35,7 @@ const requiredTables = [
   'reservas_estoque', 'movimentacoes_estoque', 'alertas_estoque', 'minutas_compra',
   'itens_minuta_compra', 'audit_logs', 'notification_outbox', 'comentarios_os',
   'notificacoes', 'os_historico_status'
+  , 'empresa_horarios', 'preferencias_usuario', 'os_status_config', 'schema_migrations'
 ];
 
 const requiredColumns = {

@@ -1,14 +1,13 @@
 -- =============================================================================
--- INSERTS DE DEMONSTRAÇÃO — schema_banco_1.2
+-- INSERTS DE DEMONSTRAÇÃO — schema_banco_1.3
 -- Senha de todos os usuários: Teste@123
 -- Hash gerado com bcryptjs (Node.js) — prefixo $2b$12$
--- Selecione a base NEURAL e execute este arquivo após criar as tabelas.
+-- Execute após criar o schema completo com schema_banco_1.3.txt em uma base NEURAL vazia.
 -- Execute somente em uma base nova/vazia; os IDs são fixos e não é idempotente.
 -- =============================================================================
 
 USE NEURAL;
 SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
-SET FOREIGN_KEY_CHECKS = 0;
 
 START TRANSACTION;
 
@@ -51,7 +50,7 @@ INSERT INTO empresas (
     'SP',
     '04000000',                -- CEP digits-only (8 chars)
     'Com Estoque',
-    2026005,
+    2026055,
     1
 );
 
@@ -72,7 +71,7 @@ INSERT INTO usuarios (
     'carlos.lima@horizonte.example',
     'admin.demo',
     '$2b$12$wvL7U7Cxw4vYW54zCjCYi.60hB5n2SxBUZahyU.N3v5mXTNvGvnlK',
-    'ADMIN', 1
+    'GERENTE', 1
 ),
 (
     1102, 1001,
@@ -80,7 +79,7 @@ INSERT INTO usuarios (
     'beatriz.santos@horizonte.example',
     'beatriz.atendimento',
     '$2b$12$wvL7U7Cxw4vYW54zCjCYi.60hB5n2SxBUZahyU.N3v5mXTNvGvnlK',
-    'ATENDENTE', 1
+    'TECNICO', 1
 ),
 (
     1103, 1001,
@@ -105,10 +104,10 @@ INSERT INTO usuarios (
 --    assinaturas, so this is optional — but good to have for future routes)
 -- ---------------------------------------------------------------------------
 INSERT INTO assinaturas (
-    id_assinatura, id_empresa, status,
+    id_assinatura, id_empresa, status, plano,
     inicia_em, termina_em
 ) VALUES (
-    1, 1001, 'ACTIVE',
+    1, 1001, 'ACTIVE', 'PRO',
     '2026-01-01 00:00:00',
     '2027-01-01 00:00:00'
 );
@@ -127,14 +126,20 @@ INSERT INTO funcionarios (
 ) VALUES
 (
     1201, 1001, 1103,
-    'Ana Paula Nogueira', '10000000523',
+    'Ana Paula Nogueira', '21000000125',
     'Tecnico', 3800.00, NULL,
     1
 ),
 (
     1202, 1001, 1104,
-    'Bruno Martins Ferreira', '10000000604',
+    'Bruno Martins Ferreira', '21000000206',
     'Tecnico', 3400.00, NULL,
+    1
+),
+(
+    1203, 1001, 1102,
+    'Beatriz Oliveira Santos', NULL,
+    'Tecnico', 3200.00, '11987654321',
     1
 );
 
@@ -156,28 +161,28 @@ INSERT INTO clientes (
     1301, 1001,
     'Mariana Almeida Costa', '11900000101', 'mariana.costa@example.com',
     '04119000', 'Rua Afonso Celso', '310', 'Vila Mariana', 'Sao Paulo', 'SP',
-    '10000000108', 'Proximo ao metrô Vila Mariana',
+    '22000000142', 'Proximo ao metrô Vila Mariana',
     1
 ),
 (
     1302, 1001,
     'Rafael de Souza Mendes', '11900000102', 'rafael.mendes@example.com',
     '04010100', 'Rua Domingos de Morais', '840', 'Vila Mariana', 'Sao Paulo', 'SP',
-    '10000000280', NULL,
+    '22000000223', NULL,
     1
 ),
 (
     1303, 1001,
     'Camila Rodrigues Barros', '11900000103', 'camila.barros@example.com',
     '04102000', 'Rua Vergueiro', '1550', 'Paraiso', 'Sao Paulo', 'SP',
-    '10000000361', NULL,
+    '22000000304', NULL,
     1
 ),
 (
     1304, 1001,
     'Paulo Henrique Ribeiro', '11900000104', 'paulo.ribeiro@example.com',
     '04015000', 'Rua Joaquim Tavora', '620', 'Vila Mariana', 'Sao Paulo', 'SP',
-    '10000000442', NULL,
+    '22000000495', NULL,
     1
 );
 
@@ -431,9 +436,321 @@ INSERT INTO os_historico_status (
 (1001, 1703, 'Aprovada', 'Em Atendimento', 1101),
 (1001, 1704, 'Em Atendimento', 'Concluída', 1101);
 
+
+-- ---------------------------------------------------------------------------
+-- 11. DADOS ADICIONAIS: 50 CLIENTES, 50 FORNECEDORES, 50 PECAS E 50 OS
+-- IDs: clientes 1305-1354; fornecedores 1503-1552; pecas 1609-1658; OS 1705-1754.
+-- ---------------------------------------------------------------------------
+INSERT INTO fornecedores (id_fornecedor, id_empresa, nome, cnpj_normalizado, telefone_normalizado, email, ativo) VALUES
+(1503, 1001, 'Distribuidora Tech Parts 01 Ltda.', '34567890000130', '11320000001', 'comercial01@fornecedor.example', 1),
+(1504, 1001, 'Importadora Componentes Sul 02 Ltda.', '34567890000210', '11320000002', 'comercial02@fornecedor.example', 1),
+(1505, 1001, 'Atacado Eletronica Brasil 03 Ltda.', '34567890000300', '11320000003', 'comercial03@fornecedor.example', 1),
+(1506, 1001, 'Smart Parts Distribuicao 04 Ltda.', '34567890000482', '11320000004', 'comercial04@fornecedor.example', 1),
+(1507, 1001, 'Central de Pecas Mobile 05 Ltda.', '34567890000563', '11320000005', 'comercial05@fornecedor.example', 1),
+(1508, 1001, 'NorteSul Componentes 06 Ltda.', '34567890000644', '11320000006', 'comercial06@fornecedor.example', 1),
+(1509, 1001, 'Mundo dos Displays 07 Ltda.', '34567890000725', '11320000007', 'comercial07@fornecedor.example', 1),
+(1510, 1001, 'Rede Tech Supply 08 Ltda.', '34567890000806', '11320000008', 'comercial08@fornecedor.example', 1),
+(1511, 1001, 'Eletronica Comercial 09 Ltda.', '34567890000997', '11320000009', 'comercial09@fornecedor.example', 1),
+(1512, 1001, 'Prime Pecas e Acessorios 10 Ltda.', '34567890001020', '11320000010', 'comercial10@fornecedor.example', 1),
+(1513, 1001, 'Distribuidora Tech Parts 11 Ltda.', '34567890001101', '11320000011', 'comercial11@fornecedor.example', 1),
+(1514, 1001, 'Importadora Componentes Sul 12 Ltda.', '34567890001292', '11320000012', 'comercial12@fornecedor.example', 1),
+(1515, 1001, 'Atacado Eletronica Brasil 13 Ltda.', '34567890001373', '11320000013', 'comercial13@fornecedor.example', 1),
+(1516, 1001, 'Smart Parts Distribuicao 14 Ltda.', '34567890001454', '11320000014', 'comercial14@fornecedor.example', 1),
+(1517, 1001, 'Central de Pecas Mobile 15 Ltda.', '34567890001535', '11320000015', 'comercial15@fornecedor.example', 1),
+(1518, 1001, 'NorteSul Componentes 16 Ltda.', '34567890001616', '11320000016', 'comercial16@fornecedor.example', 1),
+(1519, 1001, 'Mundo dos Displays 17 Ltda.', '34567890001705', '11320000017', 'comercial17@fornecedor.example', 1),
+(1520, 1001, 'Rede Tech Supply 18 Ltda.', '34567890001888', '11320000018', 'comercial18@fornecedor.example', 1),
+(1521, 1001, 'Eletronica Comercial 19 Ltda.', '34567890001969', '11320000019', 'comercial19@fornecedor.example', 1),
+(1522, 1001, 'Prime Pecas e Acessorios 20 Ltda.', '34567890002000', '11320000020', 'comercial20@fornecedor.example', 1),
+(1523, 1001, 'Distribuidora Tech Parts 21 Ltda.', '34567890002183', '11320000021', 'comercial21@fornecedor.example', 1),
+(1524, 1001, 'Importadora Componentes Sul 22 Ltda.', '34567890002264', '11320000022', 'comercial22@fornecedor.example', 1),
+(1525, 1001, 'Atacado Eletronica Brasil 23 Ltda.', '34567890002345', '11320000023', 'comercial23@fornecedor.example', 1),
+(1526, 1001, 'Smart Parts Distribuicao 24 Ltda.', '34567890002426', '11320000024', 'comercial24@fornecedor.example', 1),
+(1527, 1001, 'Central de Pecas Mobile 25 Ltda.', '34567890002507', '11320000025', 'comercial25@fornecedor.example', 1),
+(1528, 1001, 'NorteSul Componentes 26 Ltda.', '34567890002698', '11320000026', 'comercial26@fornecedor.example', 1),
+(1529, 1001, 'Mundo dos Displays 27 Ltda.', '34567890002779', '11320000027', 'comercial27@fornecedor.example', 1),
+(1530, 1001, 'Rede Tech Supply 28 Ltda.', '34567890002850', '11320000028', 'comercial28@fornecedor.example', 1),
+(1531, 1001, 'Eletronica Comercial 29 Ltda.', '34567890002930', '11320000029', 'comercial29@fornecedor.example', 1),
+(1532, 1001, 'Prime Pecas e Acessorios 30 Ltda.', '34567890003074', '11320000030', 'comercial30@fornecedor.example', 1),
+(1533, 1001, 'Distribuidora Tech Parts 31 Ltda.', '34567890003155', '11320000031', 'comercial31@fornecedor.example', 1),
+(1534, 1001, 'Importadora Componentes Sul 32 Ltda.', '34567890003236', '11320000032', 'comercial32@fornecedor.example', 1),
+(1535, 1001, 'Atacado Eletronica Brasil 33 Ltda.', '34567890003317', '11320000033', 'comercial33@fornecedor.example', 1),
+(1536, 1001, 'Smart Parts Distribuicao 34 Ltda.', '34567890003406', '11320000034', 'comercial34@fornecedor.example', 1),
+(1537, 1001, 'Central de Pecas Mobile 35 Ltda.', '34567890003589', '11320000035', 'comercial35@fornecedor.example', 1),
+(1538, 1001, 'NorteSul Componentes 36 Ltda.', '34567890003660', '11320000036', 'comercial36@fornecedor.example', 1),
+(1539, 1001, 'Mundo dos Displays 37 Ltda.', '34567890003740', '11320000037', 'comercial37@fornecedor.example', 1),
+(1540, 1001, 'Rede Tech Supply 38 Ltda.', '34567890003821', '11320000038', 'comercial38@fornecedor.example', 1),
+(1541, 1001, 'Eletronica Comercial 39 Ltda.', '34567890003902', '11320000039', 'comercial39@fornecedor.example', 1),
+(1542, 1001, 'Prime Pecas e Acessorios 40 Ltda.', '34567890004046', '11320000040', 'comercial40@fornecedor.example', 1),
+(1543, 1001, 'Distribuidora Tech Parts 41 Ltda.', '34567890004127', '11320000041', 'comercial41@fornecedor.example', 1),
+(1544, 1001, 'Importadora Componentes Sul 42 Ltda.', '34567890004208', '11320000042', 'comercial42@fornecedor.example', 1),
+(1545, 1001, 'Atacado Eletronica Brasil 43 Ltda.', '34567890004399', '11320000043', 'comercial43@fornecedor.example', 1),
+(1546, 1001, 'Smart Parts Distribuicao 44 Ltda.', '34567890004470', '11320000044', 'comercial44@fornecedor.example', 1),
+(1547, 1001, 'Central de Pecas Mobile 45 Ltda.', '34567890004550', '11320000045', 'comercial45@fornecedor.example', 1),
+(1548, 1001, 'NorteSul Componentes 46 Ltda.', '34567890004631', '11320000046', 'comercial46@fornecedor.example', 1),
+(1549, 1001, 'Mundo dos Displays 47 Ltda.', '34567890004712', '11320000047', 'comercial47@fornecedor.example', 1),
+(1550, 1001, 'Rede Tech Supply 48 Ltda.', '34567890004801', '11320000048', 'comercial48@fornecedor.example', 1),
+(1551, 1001, 'Eletronica Comercial 49 Ltda.', '34567890004984', '11320000049', 'comercial49@fornecedor.example', 1),
+(1552, 1001, 'Prime Pecas e Acessorios 50 Ltda.', '34567890005018', '11320000050', 'comercial50@fornecedor.example', 1);
+
+INSERT INTO clientes (id_cliente, id_empresa, nome, telefone_normalizado, email, cep, logradouro, numero, complemento, bairro, cidade, uf, cpf_cnpj, ponto_referencia, ativo) VALUES
+(1305, 1001, 'Mariana Almeida Costa', '11970000001', 'cliente01@example.com', '04000001', 'Rua das Palmeiras', '101', NULL, 'Centro', 'Sao Paulo', 'SP', '20000000108', NULL, 1),
+(1306, 1001, 'Rafael Henrique Ribeiro', '11970000002', 'cliente02@example.com', '04000002', 'Rua Central', '102', NULL, 'Moema', 'Sao Paulo', 'SP', '20000000299', NULL, 1),
+(1307, 1001, 'Camila Nogueira Martins', '11970000003', 'cliente03@example.com', '04000003', 'Rua das Acacias', '103', NULL, 'Santana', 'Sao Paulo', 'SP', '20000000370', NULL, 1),
+(1308, 1001, 'Paulo Araujo Batista', '11970000004', 'cliente04@example.com', '04000004', 'Av. dos Bandeirantes', '104', NULL, 'Aclimacao', 'Sao Paulo', 'SP', '20000000450', NULL, 1),
+(1309, 1001, 'Beatriz Rodrigues Barros', '11970000005', 'cliente05@example.com', '04000005', 'Rua Bela Vista', '105', NULL, 'Pinheiros', 'Sao Paulo', 'SP', '20000000531', NULL, 1),
+(1310, 1001, 'Lucas Ferreira Lima', '11970000006', 'cliente06@example.com', '04000006', 'Av. Brasil', '106', NULL, 'Tatuape', 'Sao Paulo', 'SP', '20000000612', NULL, 1),
+(1311, 1001, 'Fernanda Pereira Rocha', '11970000007', 'cliente07@example.com', '04000007', 'Rua do Comercio', '107', NULL, 'Ipiranga', 'Sao Paulo', 'SP', '20000000701', NULL, 1),
+(1312, 1001, 'Thiago Souza Mendes', '11970000008', 'cliente08@example.com', '04000008', 'Av. Paulista', '108', NULL, 'Vila Mariana', 'Sao Paulo', 'SP', '20000000884', NULL, 1),
+(1313, 1001, 'Juliana Oliveira Santos', '11970000009', 'cliente09@example.com', '04000009', 'Rua dos Pinheiros', '109', NULL, 'Jardins', 'Sao Paulo', 'SP', '20000000965', NULL, 1),
+(1314, 1001, 'Gustavo Carvalho Dias', '11970000010', 'cliente10@example.com', '04000010', 'Rua Sao Bento', '110', NULL, 'Saude', 'Sao Paulo', 'SP', '20000001007', NULL, 1),
+(1315, 1001, 'Mariana Almeida Costa', '11970000011', 'cliente11@example.com', '04000011', 'Rua das Palmeiras', '111', NULL, 'Centro', 'Sao Paulo', 'SP', '20000001180', NULL, 1),
+(1316, 1001, 'Rafael Henrique Ribeiro', '11970000012', 'cliente12@example.com', '04000012', 'Rua Central', '112', NULL, 'Moema', 'Sao Paulo', 'SP', '20000001260', NULL, 1),
+(1317, 1001, 'Camila Nogueira Martins', '11970000013', 'cliente13@example.com', '04000013', 'Rua das Acacias', '113', NULL, 'Santana', 'Sao Paulo', 'SP', '20000001341', NULL, 1),
+(1318, 1001, 'Paulo Araujo Batista', '11970000014', 'cliente14@example.com', '04000014', 'Av. dos Bandeirantes', '114', NULL, 'Aclimacao', 'Sao Paulo', 'SP', '20000001422', NULL, 1),
+(1319, 1001, 'Beatriz Rodrigues Barros', '11970000015', 'cliente15@example.com', '04000015', 'Rua Bela Vista', '115', NULL, 'Pinheiros', 'Sao Paulo', 'SP', '20000001503', NULL, 1),
+(1320, 1001, 'Lucas Ferreira Lima', '11970000016', 'cliente16@example.com', '04000016', 'Av. Brasil', '116', NULL, 'Tatuape', 'Sao Paulo', 'SP', '20000001694', NULL, 1),
+(1321, 1001, 'Fernanda Pereira Rocha', '11970000017', 'cliente17@example.com', '04000017', 'Rua do Comercio', '117', NULL, 'Ipiranga', 'Sao Paulo', 'SP', '20000001775', NULL, 1),
+(1322, 1001, 'Thiago Souza Mendes', '11970000018', 'cliente18@example.com', '04000018', 'Av. Paulista', '118', NULL, 'Vila Mariana', 'Sao Paulo', 'SP', '20000001856', NULL, 1),
+(1323, 1001, 'Juliana Oliveira Santos', '11970000019', 'cliente19@example.com', '04000019', 'Rua dos Pinheiros', '119', NULL, 'Jardins', 'Sao Paulo', 'SP', '20000001937', NULL, 1),
+(1324, 1001, 'Gustavo Carvalho Dias', '11970000020', 'cliente20@example.com', '04000020', 'Rua Sao Bento', '120', NULL, 'Saude', 'Sao Paulo', 'SP', '20000002070', NULL, 1),
+(1325, 1001, 'Mariana Almeida Costa', '11970000021', 'cliente21@example.com', '04000021', 'Rua das Palmeiras', '121', NULL, 'Centro', 'Sao Paulo', 'SP', '20000002151', NULL, 1),
+(1326, 1001, 'Rafael Henrique Ribeiro', '11970000022', 'cliente22@example.com', '04000022', 'Rua Central', '122', NULL, 'Moema', 'Sao Paulo', 'SP', '20000002232', NULL, 1),
+(1327, 1001, 'Camila Nogueira Martins', '11970000023', 'cliente23@example.com', '04000023', 'Rua das Acacias', '123', NULL, 'Santana', 'Sao Paulo', 'SP', '20000002313', NULL, 1),
+(1328, 1001, 'Paulo Araujo Batista', '11970000024', 'cliente24@example.com', '04000024', 'Av. dos Bandeirantes', '124', NULL, 'Aclimacao', 'Sao Paulo', 'SP', '20000002402', NULL, 1),
+(1329, 1001, 'Beatriz Rodrigues Barros', '11970000025', 'cliente25@example.com', '04000025', 'Rua Bela Vista', '125', NULL, 'Pinheiros', 'Sao Paulo', 'SP', '20000002585', NULL, 1),
+(1330, 1001, 'Lucas Ferreira Lima', '11970000026', 'cliente26@example.com', '04000026', 'Av. Brasil', '126', NULL, 'Tatuape', 'Sao Paulo', 'SP', '20000002666', NULL, 1),
+(1331, 1001, 'Fernanda Pereira Rocha', '11970000027', 'cliente27@example.com', '04000027', 'Rua do Comercio', '127', NULL, 'Ipiranga', 'Sao Paulo', 'SP', '20000002747', NULL, 1),
+(1332, 1001, 'Thiago Souza Mendes', '11970000028', 'cliente28@example.com', '04000028', 'Av. Paulista', '128', NULL, 'Vila Mariana', 'Sao Paulo', 'SP', '20000002828', NULL, 1),
+(1333, 1001, 'Juliana Oliveira Santos', '11970000029', 'cliente29@example.com', '04000029', 'Rua dos Pinheiros', '129', NULL, 'Jardins', 'Sao Paulo', 'SP', '20000002909', NULL, 1),
+(1334, 1001, 'Gustavo Carvalho Dias', '11970000030', 'cliente30@example.com', '04000030', 'Rua Sao Bento', '130', NULL, 'Saude', 'Sao Paulo', 'SP', '20000003042', NULL, 1),
+(1335, 1001, 'Mariana Almeida Costa', '11970000031', 'cliente31@example.com', '04000031', 'Rua das Palmeiras', '131', NULL, 'Centro', 'Sao Paulo', 'SP', '20000003123', NULL, 1),
+(1336, 1001, 'Rafael Henrique Ribeiro', '11970000032', 'cliente32@example.com', '04000032', 'Rua Central', '132', NULL, 'Moema', 'Sao Paulo', 'SP', '20000003204', NULL, 1),
+(1337, 1001, 'Camila Nogueira Martins', '11970000033', 'cliente33@example.com', '04000033', 'Rua das Acacias', '133', NULL, 'Santana', 'Sao Paulo', 'SP', '20000003395', NULL, 1),
+(1338, 1001, 'Paulo Araujo Batista', '11970000034', 'cliente34@example.com', '04000034', 'Av. dos Bandeirantes', '134', NULL, 'Aclimacao', 'Sao Paulo', 'SP', '20000003476', NULL, 1),
+(1339, 1001, 'Beatriz Rodrigues Barros', '11970000035', 'cliente35@example.com', '04000035', 'Rua Bela Vista', '135', NULL, 'Pinheiros', 'Sao Paulo', 'SP', '20000003557', NULL, 1),
+(1340, 1001, 'Lucas Ferreira Lima', '11970000036', 'cliente36@example.com', '04000036', 'Av. Brasil', '136', NULL, 'Tatuape', 'Sao Paulo', 'SP', '20000003638', NULL, 1),
+(1341, 1001, 'Fernanda Pereira Rocha', '11970000037', 'cliente37@example.com', '04000037', 'Rua do Comercio', '137', NULL, 'Ipiranga', 'Sao Paulo', 'SP', '20000003719', NULL, 1),
+(1342, 1001, 'Thiago Souza Mendes', '11970000038', 'cliente38@example.com', '04000038', 'Av. Paulista', '138', NULL, 'Vila Mariana', 'Sao Paulo', 'SP', '20000003808', NULL, 1),
+(1343, 1001, 'Juliana Oliveira Santos', '11970000039', 'cliente39@example.com', '04000039', 'Rua dos Pinheiros', '139', NULL, 'Jardins', 'Sao Paulo', 'SP', '20000003980', NULL, 1),
+(1344, 1001, 'Gustavo Carvalho Dias', '11970000040', 'cliente40@example.com', '04000040', 'Rua Sao Bento', '140', NULL, 'Saude', 'Sao Paulo', 'SP', '20000004014', NULL, 1),
+(1345, 1001, 'Mariana Almeida Costa', '11970000041', 'cliente41@example.com', '04000041', 'Rua das Palmeiras', '141', NULL, 'Centro', 'Sao Paulo', 'SP', '20000004103', NULL, 1),
+(1346, 1001, 'Rafael Henrique Ribeiro', '11970000042', 'cliente42@example.com', '04000042', 'Rua Central', '142', NULL, 'Moema', 'Sao Paulo', 'SP', '20000004286', NULL, 1),
+(1347, 1001, 'Camila Nogueira Martins', '11970000043', 'cliente43@example.com', '04000043', 'Rua das Acacias', '143', NULL, 'Santana', 'Sao Paulo', 'SP', '20000004367', NULL, 1),
+(1348, 1001, 'Paulo Araujo Batista', '11970000044', 'cliente44@example.com', '04000044', 'Av. dos Bandeirantes', '144', NULL, 'Aclimacao', 'Sao Paulo', 'SP', '20000004448', NULL, 1),
+(1349, 1001, 'Beatriz Rodrigues Barros', '11970000045', 'cliente45@example.com', '04000045', 'Rua Bela Vista', '145', NULL, 'Pinheiros', 'Sao Paulo', 'SP', '20000004529', NULL, 1),
+(1350, 1001, 'Lucas Ferreira Lima', '11970000046', 'cliente46@example.com', '04000046', 'Av. Brasil', '146', NULL, 'Tatuape', 'Sao Paulo', 'SP', '20000004600', NULL, 1),
+(1351, 1001, 'Fernanda Pereira Rocha', '11970000047', 'cliente47@example.com', '04000047', 'Rua do Comercio', '147', NULL, 'Ipiranga', 'Sao Paulo', 'SP', '20000004790', NULL, 1),
+(1352, 1001, 'Thiago Souza Mendes', '11970000048', 'cliente48@example.com', '04000048', 'Av. Paulista', '148', NULL, 'Vila Mariana', 'Sao Paulo', 'SP', '20000004871', NULL, 1),
+(1353, 1001, 'Juliana Oliveira Santos', '11970000049', 'cliente49@example.com', '04000049', 'Rua dos Pinheiros', '149', NULL, 'Jardins', 'Sao Paulo', 'SP', '20000004952', NULL, 1),
+(1354, 1001, 'Gustavo Carvalho Dias', '11970000050', 'cliente50@example.com', '04000050', 'Rua Sao Bento', '150', NULL, 'Saude', 'Sao Paulo', 'SP', '20000005096', NULL, 1);
+
+INSERT INTO itens_estoque (id_peca, id_empresa, id_fornecedor, nome, sku, saldo_fisico, saldo_reservado, estoque_minimo, custo_unitario, preco_venda, categoria, ativo) VALUES
+(1609, 1001, 1501, 'Display Samsung Galaxy A54', 'DEMO-PEC-001', 2, 0, 2, 24.50, 37.98, 'Telas', 1),
+(1610, 1001, 1502, 'Camera frontal Xiaomi VivoBook 15', 'DEMO-PEC-002', 9, 0, 3, 41.85, 64.87, 'Baterias', 1),
+(1611, 1001, 1503, 'Display Acer Inspiron 15', 'DEMO-PEC-003', 16, 0, 4, 59.20, 91.76, 'Conectores', 1),
+(1612, 1001, 1504, 'Camera frontal Realme iPhone 12', 'DEMO-PEC-004', 23, 0, 5, 76.55, 118.65, 'Flex', 1),
+(1613, 1001, 1505, 'Display Motorola K62', 'DEMO-PEC-005', 6, 0, 6, 93.90, 145.55, 'Cameras', 1),
+(1614, 1001, 1506, 'Camera frontal Lenovo ThinkPad E14', 'DEMO-PEC-006', 13, 0, 2, 111.25, 172.44, 'Audio', 1),
+(1615, 1001, 1507, 'Display LG Moto G84', 'DEMO-PEC-007', 20, 0, 3, 128.60, 199.33, 'Placas', 1),
+(1616, 1001, 1508, 'Camera frontal Apple C55', 'DEMO-PEC-008', 3, 0, 4, 145.95, 226.22, 'Carcacas', 1),
+(1617, 1001, 1509, 'Display Dell Aspire 5', 'DEMO-PEC-009', 10, 0, 5, 163.30, 253.12, 'Telas', 1),
+(1618, 1001, 1510, 'Camera frontal Asus Redmi Note 12', 'DEMO-PEC-010', 17, 0, 6, 180.65, 280.01, 'Baterias', 1),
+(1619, 1001, 1511, 'Display Samsung Galaxy A54', 'DEMO-PEC-011', 24, 0, 2, 198, 306.90, 'Conectores', 1),
+(1620, 1001, 1512, 'Camera frontal Xiaomi VivoBook 15', 'DEMO-PEC-012', 7, 0, 3, 215.35, 333.79, 'Flex', 1),
+(1621, 1001, 1513, 'Display Acer Inspiron 15', 'DEMO-PEC-013', 14, 0, 4, 232.70, 360.69, 'Cameras', 1),
+(1622, 1001, 1514, 'Camera frontal Realme iPhone 12', 'DEMO-PEC-014', 21, 0, 5, 250.05, 387.58, 'Audio', 1),
+(1623, 1001, 1515, 'Display Motorola K62', 'DEMO-PEC-015', 4, 0, 6, 267.40, 414.47, 'Placas', 1),
+(1624, 1001, 1516, 'Camera frontal Lenovo ThinkPad E14', 'DEMO-PEC-016', 11, 0, 2, 284.75, 441.36, 'Carcacas', 1),
+(1625, 1001, 1517, 'Display LG Moto G84', 'DEMO-PEC-017', 18, 0, 3, 302.10, 468.26, 'Telas', 1),
+(1626, 1001, 1518, 'Camera frontal Apple C55', 'DEMO-PEC-018', 25, 0, 4, 319.45, 495.15, 'Baterias', 1),
+(1627, 1001, 1519, 'Display Dell Aspire 5', 'DEMO-PEC-019', 8, 0, 5, 336.80, 522.04, 'Conectores', 1),
+(1628, 1001, 1520, 'Camera frontal Asus Redmi Note 12', 'DEMO-PEC-020', 15, 0, 6, 354.15, 548.93, 'Flex', 1),
+(1629, 1001, 1521, 'Display Samsung Galaxy A54', 'DEMO-PEC-021', 22, 0, 2, 371.50, 575.83, 'Cameras', 1),
+(1630, 1001, 1522, 'Camera frontal Xiaomi VivoBook 15', 'DEMO-PEC-022', 5, 0, 3, 388.85, 602.72, 'Audio', 1),
+(1631, 1001, 1523, 'Display Acer Inspiron 15', 'DEMO-PEC-023', 12, 0, 4, 406.20, 629.61, 'Placas', 1),
+(1632, 1001, 1524, 'Camera frontal Realme iPhone 12', 'DEMO-PEC-024', 19, 0, 5, 423.55, 656.50, 'Carcacas', 1),
+(1633, 1001, 1525, 'Display Motorola K62', 'DEMO-PEC-025', 2, 0, 6, 440.90, 683.39, 'Telas', 1),
+(1634, 1001, 1526, 'Camera frontal Lenovo ThinkPad E14', 'DEMO-PEC-026', 9, 0, 2, 38.25, 59.29, 'Baterias', 1),
+(1635, 1001, 1527, 'Display LG Moto G84', 'DEMO-PEC-027', 16, 0, 3, 55.60, 86.18, 'Conectores', 1),
+(1636, 1001, 1528, 'Camera frontal Apple C55', 'DEMO-PEC-028', 23, 0, 4, 72.95, 113.07, 'Flex', 1),
+(1637, 1001, 1529, 'Display Dell Aspire 5', 'DEMO-PEC-029', 6, 0, 5, 90.30, 139.97, 'Cameras', 1),
+(1638, 1001, 1530, 'Camera frontal Asus Redmi Note 12', 'DEMO-PEC-030', 13, 0, 6, 107.65, 166.86, 'Audio', 1),
+(1639, 1001, 1531, 'Display Samsung Galaxy A54', 'DEMO-PEC-031', 20, 0, 2, 125, 193.75, 'Placas', 1),
+(1640, 1001, 1532, 'Camera frontal Xiaomi VivoBook 15', 'DEMO-PEC-032', 3, 0, 3, 142.35, 220.64, 'Carcacas', 1),
+(1641, 1001, 1533, 'Display Acer Inspiron 15', 'DEMO-PEC-033', 10, 0, 4, 159.70, 247.53, 'Telas', 1),
+(1642, 1001, 1534, 'Camera frontal Realme iPhone 12', 'DEMO-PEC-034', 17, 0, 5, 177.05, 274.43, 'Baterias', 1),
+(1643, 1001, 1535, 'Display Motorola K62', 'DEMO-PEC-035', 24, 0, 6, 194.40, 301.32, 'Conectores', 1),
+(1644, 1001, 1536, 'Camera frontal Lenovo ThinkPad E14', 'DEMO-PEC-036', 7, 0, 2, 211.75, 328.21, 'Flex', 1),
+(1645, 1001, 1537, 'Display LG Moto G84', 'DEMO-PEC-037', 14, 0, 3, 229.10, 355.11, 'Cameras', 1),
+(1646, 1001, 1538, 'Camera frontal Apple C55', 'DEMO-PEC-038', 21, 0, 4, 246.45, 382, 'Audio', 1),
+(1647, 1001, 1539, 'Display Dell Aspire 5', 'DEMO-PEC-039', 4, 0, 5, 263.80, 408.89, 'Placas', 1),
+(1648, 1001, 1540, 'Camera frontal Asus Redmi Note 12', 'DEMO-PEC-040', 11, 0, 6, 281.15, 435.78, 'Carcacas', 1),
+(1649, 1001, 1541, 'Display Samsung Galaxy A54', 'DEMO-PEC-041', 18, 0, 2, 298.50, 462.68, 'Telas', 1),
+(1650, 1001, 1542, 'Camera frontal Xiaomi VivoBook 15', 'DEMO-PEC-042', 25, 0, 3, 315.85, 489.57, 'Baterias', 1),
+(1651, 1001, 1543, 'Display Acer Inspiron 15', 'DEMO-PEC-043', 8, 0, 4, 333.20, 516.46, 'Conectores', 1),
+(1652, 1001, 1544, 'Camera frontal Realme iPhone 12', 'DEMO-PEC-044', 15, 0, 5, 350.55, 543.35, 'Flex', 1),
+(1653, 1001, 1545, 'Display Motorola K62', 'DEMO-PEC-045', 22, 0, 6, 367.90, 570.25, 'Cameras', 1),
+(1654, 1001, 1546, 'Camera frontal Lenovo ThinkPad E14', 'DEMO-PEC-046', 5, 0, 2, 385.25, 597.14, 'Audio', 1),
+(1655, 1001, 1547, 'Display LG Moto G84', 'DEMO-PEC-047', 12, 0, 3, 402.60, 624.03, 'Placas', 1),
+(1656, 1001, 1548, 'Camera frontal Apple C55', 'DEMO-PEC-048', 19, 0, 4, 419.95, 650.92, 'Carcacas', 1),
+(1657, 1001, 1549, 'Display Dell Aspire 5', 'DEMO-PEC-049', 2, 0, 5, 437.30, 677.82, 'Telas', 1),
+(1658, 1001, 1550, 'Camera frontal Asus Redmi Note 12', 'DEMO-PEC-050', 9, 0, 6, 34.65, 53.71, 'Baterias', 1);
+
+INSERT INTO ordens_servico (id_os, id_empresa, numero_os, id_cliente, id_criador, status, tipo_documento, prioridade, equipamento_tipo, equipamento_marca, equipamento_modelo, equipamento_identificador, relato, id_tecnico_responsavel, prazo_garantia_dias, subtotal, desconto_percentual, valor_desconto, valor_liquido, aberta_em, concluida_em, data_fim_garantia) VALUES
+(1705, 1001, 2026005, 1305, 1101, 'Aberta', 'Orçamento', 'Baixa', 'Smartphone', 'Samsung', 'Galaxy A54', 'DEMO-SA-0001', 'Nao liga e nao apresenta sinais de carga.', 1201, 90, 60, 0, 0, 60, '2026-10-01 11:15:00', NULL, NULL),
+(1706, 1001, 2026006, 1312, 1101, 'Em Orçamento', 'OS', 'Média', 'Notebook', 'Xiaomi', 'VivoBook 15', 'DEMO-XI-0002', 'Tela com falha intermitente no toque.', 1202, 90, 120, 0, 0, 120, '2026-10-03 12:15:00', NULL, NULL),
+(1707, 1001, 2026007, 1319, 1101, 'Aprovada', 'OS', 'Alta', 'Tablet', 'Acer', 'Inspiron 15', 'DEMO-AC-0003', 'Bateria descarrega rapidamente.', 1201, 90, 90, 0, 0, 90, '2026-10-05 13:15:00', NULL, NULL),
+(1708, 1001, 2026008, 1326, 1101, 'Em Atendimento', 'OS', 'Urgente', 'Console', 'Realme', 'iPhone 12', 'DEMO-RE-0004', 'Conector apresenta folga e mau contato.', 1202, 90, 60, 0, 0, 60, '2026-10-07 14:15:00', NULL, NULL),
+(1709, 1001, 2026009, 1333, 1101, 'Aguardando Peças', 'OS', 'Baixa', 'Smartwatch', 'Motorola', 'K62', 'DEMO-MO-0005', 'Equipamento reinicia durante o uso.', 1201, 90, 120, 0, 0, 120, '2026-10-09 15:15:00', NULL, NULL),
+(1710, 1001, 2026010, 1340, 1101, 'Concluída', 'OS', 'Média', 'Smartphone', 'Lenovo', 'ThinkPad E14', 'DEMO-LE-0006', 'Nao liga e nao apresenta sinais de carga.', 1202, 90, 90, 0, 0, 90, '2026-10-11 16:15:00', '2026-10-13 18:15:00', '2027-01-11'),
+(1711, 1001, 2026011, 1347, 1101, 'Cancelada', 'Orçamento', 'Alta', 'Notebook', 'LG', 'Moto G84', 'DEMO-LG-0007', 'Tela com falha intermitente no toque.', 1201, 90, 60, 0, 0, 60, '2026-10-13 17:15:00', NULL, NULL),
+(1712, 1001, 2026012, 1354, 1101, 'Aberta', 'OS', 'Urgente', 'Tablet', 'Apple', 'C55', 'DEMO-AP-0008', 'Bateria descarrega rapidamente.', 1202, 90, 120, 0, 0, 120, '2026-10-15 18:15:00', NULL, NULL),
+(1713, 1001, 2026013, 1311, 1101, 'Em Orçamento', 'OS', 'Baixa', 'Console', 'Dell', 'Aspire 5', 'DEMO-DE-0009', 'Conector apresenta folga e mau contato.', 1201, 90, 90, 0, 0, 90, '2026-10-17 11:15:00', NULL, NULL),
+(1714, 1001, 2026014, 1318, 1101, 'Aprovada', 'OS', 'Média', 'Smartwatch', 'Asus', 'Redmi Note 12', 'DEMO-AS-0010', 'Equipamento reinicia durante o uso.', 1202, 90, 60, 0, 0, 60, '2026-10-19 12:15:00', NULL, NULL),
+(1715, 1001, 2026015, 1325, 1101, 'Em Atendimento', 'OS', 'Alta', 'Smartphone', 'Samsung', 'Galaxy A54', 'DEMO-SA-0011', 'Nao liga e nao apresenta sinais de carga.', 1201, 90, 120, 0, 0, 120, '2026-10-21 13:15:00', NULL, NULL),
+(1716, 1001, 2026016, 1332, 1101, 'Aguardando Peças', 'OS', 'Urgente', 'Notebook', 'Xiaomi', 'VivoBook 15', 'DEMO-XI-0012', 'Tela com falha intermitente no toque.', 1202, 90, 90, 0, 0, 90, '2026-10-23 14:15:00', NULL, NULL),
+(1717, 1001, 2026017, 1339, 1101, 'Concluída', 'Orçamento', 'Baixa', 'Tablet', 'Acer', 'Inspiron 15', 'DEMO-AC-0013', 'Bateria descarrega rapidamente.', 1201, 90, 60, 0, 0, 60, '2026-10-25 15:15:00', '2026-10-26 17:15:00', '2027-01-24'),
+(1718, 1001, 2026018, 1346, 1101, 'Cancelada', 'OS', 'Média', 'Console', 'Realme', 'iPhone 12', 'DEMO-RE-0014', 'Conector apresenta folga e mau contato.', 1202, 90, 120, 0, 0, 120, '2026-10-27 16:15:00', NULL, NULL),
+(1719, 1001, 2026019, 1353, 1101, 'Aberta', 'OS', 'Alta', 'Smartwatch', 'Motorola', 'K62', 'DEMO-MO-0015', 'Equipamento reinicia durante o uso.', 1201, 90, 90, 0, 0, 90, '2026-10-29 17:15:00', NULL, NULL),
+(1720, 1001, 2026020, 1310, 1101, 'Em Orçamento', 'OS', 'Urgente', 'Smartphone', 'Lenovo', 'ThinkPad E14', 'DEMO-LE-0016', 'Nao liga e nao apresenta sinais de carga.', 1202, 90, 60, 0, 0, 60, '2026-10-31 18:15:00', NULL, NULL),
+(1721, 1001, 2026021, 1317, 1101, 'Aprovada', 'OS', 'Baixa', 'Notebook', 'LG', 'Moto G84', 'DEMO-LG-0017', 'Tela com falha intermitente no toque.', 1201, 90, 120, 0, 0, 120, '2026-11-02 11:15:00', NULL, NULL),
+(1722, 1001, 2026022, 1324, 1101, 'Em Atendimento', 'OS', 'Média', 'Tablet', 'Apple', 'C55', 'DEMO-AP-0018', 'Bateria descarrega rapidamente.', 1202, 90, 90, 0, 0, 90, '2026-11-04 12:15:00', NULL, NULL),
+(1723, 1001, 2026023, 1331, 1101, 'Aguardando Peças', 'Orçamento', 'Alta', 'Console', 'Dell', 'Aspire 5', 'DEMO-DE-0019', 'Conector apresenta folga e mau contato.', 1201, 90, 60, 0, 0, 60, '2026-11-06 13:15:00', NULL, NULL),
+(1724, 1001, 2026024, 1338, 1101, 'Concluída', 'OS', 'Urgente', 'Smartwatch', 'Asus', 'Redmi Note 12', 'DEMO-AS-0020', 'Equipamento reinicia durante o uso.', 1202, 90, 120, 0, 0, 120, '2026-11-08 14:15:00', '2026-11-12 16:15:00', '2027-02-10'),
+(1725, 1001, 2026025, 1345, 1101, 'Cancelada', 'OS', 'Baixa', 'Smartphone', 'Samsung', 'Galaxy A54', 'DEMO-SA-0021', 'Nao liga e nao apresenta sinais de carga.', 1201, 90, 90, 0, 0, 90, '2026-11-10 15:15:00', NULL, NULL),
+(1726, 1001, 2026026, 1352, 1101, 'Aberta', 'OS', 'Média', 'Notebook', 'Xiaomi', 'VivoBook 15', 'DEMO-XI-0022', 'Tela com falha intermitente no toque.', 1202, 90, 60, 0, 0, 60, '2026-11-12 16:15:00', NULL, NULL),
+(1727, 1001, 2026027, 1309, 1101, 'Em Orçamento', 'OS', 'Alta', 'Tablet', 'Acer', 'Inspiron 15', 'DEMO-AC-0023', 'Bateria descarrega rapidamente.', 1201, 90, 120, 0, 0, 120, '2026-11-14 17:15:00', NULL, NULL),
+(1728, 1001, 2026028, 1316, 1101, 'Aprovada', 'OS', 'Urgente', 'Console', 'Realme', 'iPhone 12', 'DEMO-RE-0024', 'Conector apresenta folga e mau contato.', 1202, 90, 90, 0, 0, 90, '2026-11-16 18:15:00', NULL, NULL),
+(1729, 1001, 2026029, 1323, 1101, 'Em Atendimento', 'Orçamento', 'Baixa', 'Smartwatch', 'Motorola', 'K62', 'DEMO-MO-0025', 'Equipamento reinicia durante o uso.', 1201, 90, 60, 0, 0, 60, '2026-11-18 11:15:00', NULL, NULL),
+(1730, 1001, 2026030, 1330, 1101, 'Aguardando Peças', 'OS', 'Média', 'Smartphone', 'Lenovo', 'ThinkPad E14', 'DEMO-LE-0026', 'Nao liga e nao apresenta sinais de carga.', 1202, 90, 120, 0, 0, 120, '2026-11-20 12:15:00', NULL, NULL),
+(1731, 1001, 2026031, 1337, 1101, 'Concluída', 'OS', 'Alta', 'Notebook', 'LG', 'Moto G84', 'DEMO-LG-0027', 'Tela com falha intermitente no toque.', 1201, 90, 90, 0, 0, 90, '2026-11-22 13:15:00', '2026-11-25 15:15:00', '2027-02-23'),
+(1732, 1001, 2026032, 1344, 1101, 'Cancelada', 'OS', 'Urgente', 'Tablet', 'Apple', 'C55', 'DEMO-AP-0028', 'Bateria descarrega rapidamente.', 1202, 90, 60, 0, 0, 60, '2026-11-24 14:15:00', NULL, NULL),
+(1733, 1001, 2026033, 1351, 1101, 'Aberta', 'OS', 'Baixa', 'Console', 'Dell', 'Aspire 5', 'DEMO-DE-0029', 'Conector apresenta folga e mau contato.', 1201, 90, 120, 0, 0, 120, '2026-11-26 15:15:00', NULL, NULL),
+(1734, 1001, 2026034, 1308, 1101, 'Em Orçamento', 'OS', 'Média', 'Smartwatch', 'Asus', 'Redmi Note 12', 'DEMO-AS-0030', 'Equipamento reinicia durante o uso.', 1202, 90, 90, 0, 0, 90, '2026-11-28 16:15:00', NULL, NULL),
+(1735, 1001, 2026035, 1315, 1101, 'Aprovada', 'Orçamento', 'Alta', 'Smartphone', 'Samsung', 'Galaxy A54', 'DEMO-SA-0031', 'Nao liga e nao apresenta sinais de carga.', 1201, 90, 60, 0, 0, 60, '2026-10-01 17:15:00', NULL, NULL),
+(1736, 1001, 2026036, 1322, 1101, 'Em Atendimento', 'OS', 'Urgente', 'Notebook', 'Xiaomi', 'VivoBook 15', 'DEMO-XI-0032', 'Tela com falha intermitente no toque.', 1202, 90, 120, 0, 0, 120, '2026-10-03 18:15:00', NULL, NULL),
+(1737, 1001, 2026037, 1329, 1101, 'Aguardando Peças', 'OS', 'Baixa', 'Tablet', 'Acer', 'Inspiron 15', 'DEMO-AC-0033', 'Bateria descarrega rapidamente.', 1201, 90, 90, 0, 0, 90, '2026-10-05 11:15:00', NULL, NULL),
+(1738, 1001, 2026038, 1336, 1101, 'Concluída', 'OS', 'Média', 'Console', 'Realme', 'iPhone 12', 'DEMO-RE-0034', 'Conector apresenta folga e mau contato.', 1202, 90, 60, 0, 0, 60, '2026-10-07 12:15:00', '2026-10-09 14:15:00', '2027-01-07'),
+(1739, 1001, 2026039, 1343, 1101, 'Cancelada', 'OS', 'Alta', 'Smartwatch', 'Motorola', 'K62', 'DEMO-MO-0035', 'Equipamento reinicia durante o uso.', 1201, 90, 120, 0, 0, 120, '2026-10-09 13:15:00', NULL, NULL),
+(1740, 1001, 2026040, 1350, 1101, 'Aberta', 'OS', 'Urgente', 'Smartphone', 'Lenovo', 'ThinkPad E14', 'DEMO-LE-0036', 'Nao liga e nao apresenta sinais de carga.', 1202, 90, 90, 0, 0, 90, '2026-10-11 14:15:00', NULL, NULL),
+(1741, 1001, 2026041, 1307, 1101, 'Em Orçamento', 'Orçamento', 'Baixa', 'Notebook', 'LG', 'Moto G84', 'DEMO-LG-0037', 'Tela com falha intermitente no toque.', 1201, 90, 60, 0, 0, 60, '2026-10-13 15:15:00', NULL, NULL),
+(1742, 1001, 2026042, 1314, 1101, 'Aprovada', 'OS', 'Média', 'Tablet', 'Apple', 'C55', 'DEMO-AP-0038', 'Bateria descarrega rapidamente.', 1202, 90, 120, 0, 0, 120, '2026-10-15 16:15:00', NULL, NULL),
+(1743, 1001, 2026043, 1321, 1101, 'Em Atendimento', 'OS', 'Alta', 'Console', 'Dell', 'Aspire 5', 'DEMO-DE-0039', 'Conector apresenta folga e mau contato.', 1201, 90, 90, 0, 0, 90, '2026-10-17 17:15:00', NULL, NULL),
+(1744, 1001, 2026044, 1328, 1101, 'Aguardando Peças', 'OS', 'Urgente', 'Smartwatch', 'Asus', 'Redmi Note 12', 'DEMO-AS-0040', 'Equipamento reinicia durante o uso.', 1202, 90, 60, 0, 0, 60, '2026-10-19 18:15:00', NULL, NULL),
+(1745, 1001, 2026045, 1335, 1101, 'Concluída', 'OS', 'Baixa', 'Smartphone', 'Samsung', 'Galaxy A54', 'DEMO-SA-0041', 'Nao liga e nao apresenta sinais de carga.', 1201, 90, 120, 0, 0, 120, '2026-10-21 11:15:00', '2026-10-22 13:15:00', '2027-01-20'),
+(1746, 1001, 2026046, 1342, 1101, 'Cancelada', 'OS', 'Média', 'Notebook', 'Xiaomi', 'VivoBook 15', 'DEMO-XI-0042', 'Tela com falha intermitente no toque.', 1202, 90, 90, 0, 0, 90, '2026-10-23 12:15:00', NULL, NULL),
+(1747, 1001, 2026047, 1349, 1101, 'Aberta', 'Orçamento', 'Alta', 'Tablet', 'Acer', 'Inspiron 15', 'DEMO-AC-0043', 'Bateria descarrega rapidamente.', 1201, 90, 60, 0, 0, 60, '2026-10-25 13:15:00', NULL, NULL),
+(1748, 1001, 2026048, 1306, 1101, 'Em Orçamento', 'OS', 'Urgente', 'Console', 'Realme', 'iPhone 12', 'DEMO-RE-0044', 'Conector apresenta folga e mau contato.', 1202, 90, 120, 0, 0, 120, '2026-10-27 14:15:00', NULL, NULL),
+(1749, 1001, 2026049, 1313, 1101, 'Aprovada', 'OS', 'Baixa', 'Smartwatch', 'Motorola', 'K62', 'DEMO-MO-0045', 'Equipamento reinicia durante o uso.', 1201, 90, 90, 0, 0, 90, '2026-10-29 15:15:00', NULL, NULL),
+(1750, 1001, 2026050, 1320, 1101, 'Em Atendimento', 'OS', 'Média', 'Smartphone', 'Lenovo', 'ThinkPad E14', 'DEMO-LE-0046', 'Nao liga e nao apresenta sinais de carga.', 1202, 90, 60, 0, 0, 60, '2026-10-31 16:15:00', NULL, NULL),
+(1751, 1001, 2026051, 1327, 1101, 'Aguardando Peças', 'OS', 'Alta', 'Notebook', 'LG', 'Moto G84', 'DEMO-LG-0047', 'Tela com falha intermitente no toque.', 1201, 90, 120, 0, 0, 120, '2026-11-02 17:15:00', NULL, NULL),
+(1752, 1001, 2026052, 1334, 1101, 'Concluída', 'OS', 'Urgente', 'Tablet', 'Apple', 'C55', 'DEMO-AP-0048', 'Bateria descarrega rapidamente.', 1202, 90, 90, 0, 0, 90, '2026-11-04 18:15:00', '2026-11-08 20:15:00', '2027-02-06'),
+(1753, 1001, 2026053, 1341, 1101, 'Cancelada', 'Orçamento', 'Baixa', 'Console', 'Dell', 'Aspire 5', 'DEMO-DE-0049', 'Conector apresenta folga e mau contato.', 1201, 90, 60, 0, 0, 60, '2026-11-06 11:15:00', NULL, NULL),
+(1754, 1001, 2026054, 1348, 1101, 'Aberta', 'OS', 'Média', 'Smartwatch', 'Asus', 'Redmi Note 12', 'DEMO-AS-0050', 'Equipamento reinicia durante o uso.', 1202, 90, 120, 0, 0, 120, '2026-11-08 12:15:00', NULL, NULL);
+
+INSERT INTO itens_os (id_item_os, id_empresa, id_os, tipo, id_servico, id_peca, descricao, quantidade, valor_unitario, valor_total) VALUES
+(1809, 1001, 1705, 'SERVICO', 1605, NULL, 'Diagnostico tecnico', 1, 60, 60),
+(1810, 1001, 1706, 'SERVICO', 1606, NULL, 'Mao de obra de reparo eletronico', 1, 120, 120),
+(1811, 1001, 1707, 'SERVICO', 1607, NULL, 'Servico de substituicao de componente', 1, 90, 90),
+(1812, 1001, 1708, 'SERVICO', 1605, NULL, 'Diagnostico tecnico', 1, 60, 60),
+(1813, 1001, 1709, 'SERVICO', 1606, NULL, 'Mao de obra de reparo eletronico', 1, 120, 120),
+(1814, 1001, 1710, 'SERVICO', 1607, NULL, 'Servico de substituicao de componente', 1, 90, 90),
+(1815, 1001, 1711, 'SERVICO', 1605, NULL, 'Diagnostico tecnico', 1, 60, 60),
+(1816, 1001, 1712, 'SERVICO', 1606, NULL, 'Mao de obra de reparo eletronico', 1, 120, 120),
+(1817, 1001, 1713, 'SERVICO', 1607, NULL, 'Servico de substituicao de componente', 1, 90, 90),
+(1818, 1001, 1714, 'SERVICO', 1605, NULL, 'Diagnostico tecnico', 1, 60, 60),
+(1819, 1001, 1715, 'SERVICO', 1606, NULL, 'Mao de obra de reparo eletronico', 1, 120, 120),
+(1820, 1001, 1716, 'SERVICO', 1607, NULL, 'Servico de substituicao de componente', 1, 90, 90),
+(1821, 1001, 1717, 'SERVICO', 1605, NULL, 'Diagnostico tecnico', 1, 60, 60),
+(1822, 1001, 1718, 'SERVICO', 1606, NULL, 'Mao de obra de reparo eletronico', 1, 120, 120),
+(1823, 1001, 1719, 'SERVICO', 1607, NULL, 'Servico de substituicao de componente', 1, 90, 90),
+(1824, 1001, 1720, 'SERVICO', 1605, NULL, 'Diagnostico tecnico', 1, 60, 60),
+(1825, 1001, 1721, 'SERVICO', 1606, NULL, 'Mao de obra de reparo eletronico', 1, 120, 120),
+(1826, 1001, 1722, 'SERVICO', 1607, NULL, 'Servico de substituicao de componente', 1, 90, 90),
+(1827, 1001, 1723, 'SERVICO', 1605, NULL, 'Diagnostico tecnico', 1, 60, 60),
+(1828, 1001, 1724, 'SERVICO', 1606, NULL, 'Mao de obra de reparo eletronico', 1, 120, 120),
+(1829, 1001, 1725, 'SERVICO', 1607, NULL, 'Servico de substituicao de componente', 1, 90, 90),
+(1830, 1001, 1726, 'SERVICO', 1605, NULL, 'Diagnostico tecnico', 1, 60, 60),
+(1831, 1001, 1727, 'SERVICO', 1606, NULL, 'Mao de obra de reparo eletronico', 1, 120, 120),
+(1832, 1001, 1728, 'SERVICO', 1607, NULL, 'Servico de substituicao de componente', 1, 90, 90),
+(1833, 1001, 1729, 'SERVICO', 1605, NULL, 'Diagnostico tecnico', 1, 60, 60),
+(1834, 1001, 1730, 'SERVICO', 1606, NULL, 'Mao de obra de reparo eletronico', 1, 120, 120),
+(1835, 1001, 1731, 'SERVICO', 1607, NULL, 'Servico de substituicao de componente', 1, 90, 90),
+(1836, 1001, 1732, 'SERVICO', 1605, NULL, 'Diagnostico tecnico', 1, 60, 60),
+(1837, 1001, 1733, 'SERVICO', 1606, NULL, 'Mao de obra de reparo eletronico', 1, 120, 120),
+(1838, 1001, 1734, 'SERVICO', 1607, NULL, 'Servico de substituicao de componente', 1, 90, 90),
+(1839, 1001, 1735, 'SERVICO', 1605, NULL, 'Diagnostico tecnico', 1, 60, 60),
+(1840, 1001, 1736, 'SERVICO', 1606, NULL, 'Mao de obra de reparo eletronico', 1, 120, 120),
+(1841, 1001, 1737, 'SERVICO', 1607, NULL, 'Servico de substituicao de componente', 1, 90, 90),
+(1842, 1001, 1738, 'SERVICO', 1605, NULL, 'Diagnostico tecnico', 1, 60, 60),
+(1843, 1001, 1739, 'SERVICO', 1606, NULL, 'Mao de obra de reparo eletronico', 1, 120, 120),
+(1844, 1001, 1740, 'SERVICO', 1607, NULL, 'Servico de substituicao de componente', 1, 90, 90),
+(1845, 1001, 1741, 'SERVICO', 1605, NULL, 'Diagnostico tecnico', 1, 60, 60),
+(1846, 1001, 1742, 'SERVICO', 1606, NULL, 'Mao de obra de reparo eletronico', 1, 120, 120),
+(1847, 1001, 1743, 'SERVICO', 1607, NULL, 'Servico de substituicao de componente', 1, 90, 90),
+(1848, 1001, 1744, 'SERVICO', 1605, NULL, 'Diagnostico tecnico', 1, 60, 60),
+(1849, 1001, 1745, 'SERVICO', 1606, NULL, 'Mao de obra de reparo eletronico', 1, 120, 120),
+(1850, 1001, 1746, 'SERVICO', 1607, NULL, 'Servico de substituicao de componente', 1, 90, 90),
+(1851, 1001, 1747, 'SERVICO', 1605, NULL, 'Diagnostico tecnico', 1, 60, 60),
+(1852, 1001, 1748, 'SERVICO', 1606, NULL, 'Mao de obra de reparo eletronico', 1, 120, 120),
+(1853, 1001, 1749, 'SERVICO', 1607, NULL, 'Servico de substituicao de componente', 1, 90, 90),
+(1854, 1001, 1750, 'SERVICO', 1605, NULL, 'Diagnostico tecnico', 1, 60, 60),
+(1855, 1001, 1751, 'SERVICO', 1606, NULL, 'Mao de obra de reparo eletronico', 1, 120, 120),
+(1856, 1001, 1752, 'SERVICO', 1607, NULL, 'Servico de substituicao de componente', 1, 90, 90),
+(1857, 1001, 1753, 'SERVICO', 1605, NULL, 'Diagnostico tecnico', 1, 60, 60),
+(1858, 1001, 1754, 'SERVICO', 1606, NULL, 'Mao de obra de reparo eletronico', 1, 120, 120);
+
+INSERT INTO os_historico_status (id_empresa, id_os, status_anterior, status_novo, id_usuario_mudou) VALUES
+(1001, 1706, 'Aberta', 'Em Orçamento', 1101),
+(1001, 1707, 'Aberta', 'Aprovada', 1101),
+(1001, 1708, 'Aberta', 'Em Atendimento', 1101),
+(1001, 1709, 'Aberta', 'Aguardando Peças', 1101),
+(1001, 1710, 'Aberta', 'Concluída', 1101),
+(1001, 1711, 'Aberta', 'Cancelada', 1101),
+(1001, 1713, 'Aberta', 'Em Orçamento', 1101),
+(1001, 1714, 'Aberta', 'Aprovada', 1101),
+(1001, 1715, 'Aberta', 'Em Atendimento', 1101),
+(1001, 1716, 'Aberta', 'Aguardando Peças', 1101),
+(1001, 1717, 'Aberta', 'Concluída', 1101),
+(1001, 1718, 'Aberta', 'Cancelada', 1101),
+(1001, 1720, 'Aberta', 'Em Orçamento', 1101),
+(1001, 1721, 'Aberta', 'Aprovada', 1101),
+(1001, 1722, 'Aberta', 'Em Atendimento', 1101),
+(1001, 1723, 'Aberta', 'Aguardando Peças', 1101),
+(1001, 1724, 'Aberta', 'Concluída', 1101),
+(1001, 1725, 'Aberta', 'Cancelada', 1101),
+(1001, 1727, 'Aberta', 'Em Orçamento', 1101),
+(1001, 1728, 'Aberta', 'Aprovada', 1101),
+(1001, 1729, 'Aberta', 'Em Atendimento', 1101),
+(1001, 1730, 'Aberta', 'Aguardando Peças', 1101),
+(1001, 1731, 'Aberta', 'Concluída', 1101),
+(1001, 1732, 'Aberta', 'Cancelada', 1101),
+(1001, 1734, 'Aberta', 'Em Orçamento', 1101),
+(1001, 1735, 'Aberta', 'Aprovada', 1101),
+(1001, 1736, 'Aberta', 'Em Atendimento', 1101),
+(1001, 1737, 'Aberta', 'Aguardando Peças', 1101),
+(1001, 1738, 'Aberta', 'Concluída', 1101),
+(1001, 1739, 'Aberta', 'Cancelada', 1101),
+(1001, 1741, 'Aberta', 'Em Orçamento', 1101),
+(1001, 1742, 'Aberta', 'Aprovada', 1101),
+(1001, 1743, 'Aberta', 'Em Atendimento', 1101),
+(1001, 1744, 'Aberta', 'Aguardando Peças', 1101),
+(1001, 1745, 'Aberta', 'Concluída', 1101),
+(1001, 1746, 'Aberta', 'Cancelada', 1101),
+(1001, 1748, 'Aberta', 'Em Orçamento', 1101),
+(1001, 1749, 'Aberta', 'Aprovada', 1101),
+(1001, 1750, 'Aberta', 'Em Atendimento', 1101),
+(1001, 1751, 'Aberta', 'Aguardando Peças', 1101),
+(1001, 1752, 'Aberta', 'Concluída', 1101),
+(1001, 1753, 'Aberta', 'Cancelada', 1101);
+
+INSERT IGNORE INTO preferencias_usuario (id_usuario) SELECT id_usuario FROM usuarios WHERE id_empresa=1001;
+INSERT IGNORE INTO empresa_horarios (id_empresa,dia_semana,aberto,abre,fecha) VALUES (1001,0,0,NULL,NULL),(1001,1,1,'08:00','18:00'),(1001,2,1,'08:00','18:00'),(1001,3,1,'08:00','18:00'),(1001,4,1,'08:00','18:00'),(1001,5,1,'08:00','18:00'),(1001,6,1,'08:00','12:00');
+INSERT IGNORE INTO os_status_config (id_empresa,status_base,rotulo,cor) VALUES (1001,'Aberta','Aberta','#64748B'),(1001,'Em Orçamento','Em Orçamento','#F59E0B'),(1001,'Aprovada','Aprovada','#3B82F6'),(1001,'Em Atendimento','Em Atendimento','#8B5CF6'),(1001,'Aguardando Peças','Aguardando Peças','#EF4444'),(1001,'Concluída','Concluída','#10B981'),(1001,'Cancelada','Cancelada','#6B7280');
+
 COMMIT;
 
-SET FOREIGN_KEY_CHECKS = 1;
 
 -- ---------------------------------------------------------------------------
 -- VERIFICAÇÃO

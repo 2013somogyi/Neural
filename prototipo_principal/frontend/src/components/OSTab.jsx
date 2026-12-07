@@ -6,8 +6,8 @@ import { formatCurrencyBRL, maskCurrencyBRL, parseCurrencyBRL } from '../utils/v
 
 export function OSTab({ showToast }) {
   const { user } = useAuth();
-  const canEdit = ['Admin', 'Tecnico'].includes(user?.perfil);
-  const canDelete = user?.perfil === 'Admin';
+  const canEdit = ['Gerente', 'Tecnico', 'Master'].includes(user?.perfil);
+  const canDelete = ['Gerente', 'Master'].includes(user?.perfil);
   const [osList, setOsList] = useState([]);
   const [clientes, setClientes] = useState([]);
   const [tecnicos, setTecnicos] = useState([]);
@@ -41,7 +41,8 @@ export function OSTab({ showToast }) {
     try {
       const cliData = await apiRequest('/clientes');
       setClientes(cliData);
-      if (user?.perfil === 'Admin') setTecnicos(await apiRequest('/tecnicos'));
+      if (['Gerente', 'Master'].includes(user?.perfil)) setTecnicos(await apiRequest('/tecnicos'));
+      else setTecnicos(await apiRequest('/tecnicos/opcoes'));
     } catch (err) {
       showToast(err.message || 'Não foi possível carregar os dados auxiliares da OS.', 'error');
     }
@@ -139,7 +140,7 @@ export function OSTab({ showToast }) {
         'numero_serie', 'relato_problema', 'prazo_garantia_dias', 'status',
         'valor_total', 'valor_desconto'
       ];
-      if (user?.perfil === 'Admin') updateFields.push('id_tecnico_responsavel');
+      if (['Gerente', 'Master'].includes(user?.perfil)) updateFields.push('id_tecnico_responsavel');
       const updates = Object.fromEntries(updateFields.map(field => {
         const value = osForm[field];
         if (field === 'valor_total' || field === 'valor_desconto') {
@@ -401,7 +402,7 @@ export function OSTab({ showToast }) {
                 </select>
               </div>
 
-              {user?.perfil === 'Admin' && <div>
+              {['Gerente', 'Master'].includes(user?.perfil) && <div>
                 <label className="block font-bold text-slate-700 mb-1">Técnico Responsável:</label>
                 <select
                   className="input-dorfic w-full"
@@ -505,7 +506,7 @@ export function OSTab({ showToast }) {
                 </select>
               </div>
 
-              {user?.perfil === 'Admin' && <div>
+              {['Gerente', 'Master'].includes(user?.perfil) && <div>
                 <label className="block font-bold text-slate-700 mb-1">Técnico Responsável:</label>
                 <select
                   className="input-dorfic w-full"

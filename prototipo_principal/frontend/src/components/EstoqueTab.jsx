@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 
 export function EstoqueTab({ showToast }) {
   const { user, empresa } = useAuth();
-  const canEdit = user?.perfil === 'Admin';
+  const canEdit = ['Gerente', 'Tecnico', 'Master'].includes(user?.perfil);
   const hasStockControl = empresa?.modelo_estoque !== 'Sem Estoque';
   const [pecas, setPecas] = useState([]);
   const [fornecedores, setFornecedores] = useState([]);
@@ -28,7 +28,7 @@ export function EstoqueTab({ showToast }) {
       setLoadError('');
       const [parts, suppliers] = await Promise.all([
         apiRequest('/pecas'),
-        user?.perfil === 'Admin' ? apiRequest('/fornecedores') : Promise.resolve([])
+        apiRequest('/fornecedores')
       ]);
       setPecas(parts);
       setFornecedores(suppliers);

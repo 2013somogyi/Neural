@@ -8,6 +8,10 @@ const pecaRoutes = require('./routes/pecaRoutes');
 const fornecedorRoutes = require('./routes/fornecedorRoutes');
 const tecnicoRoutes = require('./routes/tecnicoRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
+const empresaRoutes = require('./routes/empresaRoutes');
+const masterRoutes = require('./routes/masterRoutes');
+const statusConfigRoutes = require('./routes/statusConfigRoutes');
+const preferenciaRoutes = require('./routes/preferenciaRoutes');
 const db = require('./db/database');
 
 const app = express();
@@ -36,7 +40,7 @@ app.use(cors({
     }
   },
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization']
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Empresa-Id']
 }));
 
 app.use(express.json({ limit: '10mb' }));
@@ -84,6 +88,10 @@ app.use('/api/pecas', pecaRoutes);
 app.use('/api/fornecedores', fornecedorRoutes);
 app.use('/api/tecnicos', tecnicoRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/empresa', empresaRoutes);
+app.use('/api/master/empresas', masterRoutes);
+app.use('/api/os', statusConfigRoutes);
+app.use('/api/preferencias', preferenciaRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {

@@ -16,6 +16,7 @@ CREATE TABLE empresas (
   proximo_numero_os BIGINT UNSIGNED NOT NULL DEFAULT 1,
   prazo_garantia_dias TINYINT UNSIGNED NOT NULL DEFAULT 90,
   ativo BOOLEAN NOT NULL DEFAULT TRUE,
+  interna TINYINT(1) NOT NULL DEFAULT 0,
   criado_em TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   atualizado_em TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
   PRIMARY KEY (id_empresa),
@@ -32,7 +33,7 @@ CREATE TABLE usuarios (
   email VARCHAR(255) NOT NULL,
   login_normalizado VARCHAR(100) NOT NULL,
   senha_hash VARCHAR(255) NOT NULL,
-  perfil ENUM('ADMIN','GERENTE','SUPERVISOR','FINANCEIRO','ATENDENTE','TECNICO','SUPRIMENTOS','ESTOQUISTA') NOT NULL,
+  perfil ENUM('MASTER','GERENTE','TECNICO') NOT NULL,
   ativo BOOLEAN NOT NULL DEFAULT TRUE,
   criado_em TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   atualizado_em TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
@@ -48,6 +49,7 @@ CREATE TABLE assinaturas (
   id_assinatura BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   id_empresa BIGINT UNSIGNED NOT NULL,
   status ENUM('ACTIVE','PAST_DUE','CANCELED','EXPIRED') NOT NULL,
+  plano ENUM('BASICO','PRO') NOT NULL DEFAULT 'PRO',
   assinatura_aberta_empresa BIGINT UNSIGNED GENERATED ALWAYS AS (
     CASE WHEN status IN ('ACTIVE','PAST_DUE') THEN id_empresa ELSE NULL END
   ) STORED,
@@ -390,3 +392,35 @@ BEGIN
   SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'audit_logs is append-only';
 END//
 DELIMITER ;
+
+ALTER TABLE ordens_servico ADD INDEX idx_os_empresa_aberta_em (id_empresa, aberta_em);
+
+CREATE TABLE empresa_horarios (
+  id_empresa BIGINT UNSIGNED NOT NULL,
+  dia_semana TINYINT NOT NULL,
+  aberto TINYINT(1) NOT NULL DEFAULT 1,
+  abre TIME NULL,
+  fecha TIME NULL,
+  PRIMARY KEY (id_empresa, dia_semana),
+  CONSTRAINT fk_horarios_empresa FOREIGN KEY (id_empresa) REFERENCES empresas(id_empresa),
+  CONSTRAINT chk_horario_dia CHECK (dia_semana BETWEEN 0 AND 6),
+  CONSTRAINT chk_horario CHECK (aberto=0 OR (abre IS NOT NULL AND fecha IS NOT NULL AND fecha>abre))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE preferencias_usuario (
+  id_usuario BIGINT UNSIGNED NOT NULL,
+  densidade_tabela ENUM('compact','normal','comfortable') NOT NULL DEFAULT 'normal',
+  linhas_por_pagina SMALLINT NOT NULL DEFAULT 20,
+  PRIMARY KEY (id_usuario),
+  CONSTRAINT fk_preferencias_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario),
+  CONSTRAINT chk_linhas_pagina CHECK (linhas_por_pagina IN (10,20,50,100))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE os_status_config (
+  id_empresa BIGINT UNSIGNED NOT NULL,
+  status_base ENUM('Aberta','Em Orçamento','Aprovada','Em Atendimento','Aguardando Peças','Concluída','Cancelada') NOT NULL,
+  rotulo VARCHAR(40) NOT NULL,
+  cor CHAR(7) NOT NULL,
+  PRIMARY KEY (id_empresa,status_base),
+  CONSTRAINT fk_status_config_empresa FOREIGN KEY (id_empresa) REFERENCES empresas(id_empresa)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

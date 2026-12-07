@@ -11,8 +11,8 @@ const clientFields = [
 
 export function ClientesTab({ showToast }) {
   const { user } = useAuth();
-  const canEdit = ['Admin', 'Tecnico'].includes(user?.perfil);
-  const canDelete = user?.perfil === 'Admin';
+  const canEdit = ['Gerente', 'Tecnico', 'Master'].includes(user?.perfil);
+  const canDelete = ['Gerente', 'Master'].includes(user?.perfil);
   const [clientes, setClientes] = useState([]);
   const [filtroTipo, setFiltroTipo] = useState('nome');
   const [busca, setBusca] = useState('');

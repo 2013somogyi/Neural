@@ -1,7 +1,6 @@
 import React from 'react';
-import { subscriptionPlans } from '../utils/subscriptionPlans';
 
-export function SignupView({ onNavigate, onChoosePlan }) {
+export function SignupView({ plans, onNavigate, onChoosePlan }) {
   return (
     <section className="signup-page">
       <div className="signup-content">
@@ -11,7 +10,7 @@ export function SignupView({ onNavigate, onChoosePlan }) {
           <p>O pagamento é simulado nesta etapa. Depois da confirmação, você cadastra sua empresa.</p>
         </div>
         <div className="signup-plan-grid">
-          {subscriptionPlans.map(plan => (
+          {plans.map(plan => (
             <article className={`signup-plan-card${plan.featured ? ' signup-plan-featured' : ''}`} key={plan.id}>
               {plan.featured && <span className="landing-plan-badge">Mais escolhido</span>}
               <h2>{plan.name}</h2>
@@ -19,9 +18,9 @@ export function SignupView({ onNavigate, onChoosePlan }) {
               <strong className="signup-plan-price">{plan.priceLabel}<span>/mês</span></strong>
               <ul>
                 {plan.features.map(feature => (
-                  <li className={feature.includes('bloqueadas') ? 'landing-plan-locked' : ''} key={feature}>
-                    <i className={`fa-solid ${feature.includes('bloqueadas') ? 'fa-lock' : 'fa-check'}`} aria-hidden="true"></i>
-                    {feature}
+                  <li className={feature.locked ? 'landing-plan-locked' : ''} key={feature.text}>
+                    <i className={`fa-solid ${feature.locked ? 'fa-lock' : 'fa-check'}`} aria-hidden="true"></i>
+                    {feature.text}
                   </li>
                 ))}
               </ul>

@@ -5,7 +5,7 @@ const { digitsOnly, isValidCnpj } = require('../utils/validation');
 const { normalizeBrazilianPhone } = require('../utils/normalization');
 
 const router = express.Router();
-router.use(authMiddleware, requireRoles('Admin'));
+router.use(authMiddleware);
 
 const supplierSelect = `SELECT id_fornecedor, id_empresa, nome AS nome_juridico,
                                cnpj_normalizado AS cnpj, produtos,
@@ -22,7 +22,7 @@ function handleDuplicate(error, res) {
   return true;
 }
 
-router.get('/', async (req, res) => {
+router.get('/', requireRoles('Tecnico'), async (req, res) => {
   const active = req.query.ativo === '0' ? 0 : 1;
   const rows = await db.query(
     `${supplierSelect}
@@ -33,7 +33,7 @@ router.get('/', async (req, res) => {
   res.json(rows);
 });
 
-router.post('/', async (req, res) => {
+router.post('/', requireRoles('Tecnico'), async (req, res) => {
   const { nome_juridico, cnpj, produtos, telefone, email } = req.body;
   if (!nome_juridico || !cnpj) {
     return res.status(400).json({ message: 'Nome jurídico e CNPJ são obrigatórios.' });
@@ -68,7 +68,7 @@ router.post('/', async (req, res) => {
   }
 });
 
-router.put('/:id', async (req, res) => {
+router.put('/:id', requireRoles('Tecnico'), async (req, res) => {
   if (!isValidId(req.params.id)) return res.status(404).json({ message: 'Fornecedor não encontrado.' });
   const allowedFields = ['nome_juridico', 'cnpj', 'produtos', 'telefone', 'email'];
   const entries = Object.entries(req.body);
@@ -115,7 +115,7 @@ router.put('/:id', async (req, res) => {
   }
 });
 
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', requireRoles('Admin'), async (req, res) => {
   if (!isValidId(req.params.id)) return res.status(404).json({ message: 'Fornecedor não encontrado.' });
   const result = await db.query(
     'UPDATE fornecedores SET ativo = 0 WHERE id_fornecedor = ? AND id_empresa = ? AND ativo = 1',

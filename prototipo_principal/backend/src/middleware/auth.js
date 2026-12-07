@@ -1,4 +1,5 @@
 const jwt = require('jsonwebtoken');
+const db = require('../db/database');
 
 const JWT_SECRET = process.env.JWT_SECRET;
 
@@ -6,7 +7,7 @@ if (!JWT_SECRET) {
   throw new Error('Configure JWT_SECRET no ambiente antes de iniciar a API.');
 }
 
-function authMiddleware(req, res, next) {
+async function authMiddleware(req, res, next) {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return res.status(401).json({ message: 'Token de autenticação não fornecido.' });
@@ -18,7 +19,62 @@ function authMiddleware(req, res, next) {
     if (!decoded.id_usuario || !decoded.id_empresa || !decoded.perfil) {
       return res.status(401).json({ message: 'Token inválido ou expirado.' });
     }
-    req.user = decoded;
+    if (!['MASTER','GERENTE','TECNICO'].includes(decoded.perfil)) {
+      return res.status(401).json({ code: 'INVALID_PROFILE', message: 'Sessão com perfil inválido.' });
+    }
+    const rows = await db.query(
+      `SELECT u.id_usuario, u.id_empresa, u.nome, u.email, u.login_normalizado,
+              u.perfil, u.ativo AS usuario_ativo,
+              e.nome, e.nome_juridico, e.cnpj_normalizado, e.email AS empresa_email,
+              e.telefone_normalizado, e.logradouro, e.numero, e.complemento,
+              e.bairro, e.cidade, e.uf, e.cep, e.horario_funcionamento,
+              e.modelo_estoque, e.interna, e.ativo AS empresa_ativa,
+              s.status AS assinatura_status, s.plano, s.inicia_em, s.termina_em
+         FROM usuarios u
+         JOIN empresas e ON e.id_empresa = u.id_empresa
+         LEFT JOIN assinaturas s
+           ON s.id_empresa = e.id_empresa
+          AND s.status = 'ACTIVE'
+          AND s.inicia_em <= UTC_TIMESTAMP(6)
+          AND (s.termina_em IS NULL OR s.termina_em > UTC_TIMESTAMP(6))
+        WHERE u.id_usuario = ? AND u.id_empresa = ?`,
+      [decoded.id_usuario, decoded.id_empresa]
+    );
+    const row = rows[0];
+    if (!row || row.usuario_ativo !== 1 || row.empresa_ativa !== 1) {
+      return res.status(401).json({ code: 'INACTIVE_ACCOUNT', message: 'Usuário ou empresa inativa.' });
+    }
+    if (row.perfil !== decoded.perfil) {
+      return res.status(401).json({ code: 'STALE_PROFILE', message: 'Perfil da sessão foi atualizado.' });
+    }
+    let targetCompanyId = row.id_empresa;
+    if (row.perfil === 'MASTER') {
+      const header = String(req.headers['x-empresa-id'] || '');
+      if (!header) return res.status(400).json({ code: 'TENANT_REQUIRED', message: 'X-Empresa-Id obrigatório para o perfil Master.' });
+      if (!/^\d+$/.test(header)) return res.status(400).json({ code: 'INVALID_TENANT', message: 'Empresa inválida.' });
+      targetCompanyId = Number(header);
+      const companies = await db.query(
+        'SELECT id_empresa, nome, nome_juridico, ativo, interna, modelo_estoque FROM empresas WHERE id_empresa=? AND ativo=1 AND interna=0',
+        [targetCompanyId]
+      );
+      if (!companies[0]) return res.status(404).json({ code:'TENANT_NOT_FOUND', message:'Empresa não encontrada.' });
+    }
+    req.ctx = {
+      id_usuario: row.id_usuario,
+      id_empresa: targetCompanyId,
+      perfil: row.perfil,
+      usuario: row,
+      empresa: row,
+      plano: row.plano || null,
+      assinatura: row.assinatura_status ? { status: row.assinatura_status, plano: row.plano, termina_em: row.termina_em } : null
+    };
+    req.user = {
+      ...decoded,
+      id_empresa: targetCompanyId,
+      perfil: row.perfil,
+      nome: row.nome,
+      login: row.login_normalizado
+    };
     next();
   } catch (err) {
     return res.status(401).json({ message: 'Token inválido ou expirado.' });
@@ -27,7 +83,13 @@ function authMiddleware(req, res, next) {
 
 function requireRoles(...roles) {
   return (req, res, next) => {
-    if (!req.user || !roles.includes(req.user.perfil)) {
+    const mapped = roles.flatMap(role => {
+      if (role === 'Admin') return ['GERENTE','MASTER'];
+      if (role === 'Tecnico') return ['TECNICO','GERENTE','MASTER'];
+      if (role === 'Financeiro') return [];
+      return [role];
+    });
+    if (!req.user || !mapped.includes(req.user.perfil)) {
       return res.status(403).json({ message: 'Você não tem permissão para esta operação.' });
     }
     next();

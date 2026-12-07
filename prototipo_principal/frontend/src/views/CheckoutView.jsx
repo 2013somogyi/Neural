@@ -1,9 +1,24 @@
 import React, { useState } from 'react';
-import { getSubscriptionPlan } from '../utils/subscriptionPlans';
 
-export function CheckoutView({ planId, isPaid, onNavigate, onPaymentComplete, onContinue }) {
+export function CheckoutView({ planId, plans, isPaid, onNavigate, onPaymentComplete, onContinue }) {
   const [paymentMethod, setPaymentMethod] = useState('pix');
-  const plan = getSubscriptionPlan(planId);
+  const plan = plans.find(item => item.id === planId);
+
+  if (!plan) {
+    return (
+      <section className="checkout-page">
+        <div className="checkout-card bg-dorfic-card">
+          <div className="checkout-heading">
+            <h1>Escolha um plano para continuar</h1>
+            <p>Selecione um dos planos disponíveis antes de seguir para o pagamento.</p>
+          </div>
+          <button type="button" className="btn-dorfic checkout-primary-action" onClick={() => onNavigate('signup')}>
+            Ver planos
+          </button>
+        </div>
+      </section>
+    );
+  }
 
   const handleSubmit = event => {
     event.preventDefault();

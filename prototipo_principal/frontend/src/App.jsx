@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LandingView } from './views/LandingView';
 import { LoginView } from './views/LoginView';
@@ -8,6 +8,7 @@ import { CadAdmView } from './views/CadAdmView';
 import { CheckoutView } from './views/CheckoutView';
 import { MainLayout } from './layouts/MainLayout';
 import '@fortawesome/fontawesome-free/css/all.min.css';
+import { loadSubscriptionPlans, subscriptionPlans } from './utils/subscriptionPlans';
 
 function AppContent() {
   const [currentScreen, setCurrentScreen] = useState('landing');
@@ -15,7 +16,22 @@ function AppContent() {
   const [tempEmpresa, setTempEmpresa] = useState(null);
   const [selectedPlanId, setSelectedPlanId] = useState(null);
   const [paidPlanId, setPaidPlanId] = useState(null);
+  const [plans, setPlans] = useState(subscriptionPlans);
   const { user } = useAuth();
+
+  useEffect(() => {
+    let active = true;
+    loadSubscriptionPlans()
+      .then(loadedPlans => {
+        if (active) setPlans(loadedPlans);
+      })
+      .catch(error => {
+        console.error('Falha ao carregar os planos da API; usando os valores locais.', error);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
@@ -88,12 +104,13 @@ function AppContent() {
         <MainLayout onNavigate={handleNavigate} showToast={showToast} />
       ) : (
         <>
-          {currentScreen === 'landing' && <LandingView onNavigate={handleNavigate} onChoosePlan={handleChoosePlan} />}
+          {currentScreen === 'landing' && <LandingView plans={plans} onNavigate={handleNavigate} onChoosePlan={handleChoosePlan} />}
           {currentScreen === 'login' && <LoginView onNavigate={handleNavigate} showToast={showToast} />}
-          {currentScreen === 'signup' && <SignupView onNavigate={handleNavigate} onChoosePlan={handleChoosePlan} />}
+          {currentScreen === 'signup' && <SignupView plans={plans} onNavigate={handleNavigate} onChoosePlan={handleChoosePlan} />}
           {currentScreen === 'checkout' && (
             <CheckoutView
               planId={selectedPlanId}
+              plans={plans}
               isPaid={paidPlanId === selectedPlanId}
               onNavigate={handleNavigate}
               onPaymentComplete={handlePaymentComplete}
@@ -105,6 +122,7 @@ function AppContent() {
               onNavigate={handleNavigate}
               showToast={showToast}
               onSaveTempEmpresa={data => setTempEmpresa(data)}
+              planoId={selectedPlanId}
             />
           )}
           {currentScreen === 'cad-adm' && paidPlanId && (
@@ -112,6 +130,7 @@ function AppContent() {
               onNavigate={handleNavigate}
               showToast={showToast}
               tempEmpresa={tempEmpresa}
+              planoId={selectedPlanId}
             />
           )}
           {currentScreen === 'main' && !user && (

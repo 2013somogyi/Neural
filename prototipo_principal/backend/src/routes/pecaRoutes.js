@@ -1,9 +1,10 @@
 const express = require('express');
 const db = require('../db/database');
 const { authMiddleware, requireRoles } = require('../middleware/auth');
+const { requireFeature } = require('../middleware/subscription');
 
 const router = express.Router();
-router.use(authMiddleware);
+router.use(authMiddleware, requireFeature('estoque'));
 
 function isValidId(value) {
   return /^\d+$/.test(String(value)) && Number(value) > 0;
@@ -42,7 +43,7 @@ router.get('/', requireRoles('Admin', 'Tecnico'), async (req, res) => {
   res.json(rows);
 });
 
-router.post('/', requireRoles('Admin'), async (req, res) => {
+router.post('/', requireRoles('Tecnico'), async (req, res) => {
   const { nome_peca, categoria, preco_custo_atual, preco_venda, id_fornecedor } = req.body;
   if (!nome_peca) return res.status(400).json({ message: 'Nome da peça é obrigatório.' });
   if (!isValidId(id_fornecedor)) {
@@ -80,7 +81,7 @@ router.post('/', requireRoles('Admin'), async (req, res) => {
   res.status(201).json(rows[0]);
 });
 
-router.put('/:id', requireRoles('Admin'), async (req, res) => {
+router.put('/:id', requireRoles('Tecnico'), async (req, res) => {
   if (!isValidId(req.params.id)) return res.status(404).json({ message: 'Peça não encontrada.' });
   const allowedFields = ['nome_peca', 'categoria', 'id_fornecedor', 'preco_custo_atual', 'preco_venda'];
   const entries = Object.entries(req.body);

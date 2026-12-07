@@ -1,6 +1,5 @@
 import React from 'react';
 import { useAuth } from '../context/AuthContext';
-import { subscriptionPlans } from '../utils/subscriptionPlans';
 
 const benefits = [
   {
@@ -25,7 +24,7 @@ const benefits = [
   }
 ];
 
-export function LandingView({ onNavigate, onChoosePlan }) {
+export function LandingView({ plans, onNavigate, onChoosePlan }) {
   const { isDarkMode, toggleTheme } = useAuth();
 
   const startSignup = () => onNavigate('signup');
@@ -141,15 +140,15 @@ export function LandingView({ onNavigate, onChoosePlan }) {
 
           <div className="landing-plan-grid landing-plan-grid-two">
             
-            {subscriptionPlans.map(plan => (
+            {plans.map(plan => (
               <article className={`landing-plan-card`} key={plan.name}>
                 <h3>{plan.name}</h3>
                 <p className="landing-plan-description">{plan.description}</p>
                 <p className="landing-plan-price">{plan.priceLabel}<span>/mês</span></p>
                 <ul>
                   {plan.features.map(feature => (
-                    <li className={''} key={feature}>
-                      <i className={``} aria-hidden="true"></i>{feature}
+                    <li className={feature.locked ? 'landing-plan-locked' : ''} key={feature.text}>
+                      <i className={`fa-solid ${feature.locked ? 'fa-lock' : 'fa-check'}`} aria-hidden="true"></i>{feature.text}
                     </li>
                   ))}
                 </ul>

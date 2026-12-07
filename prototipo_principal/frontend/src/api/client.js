@@ -14,9 +14,11 @@ export function setAuthToken(token) {
 
 export async function apiRequest(endpoint, options = {}) {
   const token = getAuthToken();
+  const targetEmpresaId = localStorage.getItem('nneural_master_empresa_id');
   const headers = {
     'Content-Type': 'application/json',
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(targetEmpresaId ? { 'X-Empresa-Id': targetEmpresaId } : {}),
     ...(options.headers || {})
   };
 
@@ -34,7 +36,11 @@ export async function apiRequest(endpoint, options = {}) {
   }
 
   if (!response.ok) {
-    throw new Error(data.message || 'Erro na requisição da API');
+    const error = new Error(data.message || 'Erro na requisição da API');
+    error.code = data.code;
+    error.status = response.status;
+    error.details = data;
+    throw error;
   }
 
   return data;

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { apiRequest, setAuthToken } from '../api/client';
+import { apiRequest, getAuthToken, setAuthToken } from '../api/client';
 
 const AuthContext = createContext();
 
@@ -12,6 +12,27 @@ export function AuthProvider({ children }) {
     return ['light', 'dark', 'system'].includes(saved) ? saved : 'system';
   });
   const [isDarkMode, setIsDarkMode] = useState(false);
+  const [plano, setPlano] = useState(null);
+  const [features, setFeatures] = useState({ dashboard: false, estoque: false });
+  const [uso, setUso] = useState({ usado: 0, limite: null });
+  const [preferencias, setPreferencias] = useState({ densidade_tabela: 'normal', linhas_por_pagina: 20 });
+
+  useEffect(() => {
+    const restore = async () => {
+      if (!getAuthToken()) return;
+      try {
+        const data = await apiRequest('/auth/me');
+        setUser(data.user);
+        setEmpresa(data.empresa);
+        setPlano(data.plano);
+        setFeatures(data.features);
+        setUso(data.uso);
+      } catch (error) {
+        if (error.status === 401) setAuthToken(null);
+      }
+    };
+    restore();
+  }, []);
 
   const userThemeKey = user
     ? `nneural_theme_user_${user.id_usuario || user.id_tecnico}`
@@ -63,15 +84,19 @@ export function AuthProvider({ children }) {
     });
 
     setAuthToken(data.token);
-    setUser(data.user);
-    setEmpresa(data.empresa);
+    const me = await apiRequest('/auth/me');
+    setUser(me.user);
+    setEmpresa(me.empresa);
+    setPlano(me.plano);
+    setFeatures(me.features);
+    setUso(me.uso);
     return data;
   };
 
-  const registerCompany = async (empresaData, admData) => {
+  const registerCompany = async (empresaData, admData, planoCodigo) => {
     const data = await apiRequest('/auth/register-company', {
       method: 'POST',
-      body: JSON.stringify({ empresa: empresaData, adm: admData })
+      body: JSON.stringify({ empresa: empresaData, adm: admData, plano: planoCodigo })
     });
     return data;
   };
@@ -88,6 +113,12 @@ export function AuthProvider({ children }) {
       empresa,
       setEmpresa,
       loading,
+      plano,
+      features,
+      uso,
+      setUso,
+      preferencias,
+      setPreferencias,
       isDarkMode,
       toggleTheme,
       themePreference,

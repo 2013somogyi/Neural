@@ -71,7 +71,7 @@ INSERT INTO usuarios (
     'carlos.lima@horizonte.example',
     'admin.demo',
     '$2b$12$wvL7U7Cxw4vYW54zCjCYi.60hB5n2SxBUZahyU.N3v5mXTNvGvnlK',
-    'ADMIN', 1
+    'GERENTE', 1
 ),
 (
     1102, 1001,
@@ -79,7 +79,7 @@ INSERT INTO usuarios (
     'beatriz.santos@horizonte.example',
     'beatriz.atendimento',
     '$2b$12$wvL7U7Cxw4vYW54zCjCYi.60hB5n2SxBUZahyU.N3v5mXTNvGvnlK',
-    'ATENDENTE', 1
+    'TECNICO', 1
 ),
 (
     1103, 1001,
@@ -104,10 +104,10 @@ INSERT INTO usuarios (
 --    assinaturas, so this is optional — but good to have for future routes)
 -- ---------------------------------------------------------------------------
 INSERT INTO assinaturas (
-    id_assinatura, id_empresa, status,
+    id_assinatura, id_empresa, status, plano,
     inicia_em, termina_em
 ) VALUES (
-    1, 1001, 'ACTIVE',
+    1, 1001, 'ACTIVE', 'PRO',
     '2026-01-01 00:00:00',
     '2027-01-01 00:00:00'
 );
@@ -429,6 +429,16 @@ INSERT INTO os_historico_status (
 (1001, 1702, 'Em Atendimento', 'Aguardando Peças', 1101),
 (1001, 1703, 'Aprovada', 'Em Atendimento', 1101),
 (1001, 1704, 'Em Atendimento', 'Concluída', 1101);
+
+INSERT IGNORE INTO empresa_horarios (id_empresa,dia_semana,aberto,abre,fecha) VALUES
+(1001,1,1,'08:00','18:00'),(1001,2,1,'08:00','18:00'),(1001,3,1,'08:00','18:00'),
+(1001,4,1,'08:00','18:00'),(1001,5,1,'08:00','18:00'),(1001,6,1,'08:00','12:00'),(1001,0,0,NULL,NULL);
+
+INSERT IGNORE INTO os_status_config (id_empresa,status_base,rotulo,cor) VALUES
+(1001,'Aberta','Aberta','#64748B'),(1001,'Em Orçamento','Em Orçamento','#F59E0B'),
+(1001,'Aprovada','Aprovada','#3B82F6'),(1001,'Em Atendimento','Em Atendimento','#8B5CF6'),
+(1001,'Aguardando Peças','Aguardando Peças','#EF4444'),(1001,'Concluída','Concluída','#10B981'),
+(1001,'Cancelada','Cancelada','#6B7280');
 
 COMMIT;
 

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 
-export function CadAdmView({ onNavigate, showToast, tempEmpresa }) {
+export function CadAdmView({ onNavigate, showToast, tempEmpresa, planoId }) {
   const { registerCompany } = useAuth();
   const [loading, setLoading] = useState(false);
   const [adm, setAdm] = useState({
@@ -18,11 +18,11 @@ export function CadAdmView({ onNavigate, showToast, tempEmpresa }) {
     e.preventDefault();
     setLoading(true);
     try {
-      await registerCompany(tempEmpresa, adm);
-      showToast('Empresa e ADM cadastrados com sucesso!');
+      await registerCompany(tempEmpresa, adm, planoId);
+      showToast('Empresa e gerente cadastrados com sucesso!');
       onNavigate('login');
     } catch (err) {
-      showToast(err.message || 'Erro ao cadastrar empresa/ADM', 'error');
+      showToast(err.message || 'Erro ao cadastrar empresa/gerente', 'error');
     } finally {
       setLoading(false);
     }
@@ -35,8 +35,8 @@ export function CadAdmView({ onNavigate, showToast, tempEmpresa }) {
           <div className="w-12 h-12 bg-dorfic-gradient rounded-xl flex items-center justify-center text-white text-xl font-black mx-auto mb-2">
             N
           </div>
-          <h2 className="text-2xl font-bold text-slate-900">Dados do ADM:</h2>
-          <p className="text-xs text-slate-500">Cadastre o Administrador principal da Empresa</p>
+          <h2 className="text-2xl font-bold text-slate-900">Dados do gerente:</h2>
+          <p className="text-xs text-slate-500">Cadastre o gerente responsável pela empresa</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3">
