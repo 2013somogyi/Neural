@@ -76,11 +76,12 @@ async function initialize() {
 
     console.log('Conectado ao PostgreSQL do Supabase e schema validado.');
   } catch (error) {
-    await close();
     const details = error.code === 'SELF_SIGNED_CERT_IN_CHAIN'
       ? `${error.message} Configure DB_SSL_CA com o certificado raiz do projeto Supabase.`
       : error.message || error.code || error.name;
-    throw new Error(`Falha ao conectar ou validar o schema do PostgreSQL: ${details}`, { cause: error });
+    const wrapped = new Error(`Falha ao conectar ou validar o schema do PostgreSQL: ${details}`, { cause: error });
+    console.error(wrapped.message);
+    throw wrapped;
   }
 }
 
