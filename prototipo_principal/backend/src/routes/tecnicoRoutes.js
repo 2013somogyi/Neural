@@ -20,7 +20,7 @@ function isValidId(value) {
 }
 
 function sendDuplicateLogin(error, res) {
-  if (error.code !== 'ER_DUP_ENTRY') return false;
+  if (error.code !== '23505') return false;
   res.status(409).json({ message: 'Login ou e-mail indisponível.' });
   return true;
 }
@@ -36,7 +36,9 @@ router.get('/opcoes', authMiddleware, async (req, res) => {
     `SELECT f.id_funcionario AS id, u.nome
        FROM funcionarios f
        JOIN usuarios u ON u.id_empresa=f.id_empresa AND u.id_usuario=f.id_usuario
-      WHERE f.id_empresa=? AND f.ativo=1 AND u.ativo=1
+      WHERE f.id_empresa=?
+        AND f.ativo::text IN ('1', 'true')
+        AND u.ativo::text IN ('1', 'true')
       ORDER BY u.nome`,
     [req.user.id_empresa]
   );
@@ -47,7 +49,9 @@ router.get('/', requireRoles('Admin'), async (req, res) => {
   const active = req.query.ativo === '0' ? 0 : 1;
   const technicians = await db.query(
     `${technicianSelect}
-      WHERE f.id_empresa = ? AND f.ativo = ? AND u.ativo = 1
+      WHERE f.id_empresa = ?
+        AND (f.ativo::text IN ('1', 'true')) = (? = 1)
+        AND u.ativo::text IN ('1', 'true')
       ORDER BY u.nome`,
     [req.user.id_empresa, active]
   );
@@ -139,7 +143,9 @@ router.put('/:id', requireRoles('Admin'), async (req, res) => {
         `SELECT f.id_funcionario, f.id_usuario
            FROM funcionarios f
            JOIN usuarios u ON u.id_empresa = f.id_empresa AND u.id_usuario = f.id_usuario
-          WHERE f.id_funcionario = ? AND f.id_empresa = ? AND f.ativo = 1 AND u.ativo = 1
+          WHERE f.id_funcionario = ? AND f.id_empresa = ?
+            AND f.ativo::text IN ('1', 'true')
+            AND u.ativo::text IN ('1', 'true')
           FOR UPDATE`,
         [req.params.id, req.user.id_empresa]
       );
@@ -207,18 +213,18 @@ router.put('/:id', requireRoles('Admin'), async (req, res) => {
 router.delete('/:id', requireRoles('Admin'), async (req, res) => {
   if (!isValidId(req.params.id)) return res.status(404).json({ message: 'Técnico não encontrado.' });
   const result = await db.query(
-    `UPDATE funcionarios SET ativo = 0
-      WHERE id_funcionario = ? AND id_empresa = ? AND ativo = 1`,
-    [req.params.id, req.user.id_empresa]
+    `UPDATE funcionarios SET ativo = ?
+      WHERE id_funcionario = ? AND id_empresa = ? AND ativo::text IN ('1', 'true')`,
+    [0, req.params.id, req.user.id_empresa]
   );
   if (!result.affectedRows) return res.status(404).json({ message: 'Técnico não encontrado.' });
   await db.query(
-    `UPDATE usuarios SET ativo = 0
+    `UPDATE usuarios SET ativo = ?
       WHERE id_usuario = (
         SELECT id_usuario FROM funcionarios
          WHERE id_funcionario = ? AND id_empresa = ?
       ) AND id_empresa = ? AND perfil = 'TECNICO'`,
-    [req.params.id, req.user.id_empresa, req.user.id_empresa]
+    [0, req.params.id, req.user.id_empresa, req.user.id_empresa]
   );
   res.json({ message: 'Técnico inativado com sucesso.' });
 });

@@ -26,7 +26,7 @@ const selectParts = `SELECT i.id_peca, i.id_empresa, i.nome AS nome_peca, i.cate
 async function supplierIsActive(connection, companyId, supplierId) {
   const [rows] = await connection.execute(
     `SELECT id_fornecedor FROM fornecedores
-      WHERE id_fornecedor = ? AND id_empresa = ? AND ativo = 1`,
+      WHERE id_fornecedor = ? AND id_empresa = ? AND ativo::text IN ('1', 'true')`,
     [supplierId, companyId]
   );
   return Boolean(rows[0]);
@@ -36,7 +36,8 @@ router.get('/', requireRoles('Admin', 'Tecnico'), async (req, res) => {
   const active = req.query.ativo === '0' && req.user.perfil === 'Admin' ? 0 : 1;
   const rows = await db.query(
     `${selectParts}
-      WHERE i.id_empresa = ? AND i.ativo = ?
+      WHERE i.id_empresa = ?
+        AND (i.ativo::text IN ('1', 'true')) = (? = 1)
       ORDER BY i.nome`,
     [req.user.id_empresa, active]
   );
@@ -99,7 +100,7 @@ router.put('/:id', requireRoles('Tecnico'), async (req, res) => {
   const updated = await db.withTransaction(async connection => {
     const [existing] = await connection.execute(
       `SELECT id_peca FROM itens_estoque
-        WHERE id_peca = ? AND id_empresa = ? AND ativo = 1
+        WHERE id_peca = ? AND id_empresa = ? AND ativo::text IN ('1', 'true')
         FOR UPDATE`,
       [req.params.id, req.user.id_empresa]
     );
@@ -131,8 +132,9 @@ router.put('/:id', requireRoles('Tecnico'), async (req, res) => {
 router.delete('/:id', requireRoles('Admin'), async (req, res) => {
   if (!isValidId(req.params.id)) return res.status(404).json({ message: 'Peça não encontrada.' });
   const result = await db.query(
-    'UPDATE itens_estoque SET ativo = 0 WHERE id_peca = ? AND id_empresa = ? AND ativo = 1',
-    [req.params.id, req.user.id_empresa]
+    `UPDATE itens_estoque SET ativo = ?
+      WHERE id_peca = ? AND id_empresa = ? AND ativo::text IN ('1', 'true')`,
+    [0, req.params.id, req.user.id_empresa]
   );
   if (!result.affectedRows) return res.status(404).json({ message: 'Peça não encontrada.' });
   res.json({ message: 'Peça inativada com sucesso.' });

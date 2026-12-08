@@ -12,7 +12,8 @@ router.get('/', async (req, res) => {
     db.query(
       `SELECT id_empresa, nome AS nome_juridico, cnpj_normalizado AS cnpj,
               telefone_normalizado AS telefone, email, modelo_estoque
-         FROM empresas WHERE id_empresa = ? AND ativo = 1`,
+         FROM empresas
+        WHERE id_empresa = ? AND ativo::text IN ('1', 'true')`,
       [companyId]
     ),
     db.query(
@@ -29,19 +30,27 @@ router.get('/', async (req, res) => {
         WHERE id_empresa = ? AND excluida_em IS NULL`,
       [companyId]
     ),
-    db.query('SELECT COUNT(*) AS totalClientes FROM clientes WHERE id_empresa = ? AND ativo = 1', [companyId]),
+    db.query(
+      `SELECT COUNT(*) AS totalClientes
+         FROM clientes
+        WHERE id_empresa = ? AND ativo::text IN ('1', 'true')`,
+      [companyId]
+    ),
     db.query(
       `SELECT COUNT(*) AS totalPecas,
               COALESCE(SUM(CASE WHEN saldo_disponivel <= estoque_minimo THEN 1 ELSE 0 END), 0) AS itensAbaixoMinimo
          FROM itens_estoque
-        WHERE id_empresa = ? AND ativo = 1`,
+        WHERE id_empresa = ? AND ativo::text IN ('1', 'true')`,
       [companyId]
     ),
     db.query(
       `SELECT COUNT(*) AS totalTecnicos
          FROM funcionarios f
          JOIN usuarios u ON u.id_empresa = f.id_empresa AND u.id_usuario = f.id_usuario
-        WHERE f.id_empresa = ? AND f.ativo = 1 AND u.ativo = 1 AND u.perfil = 'TECNICO'`,
+        WHERE f.id_empresa = ?
+          AND f.ativo::text IN ('1', 'true')
+          AND u.ativo::text IN ('1', 'true')
+          AND u.perfil = 'TECNICO'`,
       [companyId]
     ),
     db.query(

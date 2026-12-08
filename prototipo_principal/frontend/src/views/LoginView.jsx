@@ -34,12 +34,12 @@ export function LoginView({ onNavigate, showToast }) {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-bold text-slate-700 mb-1">Login:</label>
+            <label className="block text-sm font-bold text-slate-700 mb-1">E-mail ou login:</label>
             <input
               type="text"
               className="input-dorfic w-full"
               autoComplete="username"
-              placeholder="Digite seu login"
+              placeholder="Digite seu e-mail ou login"
               value={loginUser}
               onChange={e => setLoginUser(e.target.value)}
               required

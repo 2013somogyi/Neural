@@ -32,7 +32,7 @@ function normalizeDocument(value) {
 }
 
 function mapClientError(error, res) {
-  if (error.code === 'ER_DUP_ENTRY') {
+  if (error.code === '23505') {
     res.status(409).json({ message: 'Já existe um cliente com este CPF/CNPJ ou telefone nesta empresa.' });
     return true;
   }
@@ -79,7 +79,7 @@ router.get('/:id', requireRoles('Admin', 'Tecnico', 'Financeiro'), async (req, r
 
   const rows = await db.query(
     `${clientSelect}
-      WHERE id_cliente = ? AND id_empresa = ? AND ativo = 1`,
+      WHERE id_cliente = ? AND id_empresa = ? AND ativo::text IN ('1', 'true')`,
     [req.params.id, req.user.id_empresa]
   );
   if (!rows[0]) return res.status(404).json({ message: 'Cliente não encontrado.' });
@@ -171,12 +171,13 @@ router.put('/:id', requireRoles('Admin', 'Tecnico'), async (req, res) => {
   try {
     const result = await db.query(
       `UPDATE clientes SET ${assignments}
-        WHERE id_cliente = ? AND id_empresa = ? AND ativo = 1`,
+        WHERE id_cliente = ? AND id_empresa = ? AND ativo::text IN ('1', 'true')`,
       [...normalizedValues, req.params.id, req.user.id_empresa]
     );
     if (result.affectedRows === 0) {
       const existing = await db.query(
-        'SELECT id_cliente FROM clientes WHERE id_cliente = ? AND id_empresa = ? AND ativo = 1',
+        `SELECT id_cliente FROM clientes
+          WHERE id_cliente = ? AND id_empresa = ? AND ativo::text IN ('1', 'true')`,
         [req.params.id, req.user.id_empresa]
       );
       if (!existing[0]) return res.status(404).json({ message: 'Cliente não encontrado.' });
@@ -194,8 +195,9 @@ router.put('/:id', requireRoles('Admin', 'Tecnico'), async (req, res) => {
 router.delete('/:id', requireRoles('Admin'), async (req, res) => {
   if (!isValidId(req.params.id)) return res.status(404).json({ message: 'Cliente não encontrado.' });
   const result = await db.query(
-    'UPDATE clientes SET ativo = 0 WHERE id_cliente = ? AND id_empresa = ? AND ativo = 1',
-    [req.params.id, req.user.id_empresa]
+    `UPDATE clientes SET ativo = ?
+      WHERE id_cliente = ? AND id_empresa = ? AND ativo::text IN ('1', 'true')`,
+    [0, req.params.id, req.user.id_empresa]
   );
   if (!result.affectedRows) return res.status(404).json({ message: 'Cliente não encontrado.' });
   res.json({ message: 'Cliente inativado com sucesso.' });

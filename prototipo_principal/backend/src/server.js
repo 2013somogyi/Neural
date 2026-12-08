@@ -64,7 +64,7 @@ app.get('/api/health', async (req, res) => {
       database: 'connected'
     });
   } catch (error) {
-    console.error('Falha ao verificar a conexão com o MySQL:', error.message);
+    console.error('Falha ao verificar a conexão com o PostgreSQL:', error.message);
     res.status(503).json({
       status: 'error',
       service: 'N Neural API',

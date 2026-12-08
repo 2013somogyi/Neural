@@ -2,6 +2,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const db = require('../db/database');
+const { authenticateDatabaseUser } = require('../services/databaseAuth');
 const { JWT_SECRET } = require('../middleware/auth');
 const { digitsOnly, isValidCnpj } = require('../utils/validation');
 const { normalizeBrazilianPhone } = require('../utils/normalization');
@@ -50,22 +51,8 @@ router.post('/login', async (req, res) => {
     return res.status(400).json({ message: 'Login e senha são obrigatórios.' });
   }
 
-  const users = await db.query(
-    `SELECT u.id_usuario, u.id_empresa, u.nome, u.login_normalizado,
-            u.senha_hash, u.perfil, f.id_funcionario AS id_tecnico,
-            f.cargo, e.nome_juridico, e.nome AS nome_empresa,
-            e.modelo_estoque
-       FROM usuarios u
-       JOIN empresas e ON e.id_empresa = u.id_empresa AND e.ativo = 1
-       LEFT JOIN funcionarios f
-         ON f.id_empresa = u.id_empresa AND f.id_usuario = u.id_usuario AND f.ativo = 1
-      WHERE u.ativo = 1
-        AND (u.login_normalizado = ? OR LOWER(u.email) = ?)
-      LIMIT 2`,
-    [login, login]
-  );
-  const user = users.length === 1 ? users[0] : null;
-  if (!user || !bcrypt.compareSync(senha, user.senha_hash)) {
+  const user = await authenticateDatabaseUser(db, login, senha);
+  if (!user) {
     return res.status(401).json({ message: 'Login ou senha inválidos.' });
   }
 
@@ -194,7 +181,7 @@ router.post('/register-company', async (req, res) => {
       ...result
     });
   } catch (error) {
-    if (error.code === 'ER_DUP_ENTRY') {
+    if (error.code === '23505') {
       return res.status(409).json({ message: 'CNPJ, e-mail ou login indisponível.' });
     }
     throw error;

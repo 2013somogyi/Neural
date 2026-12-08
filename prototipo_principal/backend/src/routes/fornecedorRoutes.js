@@ -17,7 +17,7 @@ function isValidId(value) {
 }
 
 function handleDuplicate(error, res) {
-  if (error.code !== 'ER_DUP_ENTRY') return false;
+  if (error.code !== '23505') return false;
   res.status(409).json({ message: 'Já existe um fornecedor com este CNPJ nesta empresa.' });
   return true;
 }
@@ -95,12 +95,13 @@ router.put('/:id', requireRoles('Tecnico'), async (req, res) => {
   try {
     const result = await db.query(
       `UPDATE fornecedores SET ${assignments}
-        WHERE id_fornecedor = ? AND id_empresa = ? AND ativo = 1`,
+        WHERE id_fornecedor = ? AND id_empresa = ? AND ativo::text IN ('1', 'true')`,
       [...values, req.params.id, req.user.id_empresa]
     );
     if (!result.affectedRows) {
       const rows = await db.query(
-        'SELECT id_fornecedor FROM fornecedores WHERE id_fornecedor = ? AND id_empresa = ? AND ativo = 1',
+        `SELECT id_fornecedor FROM fornecedores
+          WHERE id_fornecedor = ? AND id_empresa = ? AND ativo::text IN ('1', 'true')`,
         [req.params.id, req.user.id_empresa]
       );
       if (!rows[0]) return res.status(404).json({ message: 'Fornecedor não encontrado.' });
@@ -118,8 +119,9 @@ router.put('/:id', requireRoles('Tecnico'), async (req, res) => {
 router.delete('/:id', requireRoles('Admin'), async (req, res) => {
   if (!isValidId(req.params.id)) return res.status(404).json({ message: 'Fornecedor não encontrado.' });
   const result = await db.query(
-    'UPDATE fornecedores SET ativo = 0 WHERE id_fornecedor = ? AND id_empresa = ? AND ativo = 1',
-    [req.params.id, req.user.id_empresa]
+    `UPDATE fornecedores SET ativo = ?
+      WHERE id_fornecedor = ? AND id_empresa = ? AND ativo::text IN ('1', 'true')`,
+    [0, req.params.id, req.user.id_empresa]
   );
   if (!result.affectedRows) return res.status(404).json({ message: 'Fornecedor não encontrado.' });
   res.json({ message: 'Fornecedor inativado com sucesso.' });

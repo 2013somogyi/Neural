@@ -10,13 +10,14 @@ async function main() {
 
   await db.withTransaction(async connection => {
     const [companies] = await connection.execute(
-      `SELECT id_empresa FROM empresas WHERE interna=1 LIMIT 1`
+      `SELECT id_empresa FROM empresas WHERE interna::text IN ('1', 'true') LIMIT 1`
     );
     let companyId = companies[0]?.id_empresa;
     if (!companyId) {
       const [company] = await connection.execute(
         `INSERT INTO empresas (nome,nome_juridico,cnpj_normalizado,email,telefone_normalizado,interna,ativo)
-         VALUES ('N Neural – Sistema','N Neural – Sistema','00000000000000','master@nneural.local','00000000000',1,1)`
+         VALUES ('N Neural – Sistema','N Neural – Sistema','00000000000000','master@nneural.local','00000000000',?,?)`,
+        [1, 1]
       );
       companyId = company.insertId;
     }
@@ -24,7 +25,8 @@ async function main() {
     await connection.execute(
       `INSERT INTO usuarios (id_empresa,nome,email,login_normalizado,senha_hash,perfil,ativo)
        VALUES (?,?,?,?,?,'MASTER',1)
-       ON DUPLICATE KEY UPDATE nome=VALUES(nome),senha_hash=VALUES(senha_hash),perfil='MASTER',ativo=1`,
+       ON CONFLICT (login_normalizado) DO UPDATE
+         SET nome=EXCLUDED.nome,senha_hash=EXCLUDED.senha_hash,perfil='MASTER',ativo=EXCLUDED.ativo`,
       [companyId,nome,`${login}@master.local`,login,hash]
     );
   });

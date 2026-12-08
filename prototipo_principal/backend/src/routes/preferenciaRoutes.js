@@ -22,7 +22,8 @@ router.put('/', requirePermission('preferencias', 'update'), async (req, res) =>
   await db.query(
     `INSERT INTO preferencias_usuario (id_usuario,densidade_tabela,linhas_por_pagina)
      VALUES (?,?,?)
-     ON DUPLICATE KEY UPDATE densidade_tabela=VALUES(densidade_tabela),linhas_por_pagina=VALUES(linhas_por_pagina)`,
+     ON CONFLICT (id_usuario) DO UPDATE
+       SET densidade_tabela=EXCLUDED.densidade_tabela,linhas_por_pagina=EXCLUDED.linhas_por_pagina`,
     [req.ctx.id_usuario, req.body.densidade_tabela, Number(req.body.linhas_por_pagina)]
   );
   res.json({ densidade_tabela: req.body.densidade_tabela, linhas_por_pagina: Number(req.body.linhas_por_pagina) });

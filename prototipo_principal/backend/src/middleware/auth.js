@@ -24,11 +24,12 @@ async function authMiddleware(req, res, next) {
     }
     const rows = await db.query(
       `SELECT u.id_usuario, u.id_empresa, u.nome, u.email, u.login_normalizado,
-              u.perfil, u.ativo AS usuario_ativo,
+              u.perfil, (u.ativo::text IN ('1', 'true')) AS usuario_ativo,
               e.nome, e.nome_juridico, e.cnpj_normalizado, e.email AS empresa_email,
               e.telefone_normalizado, e.logradouro, e.numero, e.complemento,
               e.bairro, e.cidade, e.uf, e.cep, e.horario_funcionamento,
-              e.modelo_estoque, e.interna, e.ativo AS empresa_ativa,
+              e.modelo_estoque, e.interna,
+              (e.ativo::text IN ('1', 'true')) AS empresa_ativa,
               s.status AS assinatura_status, s.plano, s.inicia_em, s.termina_em
          FROM usuarios u
          JOIN empresas e ON e.id_empresa = u.id_empresa
@@ -41,7 +42,7 @@ async function authMiddleware(req, res, next) {
       [decoded.id_usuario, decoded.id_empresa]
     );
     const row = rows[0];
-    if (!row || row.usuario_ativo !== 1 || row.empresa_ativa !== 1) {
+    if (!row || row.usuario_ativo !== true || row.empresa_ativa !== true) {
       return res.status(401).json({ code: 'INACTIVE_ACCOUNT', message: 'Usuário ou empresa inativa.' });
     }
     if (row.perfil !== decoded.perfil) {
@@ -54,7 +55,11 @@ async function authMiddleware(req, res, next) {
       if (!/^\d+$/.test(header)) return res.status(400).json({ code: 'INVALID_TENANT', message: 'Empresa inválida.' });
       targetCompanyId = Number(header);
       const companies = await db.query(
-        'SELECT id_empresa, nome, nome_juridico, ativo, interna, modelo_estoque FROM empresas WHERE id_empresa=? AND ativo=1 AND interna=0',
+        `SELECT id_empresa, nome, nome_juridico, ativo, interna, modelo_estoque
+           FROM empresas
+          WHERE id_empresa = ?
+            AND ativo::text IN ('1', 'true')
+            AND interna::text IN ('0', 'false')`,
         [targetCompanyId]
       );
       if (!companies[0]) return res.status(404).json({ code:'TENANT_NOT_FOUND', message:'Empresa não encontrada.' });

@@ -1,41 +1,21 @@
-const mysql = require('mysql2/promise');
+const { createPool, execute, query } = require('./postgresCompat');
 
-const requiredEnvironment = ['DB_USER', 'DB_NAME'];
-const missingEnvironment = requiredEnvironment.filter(name => !process.env[name]);
+const pool = createPool();
+let poolClosed = false;
 
-if (missingEnvironment.length > 0) {
-  throw new Error(`Configure as variáveis de ambiente obrigatórias: ${missingEnvironment.join(', ')}.`);
+async function close() {
+  if (poolClosed) return;
+  poolClosed = true;
+  await pool.end();
 }
-
-const port = Number(process.env.DB_PORT || 3306);
-const connectionLimit = Number(process.env.DB_CONNECTION_LIMIT || 10);
-if (!Number.isInteger(port) || port < 1 || port > 65535) {
-  throw new Error('DB_PORT deve ser uma porta TCP válida.');
-}
-if (!Number.isInteger(connectionLimit) || connectionLimit < 1) {
-  throw new Error('DB_CONNECTION_LIMIT deve ser um inteiro positivo.');
-}
-
-const pool = mysql.createPool({
-  host: process.env.DB_HOST || '127.0.0.1',
-  port,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD || '',
-  database: process.env.DB_NAME,
-  timezone: 'Z',
-  waitForConnections: true,
-  connectionLimit,
-  queueLimit: 0,
-  decimalNumbers: true
-});
 
 const requiredTables = [
   'empresas', 'usuarios', 'assinaturas', 'clientes', 'fornecedores', 'funcionarios',
   'servicos', 'itens_estoque', 'ordens_servico', 'orcamentos', 'itens_os',
   'reservas_estoque', 'movimentacoes_estoque', 'alertas_estoque', 'minutas_compra',
   'itens_minuta_compra', 'audit_logs', 'notification_outbox', 'comentarios_os',
-  'notificacoes', 'os_historico_status'
-  , 'empresa_horarios', 'preferencias_usuario', 'os_status_config', 'schema_migrations'
+  'notificacoes', 'os_historico_status', 'empresa_horarios', 'preferencias_usuario',
+  'os_status_config', 'schema_migrations'
 ];
 
 const requiredColumns = {
@@ -56,32 +36,31 @@ const requiredColumns = {
 async function initialize() {
   try {
     await pool.query('SELECT 1');
-    const [existingTables] = await pool.execute(
-      `SELECT TABLE_NAME
-         FROM information_schema.TABLES
-        WHERE TABLE_SCHEMA = DATABASE()
-          AND TABLE_NAME IN (${requiredTables.map(() => '?').join(', ')})`,
-      requiredTables
+    const tableResult = await pool.query(
+      `SELECT table_name AS "TABLE_NAME"
+         FROM information_schema.tables
+        WHERE table_schema = current_schema()
+          AND table_name = ANY($1::text[])`,
+      [requiredTables]
     );
-    const existingTableSet = new Set(existingTables.map(row => row.TABLE_NAME));
-    const missingTables = requiredTables.filter(table => !existingTableSet.has(table));
+    const existingTables = new Set(tableResult.rows.map(row => row.TABLE_NAME));
+    const missingTables = requiredTables.filter(table => !existingTables.has(table));
 
-    const requiredColumnNames = Object.entries(requiredColumns)
-      .flatMap(([table, columns]) => columns.map(column => ({ table, column })));
     const columnTables = Object.keys(requiredColumns);
-    const [existingColumns] = await pool.execute(
-      `SELECT TABLE_NAME, COLUMN_NAME
-         FROM information_schema.COLUMNS
-        WHERE TABLE_SCHEMA = DATABASE()
-          AND TABLE_NAME IN (${columnTables.map(() => '?').join(', ')})`,
-      columnTables
+    const columnResult = await pool.query(
+      `SELECT table_name AS "TABLE_NAME", column_name AS "COLUMN_NAME"
+         FROM information_schema.columns
+        WHERE table_schema = current_schema()
+          AND table_name = ANY($1::text[])`,
+      [columnTables]
     );
-    const existingColumnSet = new Set(
-      existingColumns.map(row => `${row.TABLE_NAME}.${row.COLUMN_NAME}`)
+    const existingColumns = new Set(
+      columnResult.rows.map(row => `${row.TABLE_NAME}.${row.COLUMN_NAME}`)
     );
-    const missingColumns = requiredColumnNames
-      .filter(({ table, column }) => !existingColumnSet.has(`${table}.${column}`))
-      .map(({ table, column }) => `${table}.${column}`);
+    const missingColumns = Object.entries(requiredColumns)
+      .flatMap(([table, columns]) => columns
+        .filter(column => !existingColumns.has(`${table}.${column}`))
+        .map(column => `${table}.${column}`));
 
     if (missingTables.length || missingColumns.length) {
       const problems = [
@@ -89,46 +68,45 @@ async function initialize() {
         missingColumns.length ? `colunas ausentes: ${missingColumns.join(', ')}` : null
       ].filter(Boolean).join('; ');
       throw new Error(
-        `Schema incompatível na base "${process.env.DB_NAME}" (${problems}). ` +
-        'Use o schema plural do projeto e aplique as migrações em backend/src/db/migrations.'
+        `Schema incompatível no PostgreSQL/Supabase (${problems}). ` +
+        'Para banco existente, aplique backend/src/db/supabase_existing_db_patch.sql no SQL Editor; ' +
+        'schema.sql é apenas para bancos vazios.'
       );
     }
 
-    console.log(`Conectado ao MySQL na base ${process.env.DB_NAME}.`);
+    console.log('Conectado ao PostgreSQL do Supabase e schema validado.');
   } catch (error) {
-    await pool.end();
-    throw new Error(`Falha ao conectar ou validar o schema do MySQL: ${error.message}`, { cause: error });
+    await close();
+    const details = error.code === 'SELF_SIGNED_CERT_IN_CHAIN'
+      ? `${error.message} Configure DB_SSL_CA com o certificado raiz do projeto Supabase.`
+      : error.message || error.code || error.name;
+    throw new Error(`Falha ao conectar ou validar o schema do PostgreSQL: ${details}`, { cause: error });
   }
 }
 
 const ready = initialize();
 
-async function query(sql, values = []) {
-  await ready;
-  const [rows] = await pool.execute(sql, values);
-  return rows;
-}
-
 async function withTransaction(work) {
   await ready;
-  const connection = await pool.getConnection();
+  const client = await pool.connect();
+  const connection = { execute: (sql, values) => execute(client, sql, values) };
   try {
-    await connection.beginTransaction();
+    await client.query('BEGIN');
     const result = await work(connection);
-    await connection.commit();
+    await client.query('COMMIT');
     return result;
   } catch (error) {
-    await connection.rollback();
+    await client.query('ROLLBACK');
     throw error;
   } finally {
-    connection.release();
+    client.release();
   }
 }
 
 module.exports = {
   pool,
   ready,
-  query,
+  query: (sql, values) => query(pool, sql, values),
   withTransaction,
-  close: () => pool.end()
+  close
 };

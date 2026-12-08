@@ -1,7 +1,7 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const mysql = require('mysql2/promise');
+const { createPool, rewriteSql } = require('./postgresCompat');
 
 function splitStatements(sql) {
   const source = sql.replace(/^\uFEFF/, '');
@@ -62,61 +62,65 @@ function splitStatements(sql) {
 }
 
 async function runMigration() {
-  const dbName = process.env.DB_NAME;
-  if (!dbName || !process.env.DB_USER) throw new Error('Configure DB_NAME e DB_USER.');
-  if (dbName.toLowerCase() !== 'neural') throw new Error(`A migration só pode ser aplicada à base NEURAL.`);
-
-  const connection = await mysql.createConnection({
-    host: process.env.DB_HOST || '127.0.0.1',
-    port: Number(process.env.DB_PORT || 3306),
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD || '',
-    database: dbName,
-    timezone: 'Z',
-    multipleStatements: false
-  });
-  let lockAcquired = false;
+  const pool = createPool();
+  let connection;
+  let transactionOpen = false;
   try {
+    connection = await pool.connect();
     await connection.query(
       `CREATE TABLE IF NOT EXISTS schema_migrations (
-         migration_id VARCHAR(120) NOT NULL,
+         migration_id VARCHAR(120) PRIMARY KEY,
          checksum CHAR(64) NOT NULL,
-         applied_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-         PRIMARY KEY (migration_id)
-       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`
+         applied_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+       )`
     );
-    const [lockRows] = await connection.execute('SELECT GET_LOCK(?, 0) AS acquired', [`neural:migrations:${dbName}`]);
-    lockAcquired = lockRows[0]?.acquired === 1;
-    if (!lockAcquired) throw new Error('Outra execução de migration está ativa.');
+    await connection.query('BEGIN');
+    transactionOpen = true;
+    const lockResult = await connection.query(
+      'SELECT pg_try_advisory_xact_lock(hashtextextended($1, 0)) AS acquired',
+      ['neural:supabase:migrations']
+    );
+    if (!lockResult.rows[0].acquired) throw new Error('Outra execução de migration está ativa.');
 
     const migrationsDirectory = path.join(__dirname, 'migrations');
     const files = (await fs.readdir(migrationsDirectory))
       .filter(file => /^\d+.+\.sql$/i.test(file))
       .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    const completed = [];
 
     for (const file of files) {
       const migrationId = file.replace(/\.sql$/i, '');
       const sql = await fs.readFile(path.join(migrationsDirectory, file), 'utf8');
-      const checksum = crypto.createHash('sha256').update(sql).digest('hex');
-      const [rows] = await connection.execute(
-        'SELECT checksum FROM schema_migrations WHERE migration_id = ?',
+      const checksum = crypto.createHash('sha256')
+        .update(sql.replace(/\r\n/g, '\n'))
+        .digest('hex');
+      const { rows } = await connection.query(
+        'SELECT checksum FROM schema_migrations WHERE migration_id = $1',
         [migrationId]
       );
       if (rows[0]) {
         if (rows[0].checksum !== checksum) throw new Error(`Migration ${migrationId} já aplicada foi alterada.`);
-        console.log(`Migration ${migrationId} já aplicada.`);
+        completed.push(`Migration ${migrationId} já aplicada.`);
         continue;
       }
-      for (const statement of splitStatements(sql)) await connection.query(statement);
-      await connection.execute(
-        'INSERT INTO schema_migrations (migration_id, checksum) VALUES (?, ?)',
+      for (const statement of splitStatements(sql)) {
+        await connection.query(rewriteSql(statement));
+      }
+      await connection.query(
+        'INSERT INTO schema_migrations (migration_id, checksum) VALUES ($1, $2)',
         [migrationId, checksum]
       );
-      console.log(`Migration ${migrationId} concluída.`);
+      completed.push(`Migration ${migrationId} concluída.`);
     }
+    await connection.query('COMMIT');
+    transactionOpen = false;
+    completed.forEach(message => console.log(message));
+  } catch (error) {
+    if (connection && transactionOpen) await connection.query('ROLLBACK');
+    throw error;
   } finally {
-    if (lockAcquired) await connection.execute('SELECT RELEASE_LOCK(?)', [`neural:migrations:${dbName}`]);
-    await connection.end();
+    if (connection) connection.release();
+    await pool.end();
   }
 }
 

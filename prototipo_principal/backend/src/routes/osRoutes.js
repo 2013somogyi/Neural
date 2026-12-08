@@ -93,7 +93,9 @@ async function validateTechnician(connection, companyId, technicianId) {
        JOIN usuarios u
          ON u.id_empresa = f.id_empresa AND u.id_usuario = f.id_usuario
       WHERE f.id_funcionario = ? AND f.id_empresa = ?
-        AND f.ativo = 1 AND u.ativo = 1 AND u.perfil = 'TECNICO'`,
+        AND f.ativo::text IN ('1', 'true')
+        AND u.ativo::text IN ('1', 'true')
+        AND u.perfil = 'TECNICO'`,
     [technicianId, companyId]
   );
   return Boolean(rows[0]);
@@ -248,7 +250,8 @@ router.post('/', requireRoles('Admin', 'Tecnico'), async (req, res) => {
     : (req.body.id_tecnico_responsavel || null);
   const created = await db.withTransaction(async connection => {
     const [clients] = await connection.execute(
-      'SELECT id_cliente FROM clientes WHERE id_cliente = ? AND id_empresa = ? AND ativo = 1',
+      `SELECT id_cliente FROM clientes
+        WHERE id_cliente = ? AND id_empresa = ? AND ativo::text IN ('1', 'true')`,
       [id_cliente, req.user.id_empresa]
     );
     if (!clients[0]) return { error: 'client' };
@@ -259,7 +262,7 @@ router.post('/', requireRoles('Admin', 'Tecnico'), async (req, res) => {
     const [companies] = await connection.execute(
       `SELECT proximo_numero_os
          FROM empresas
-        WHERE id_empresa = ? AND ativo = 1
+        WHERE id_empresa = ? AND ativo::text IN ('1', 'true')
         FOR UPDATE`,
       [req.user.id_empresa]
     );

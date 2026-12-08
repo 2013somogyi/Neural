@@ -1,8 +1,8 @@
 -- =============================================================================
--- SEED DE DEMONSTRAÇÃO — Schema v2 (schema.sql + 001_app_compatibility)
+-- SEED DE DEMONSTRAÇÃO — Schema Supabase PostgreSQL
 -- Senha de todos os usuários: Teste@123
 -- Hash gerado com bcryptjs (Node.js) — prefixo $2b$12$
--- Aplique com: mysql -u root NEURAL < infoTestes/seed_demo.sql
+-- Aplique com: npm run seed (na pasta backend)
 -- =============================================================================
 
 USE NEURAL;

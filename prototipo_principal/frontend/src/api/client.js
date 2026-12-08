@@ -36,7 +36,12 @@ export async function apiRequest(endpoint, options = {}) {
   }
 
   if (!response.ok) {
-    const error = new Error(data.message || 'Erro na requisição da API');
+    const developmentDetails = import.meta.env.DEV && typeof data.error === 'string'
+      ? data.error
+      : null;
+    const error = new Error(
+      developmentDetails || data.message || `Erro na requisição da API (HTTP ${response.status}).`
+    );
     error.code = data.code;
     error.status = response.status;
     error.details = data;

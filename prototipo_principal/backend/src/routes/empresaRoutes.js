@@ -10,12 +10,12 @@ router.use(authMiddleware, requireActiveSubscription);
 
 router.get('/', requirePermission('empresa', 'read'), async (req, res) => {
   const idEmpresa = getTenantId(req);
-  const [rows] = await db.pool.execute(
+  const rows = await db.query(
     `SELECT * FROM empresas WHERE id_empresa = ?`,
     [idEmpresa]
   );
   if (!rows[0] || rows[0].interna) return res.status(404).json({ message: 'Empresa não encontrada.' });
-  const [horarios] = await db.pool.execute(
+  const horarios = await db.query(
     'SELECT dia_semana,aberto,abre,fecha FROM empresa_horarios WHERE id_empresa=? ORDER BY dia_semana',
     [idEmpresa]
   );
@@ -79,7 +79,7 @@ router.get('/assinatura/uso', requirePermission('empresa', 'read'), async (req, 
   const start = new Date();
   start.setUTCDate(1); start.setUTCHours(3,0,0,0);
   const end = new Date(start); end.setUTCMonth(end.getUTCMonth()+1);
-  const [rows] = await db.pool.execute(
+  const rows = await db.query(
     'SELECT COUNT(*) total FROM ordens_servico WHERE id_empresa=? AND aberta_em>=? AND aberta_em<?',
     [idEmpresa, start, end]
   );
