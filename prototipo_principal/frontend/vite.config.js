@@ -23,6 +23,9 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true
         }
       }
+    },
+    preview: {
+      allowedHosts: ['neural-frontend-production.up.railway.app']
     }
   };
 })
