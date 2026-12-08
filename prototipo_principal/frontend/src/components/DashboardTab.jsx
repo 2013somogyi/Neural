@@ -6,6 +6,8 @@ import {
   PointElement,
   LineElement,
   BarElement,
+  LineController,
+  BarController,
   Tooltip,
   Legend
 } from 'chart.js';
@@ -13,7 +15,7 @@ import { Chart } from 'react-chartjs-2';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../api/client';
 
-ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, Tooltip, Legend);
+ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, LineController, BarController, Tooltip, Legend);
 
 const ORDER_STATUSES = [
   { label: 'Aberta', color: 'bg-blue-500' },
