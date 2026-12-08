@@ -125,13 +125,14 @@ if (require.main === module) {
     console.log(`Servidor N Neural executando na porta ${PORT}`);
   });
 
+  // Dispara a inicialização do banco após o servidor subir
   db.ready
     .then(() => {
       console.log('Banco de dados inicializado com sucesso.');
     })
     .catch(err => {
       console.error('Falha ao inicializar o banco de dados:', err.message);
-      console.error('O servidor está no ar mas as rotas retornarão erro até o banco conectar.');
+      console.error('O servidor está no ar mas as rotas de banco retornarão erro.');
     });
 }
 

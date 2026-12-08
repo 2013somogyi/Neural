@@ -1,10 +1,16 @@
 const { createPool, execute, query } = require('./postgresCompat');
 
-const pool = createPool();
+let pool = null;
 let poolClosed = false;
 
+function getPool() {
+  if (poolClosed) throw new Error('Cannot use a pool after calling end on the pool');
+  if (!pool) pool = createPool();
+  return pool;
+}
+
 async function close() {
-  if (poolClosed) return;
+  if (poolClosed || !pool) return;
   poolClosed = true;
   await pool.end();
 }
@@ -35,6 +41,7 @@ const requiredColumns = {
 
 async function initialize() {
   try {
+    const pool = getPool();
     await pool.query('SELECT 1');
     const tableResult = await pool.query(
       `SELECT table_name AS "TABLE_NAME"
@@ -85,10 +92,16 @@ async function initialize() {
   }
 }
 
-const ready = initialize();
+let _ready = null;
+
+function getReady() {
+  if (!_ready) _ready = initialize();
+  return _ready;
+}
 
 async function withTransaction(work) {
-  await ready;
+  await getReady();
+  const pool = getPool();
   const client = await pool.connect();
   const connection = { execute: (sql, values) => execute(client, sql, values) };
   try {
@@ -105,9 +118,9 @@ async function withTransaction(work) {
 }
 
 module.exports = {
-  pool,
-  ready,
-  query: (sql, values) => query(pool, sql, values),
+  get pool() { return getPool(); },
+  get ready() { return getReady(); },
+  query: (sql, values) => query(getPool(), sql, values),
   withTransaction,
   close
 };
