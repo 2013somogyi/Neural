@@ -106,15 +106,17 @@ app.use((err, req, res, next) => {
 });
 
 if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Servidor N Neural executando na porta ${PORT}`);
+  });
+
   db.ready
     .then(() => {
-      app.listen(PORT, () => {
-        console.log(`Servidor N Neural executando na porta ${PORT}`);
-      });
+      console.log('Banco de dados inicializado com sucesso.');
     })
     .catch(err => {
-      console.error('Não foi possível inicializar o banco de dados:', err);
-      process.exit(1);
+      console.error('Falha ao inicializar o banco de dados:', err.message);
+      console.error('O servidor está no ar mas as rotas retornarão erro até o banco conectar.');
     });
 }
 
