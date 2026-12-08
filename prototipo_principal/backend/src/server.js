@@ -47,7 +47,8 @@ const corsOptions = {
 };
 
 // Responde preflights OPTIONS antes de qualquer outro middleware
-app.options('*', cors(corsOptions));
+// Express 5 não aceita '*' como padrão de rota — usar '/{*path}' (glob)
+app.options('/{*path}', cors(corsOptions));
 app.use(cors(corsOptions));
 
 app.use(express.json({ limit: '10mb' }));
