@@ -66,3 +66,21 @@ test('usa o certificado CA configurado mantendo a validação TLS ativa', () => 
     else process.env.DB_SSL_CA = previousCa;
   }
 });
+
+test('aceita o certificado CA PEM diretamente em variável de ambiente', () => {
+  const previousSsl = process.env.DB_SSL;
+  const previousCa = process.env.DB_SSL_CA;
+  const certificate = '-----BEGIN CERTIFICATE-----\ncertificado\n-----END CERTIFICATE-----';
+  process.env.DB_SSL = 'true';
+  process.env.DB_SSL_CA = certificate;
+  try {
+    const config = getSslConfig(new URL('postgresql://user:password@localhost/postgres'));
+    assert.equal(config.rejectUnauthorized, true);
+    assert.equal(config.ca, certificate);
+  } finally {
+    if (previousSsl === undefined) delete process.env.DB_SSL;
+    else process.env.DB_SSL = previousSsl;
+    if (previousCa === undefined) delete process.env.DB_SSL_CA;
+    else process.env.DB_SSL_CA = previousCa;
+  }
+});

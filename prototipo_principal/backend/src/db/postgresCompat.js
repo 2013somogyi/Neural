@@ -32,13 +32,16 @@ const generatedIds = {
 
 function getSslConfig(parsedUrl) {
   const configured = process.env.DB_SSL;
-  const caPath = process.env.DB_SSL_CA?.trim();
+  const caConfig = process.env.DB_SSL_CA?.trim();
   const sslConfig = () => {
-    if (!caPath) return { rejectUnauthorized: true };
+    if (!caConfig) return { rejectUnauthorized: true };
     try {
+      const ca = caConfig.includes('-----BEGIN CERTIFICATE-----')
+        ? caConfig.replace(/\\n/g, '\n')
+        : fs.readFileSync(caConfig, 'utf8');
       return {
         rejectUnauthorized: true,
-        ca: fs.readFileSync(caPath, 'utf8')
+        ca
       };
     } catch (error) {
       throw new Error(`Não foi possível carregar o certificado CA definido em DB_SSL_CA: ${error.message}`);
@@ -51,7 +54,7 @@ function getSslConfig(parsedUrl) {
       return sslConfig();
     }
     if (['false', '0', 'disable', 'no'].includes(value)) {
-      if (caPath) throw new Error('DB_SSL_CA não pode ser usado com DB_SSL desativado.');
+      if (caConfig) throw new Error('DB_SSL_CA não pode ser usado com DB_SSL desativado.');
       return false;
     }
     throw new Error('DB_SSL deve ser true/false, require/disable ou 1/0.');
@@ -59,7 +62,7 @@ function getSslConfig(parsedUrl) {
 
   const sslMode = parsedUrl.searchParams.get('sslmode');
   if (sslMode === 'disable') {
-    if (caPath) throw new Error('DB_SSL_CA não pode ser usado com sslmode=disable.');
+    if (caConfig) throw new Error('DB_SSL_CA não pode ser usado com sslmode=disable.');
     return false;
   }
   return sslConfig();

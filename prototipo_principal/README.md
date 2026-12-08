@@ -8,7 +8,7 @@
 
 ## Supabase
 
-Configure `backend/.env` com `DATABASE_URL` (URI PostgreSQL copiada de **Supabase → Connect**), `DB_SSL=true` e `JWT_SECRET`. Se o certificado TLS do Supabase não for confiável no ambiente Node, baixe o certificado raiz em **Supabase → Database Settings → SSL Configuration** e configure `DB_SSL_CA` com o caminho do arquivo PEM. A validação do certificado permanece ativa. Se a senha do banco tiver caracteres reservados em URLs, codifique-os antes de inserir na URI. O backend acessa o banco diretamente por PostgreSQL. Nunca coloque `DATABASE_URL` em código frontend ou no repositório.
+Configure `backend/.env` com `DATABASE_URL` (URI PostgreSQL copiada de **Supabase → Connect**), `DB_SSL=true` e `JWT_SECRET`. Se o certificado TLS do Supabase não for confiável no ambiente Node, baixe o certificado raiz em **Supabase → Database Settings → SSL Configuration** e configure `DB_SSL_CA` com o caminho do arquivo PEM. Em hospedagens como Railway, `DB_SSL_CA` também aceita o conteúdo PEM completo como variável de ambiente. A validação do certificado permanece ativa. Se a senha do banco tiver caracteres reservados em URLs, codifique-os antes de inserir na URI. O backend acessa o banco diretamente por PostgreSQL. Nunca coloque `DATABASE_URL` em código frontend ou no repositório.
 
 O backend conecta ao PostgreSQL remoto do Supabase usando `DATABASE_URL`. O login consulta `public.usuarios` nesse banco e valida e-mail ou login e senha pelo hash bcrypt em `senha_hash`; não usa Supabase Auth nem um banco local. Após validar um usuário e uma empresa ativos, a API emite o JWT interno usado nas rotas do sistema.
 
