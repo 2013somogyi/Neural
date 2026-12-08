@@ -13,8 +13,19 @@ const { saoPauloMonthBounds } = require('../utils/monthlyUsage');
 
 const router = express.Router();
 
+// /plans não usa banco — responde sempre
 router.get('/plans', (req, res) => {
   res.json({ plans: Object.values(PLANS) });
+});
+
+// Guard do banco para as demais rotas de auth
+router.use(async (req, res, next) => {
+  try {
+    await db.ready;
+    next();
+  } catch (err) {
+    next(err);
+  }
 });
 
 router.get('/me', authMiddleware, async (req, res) => {

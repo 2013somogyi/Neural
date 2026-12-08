@@ -47,16 +47,7 @@ app.use(cors({
 
 app.use(express.json({ limit: '10mb' }));
 
-app.use(async (req, res, next) => {
-  try {
-    await db.ready;
-    next();
-  } catch (err) {
-    next(err);
-  }
-});
-
-// Healthcheck
+// Healthcheck (não depende do banco estar pronto)
 app.get('/api/health', async (req, res) => {
   try {
     await db.query('SELECT 1');
@@ -70,7 +61,8 @@ app.get('/api/health', async (req, res) => {
     res.status(503).json({
       status: 'error',
       service: 'N Neural API',
-      database: 'disconnected'
+      database: 'disconnected',
+      error: error.message
     });
   }
 });
@@ -82,8 +74,18 @@ const authLimiter = rateLimiter({
   message: 'Muitas tentativas de autenticação. Por favor, aguarde alguns minutos.'
 });
 
-// Register API Routes
+// Register API Routes (auth primeiro, sem o guard do banco — /plans não usa banco)
 app.use('/api/auth', authLimiter, authRoutes);
+
+// Guard do banco: todas as rotas abaixo precisam do banco inicializado
+app.use(async (req, res, next) => {
+  try {
+    await db.ready;
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
 app.use('/api/clientes', clienteRoutes);
 app.use('/api/os', osRoutes);
 app.use('/api/pecas', pecaRoutes);
