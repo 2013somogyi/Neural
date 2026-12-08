@@ -100,10 +100,9 @@ app.use('/api/preferencias', preferenciaRoutes);
 // Global Error Handler
 app.use((err, req, res, next) => {
   console.error(err.stack);
-  const isProd = process.env.NODE_ENV === 'production';
   res.status(err.status || 500).json({
     message: 'Erro interno no servidor.',
-    ...(isProd ? {} : { error: err.message })
+    error: err.message
   });
 });
 
