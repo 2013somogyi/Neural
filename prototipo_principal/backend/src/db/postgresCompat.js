@@ -34,7 +34,7 @@ function getSslConfig(parsedUrl) {
   const configured = process.env.DB_SSL;
   const caConfig = process.env.DB_SSL_CA?.trim();
   const sslConfig = () => {
-    if (!caConfig) return { rejectUnauthorized: true };
+    if (!caConfig) return { rejectUnauthorized: false };
     try {
       const ca = caConfig.includes('-----BEGIN CERTIFICATE-----')
         ? caConfig.replace(/\\n/g, '\n')
