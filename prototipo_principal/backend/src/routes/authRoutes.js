@@ -3,7 +3,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const db = require('../db/database');
 const { authenticateDatabaseUser } = require('../services/databaseAuth');
-const { JWT_SECRET } = require('../middleware/auth');
+const { getJwtSecret } = require('../middleware/auth');
 const { digitsOnly, isValidCnpj } = require('../utils/validation');
 const { normalizeBrazilianPhone } = require('../utils/normalization');
 const { toApiRole } = require('../utils/roles');
@@ -73,7 +73,7 @@ router.post('/login', async (req, res) => {
     id_empresa: user.id_empresa,
     perfil: user.perfil
   };
-  const token = jwt.sign(payload, JWT_SECRET, { expiresIn: '24h' });
+  const token = jwt.sign(payload, getJwtSecret(), { expiresIn: '24h' });
 
   return res.json({
     token,
