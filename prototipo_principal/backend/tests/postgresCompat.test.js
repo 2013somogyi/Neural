@@ -1,6 +1,12 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createPool, getSslConfig, rewriteSql } = require('../src/db/postgresCompat');
+const { Client } = require('pg');
+const {
+  createPool,
+  getConnectionString,
+  getSslConfig,
+  rewriteSql
+} = require('../src/db/postgresCompat');
 
 test('converte placeholders, aliases e casts mantendo contratos das consultas', () => {
   const sql = rewriteSql(
@@ -83,4 +89,22 @@ test('aceita o certificado CA PEM diretamente em variável de ambiente', () => {
     if (previousCa === undefined) delete process.env.DB_SSL_CA;
     else process.env.DB_SSL_CA = previousCa;
   }
+});
+
+test('preserva o certificado SSL ao usar sslmode na URL PostgreSQL', () => {
+  const parsedUrl = new URL(
+    'postgresql://user:password@localhost/postgres?sslmode=require&application_name=neural'
+  );
+  const ssl = { rejectUnauthorized: true, ca: '-----BEGIN CERTIFICATE-----\nCA\n-----END CERTIFICATE-----' };
+  const client = new Client({
+    connectionString: getConnectionString(parsedUrl),
+    ssl
+  });
+
+  assert.deepEqual(client.connectionParameters.ssl, ssl);
+  assert.equal(
+    new URL(getConnectionString(parsedUrl)).searchParams.get('application_name'),
+    'neural'
+  );
+  assert.equal(new URL(getConnectionString(parsedUrl)).searchParams.has('sslmode'), false);
 });

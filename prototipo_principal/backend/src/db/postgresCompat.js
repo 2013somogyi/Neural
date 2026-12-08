@@ -68,6 +68,12 @@ function getSslConfig(parsedUrl) {
   return sslConfig();
 }
 
+function getConnectionString(parsedUrl) {
+  const connectionUrl = new URL(parsedUrl.toString());
+  connectionUrl.searchParams.delete('sslmode');
+  return connectionUrl.toString();
+}
+
 function createPool() {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) throw new Error('Configure DATABASE_URL com a string de conexão PostgreSQL do Supabase.');
@@ -91,9 +97,11 @@ function createPool() {
     throw new Error('DB_CONNECTION_LIMIT deve ser um inteiro positivo.');
   }
 
+  const ssl = getSslConfig(parsedUrl);
   return new Pool({
-    connectionString: databaseUrl,
-    ssl: getSslConfig(parsedUrl),
+    // pg-connection-string otherwise replaces this SSL config with URL SSL parameters.
+    connectionString: getConnectionString(parsedUrl),
+    ssl,
     max: connectionLimit,
     connectionTimeoutMillis: 10000,
     idleTimeoutMillis: 30000
@@ -211,4 +219,4 @@ async function query(pool, sql, values = []) {
   return rows;
 }
 
-module.exports = { createPool, execute, query, rewriteSql, getSslConfig };
+module.exports = { createPool, execute, query, rewriteSql, getSslConfig, getConnectionString };
