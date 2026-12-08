@@ -33,7 +33,7 @@ const allowedOrigins = process.env.CORS_ORIGIN
 
 console.log('CORS origens permitidas:', allowedOrigins);
 
-app.use(cors({
+const corsOptions = {
   origin: (origin, callback) => {
     if (!origin || allowedOrigins.includes(origin) || process.env.NODE_ENV !== 'production') {
       callback(null, true);
@@ -42,8 +42,13 @@ app.use(cors({
     }
   },
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Empresa-Id']
-}));
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Empresa-Id'],
+  optionsSuccessStatus: 204
+};
+
+// Responde preflights OPTIONS antes de qualquer outro middleware
+app.options('*', cors(corsOptions));
+app.use(cors(corsOptions));
 
 app.use(express.json({ limit: '10mb' }));
 
@@ -100,9 +105,18 @@ app.use('/api/preferencias', preferenciaRoutes);
 // Global Error Handler
 app.use((err, req, res, next) => {
   console.error(err.stack);
+
+  // Garante CORS mesmo em respostas de erro
+  const origin = req.headers.origin;
+  if (origin && (!process.env.NODE_ENV || process.env.NODE_ENV !== 'production' || allowedOrigins.includes(origin))) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+  }
+
+  const isProd = process.env.NODE_ENV === 'production';
   res.status(err.status || 500).json({
     message: 'Erro interno no servidor.',
-    error: err.message
+    ...(isProd ? {} : { error: err.message })
   });
 });
 
