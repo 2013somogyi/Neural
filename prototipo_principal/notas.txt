@@ -1,0 +1,22 @@
+-TODO-
+
+Políticas de Privacidade
+Termos de uso
+Emissão de nota fiscal
+Implementação de módulo de pagamentos
+Ajustes de responsividade
+Limitação de acesso por dispositivo
+JWT para manter login
+Verificação de duas etapas
+Prevenção de invasões (medidas de segurança)
+
+
+-Testes-
+Estresse de requisições (sistema de fila de requisições)
+Validações de segurança de pagamentos
+
+
+
+
+
+
