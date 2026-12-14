@@ -2244,3 +2244,154 @@ img, video, canvas, svg { max-width: 100%; }
   .logo-upload-area { gap: 1rem; }
   .logo-preview { width: 4.5rem; height: 4.5rem; }
 }
+
+/* =============================================================================
+   CONFIGURAÇÕES — navegação de categorias redesenhada (2026-12-14)
+   Pedido do Lucas: nada de dropdown/seletor escondendo as categorias;
+   voltar ao padrão anterior (lista visível com ícones), responsivo com
+   UX/UI pensados para celular E computador.
+   - Computador (>=1024px): lista lateral clássica em card, fixa ao rolar,
+     categoria ativa destacada em laranja, formulário ao lado.
+   - Celular/tablet (<1024px): faixa horizontal de abas (pills) visíveis e
+     tocáveis dentro do mesmo card, fixa logo abaixo do cabeçalho do
+     sistema, rolando só dentro da faixa, com fade nas bordas indicando
+     que há mais categorias. Sem lista gigante empurrando o formulário.
+   Estas regras vêm no fim do arquivo para vencer a cascata das anteriores
+   (inclusive o display:none da lista em <=768px e o seletor removido).
+   ============================================================================= */
+
+.settings-nav-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settings-nav-item:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent-action);
+}
+
+/* Formulário com largura de leitura confortável em telas muito largas */
+.settings-content { max-width: 60rem; }
+
+/* Barra de salvar sempre alcançável, fixa na parte inferior ao rolar */
+.dirty-bar {
+  position: sticky;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 10;
+  margin-top: 1rem;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+}
+.dark .dirty-bar { box-shadow: 0 6px 20px rgba(0,0,0,0.45); }
+
+/* ── Computador: lista lateral clássica ─────────────────────────────────── */
+@media (min-width: 1024px) {
+  .settings-body {
+    display: grid;
+    grid-template-columns: 232px minmax(0, 1fr);
+    grid-template-rows: auto;
+    gap: 1.5rem;
+    align-items: start;
+  }
+  .settings-sidenav {
+    display: block;
+    position: sticky;
+    /* abaixo do cabeçalho fixo do sistema (h-16 = 4rem) */
+    top: 5rem;
+    padding: 0.5rem;
+  }
+  .settings-nav-item {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.65rem 0.8rem;
+    font-size: 0.83rem;
+    border-left: 3px solid transparent;
+  }
+  .settings-nav-item-active {
+    background: var(--surface-muted);
+    border-left-color: var(--accent-action);
+  }
+  .settings-content { grid-column: 2; min-width: 0; }
+}
+
+/* ── Celular e tablet: faixa de abas visíveis ───────────────────────────── */
+@media (max-width: 1023px) {
+  .settings-body { display: block; }
+  .settings-sidenav {
+    display: block;
+    position: sticky;
+    top: calc(4rem + 0.5rem);
+    z-index: 15;
+    padding: 0;
+    margin-bottom: 1rem;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+  }
+  .dark .settings-sidenav { box-shadow: 0 4px 16px rgba(0,0,0,0.4); }
+
+  /* Fade nas bordas: indica que a faixa rola para o lado */
+  .settings-sidenav::before,
+  .settings-sidenav::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2.25rem;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+    z-index: 1;
+  }
+  .settings-sidenav::before {
+    left: 0;
+    border-radius: 1rem 0 0 1rem;
+    background: linear-gradient(90deg, var(--surface) 15%, transparent);
+  }
+  .settings-sidenav::after {
+    right: 0;
+    border-radius: 0 1rem 1rem 0;
+    background: linear-gradient(270deg, var(--surface) 15%, transparent);
+  }
+  .settings-nav-fade-left::before { opacity: 1; }
+  .settings-nav-fade-right::after { opacity: 1; }
+
+  .settings-nav-scroll {
+    flex-direction: row;
+    gap: 0.5rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0.5rem;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 0.5rem;
+  }
+  .settings-nav-scroll::-webkit-scrollbar { display: none; }
+
+  .settings-nav-item {
+    width: auto;
+    flex: 0 0 auto;
+    min-height: 2.75rem;
+    padding: 0.55rem 0.95rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+    white-space: nowrap;
+    scroll-snap-align: start;
+  }
+  .settings-nav-item:hover { background: var(--surface-muted); }
+  .settings-nav-item-active {
+    background: var(--accent-action);
+    border-color: var(--accent-action);
+    color: #ffffff !important;
+  }
+  .settings-nav-item-active .settings-nav-icon { color: #ffffff; }
+  .settings-content { min-width: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-sidenav::before,
+  .settings-sidenav::after { transition: none; }
+}

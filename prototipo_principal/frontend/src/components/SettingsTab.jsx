@@ -946,8 +946,57 @@ const CATEGORIES = [
 
 export function SettingsTab({ showToast }) {
   const [activeId, setActiveId] = useState('empresa');
+  const [navFade, setNavFade] = useState({ left: false, right: false });
+  const navScrollRef = useRef(null);
+  const bodyRef = useRef(null);
   const active = CATEGORIES.find(c => c.id === activeId);
   const ActiveComponent = active?.Component;
+
+  // Indica visualmente que a faixa de categorias rola na horizontal
+  // (mobile/tablet): fade nas bordas conforme a posição da rolagem.
+  const updateNavFade = useCallback(() => {
+    const el = navScrollRef.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    setNavFade({
+      left: el.scrollLeft > 12,
+      right: max > 12 && el.scrollLeft < max - 12,
+    });
+  }, []);
+
+  useEffect(() => {
+    updateNavFade();
+    window.addEventListener('resize', updateNavFade);
+    return () => window.removeEventListener('resize', updateNavFade);
+  }, [updateNavFade]);
+
+  // Mantém a categoria ativa visível dentro da faixa horizontal.
+  useEffect(() => {
+    const el = navScrollRef.current;
+    if (!el || window.innerWidth >= 1024) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.querySelector('.settings-nav-item-active')
+      ?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest', inline: 'nearest' });
+    const t = setTimeout(updateNavFade, 350);
+    return () => clearTimeout(t);
+  }, [activeId, updateNavFade]);
+
+  const selectCategory = (id) => {
+    setActiveId(id);
+    // No mobile/tablet, se a pessoa já rolou o formulário, volta ao topo
+    // do painel para a nova categoria começar do início (a faixa de
+    // categorias fica fixa logo abaixo do cabeçalho do sistema).
+    if (window.innerWidth < 1024 && bodyRef.current) {
+      const headerH = 64; // cabeçalho fixo do sistema (h-16)
+      const navH = navScrollRef.current?.closest('.settings-sidenav')?.offsetHeight ?? 0;
+      const target = bodyRef.current.getBoundingClientRect().top
+        + window.scrollY - headerH - navH - 24;
+      if (window.scrollY > target + 8) {
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: Math.max(target, 0), behavior: reduce ? 'auto' : 'smooth' });
+      }
+    }
+  };
 
   return (
     <div className="settings-layout">
@@ -957,36 +1006,34 @@ export function SettingsTab({ showToast }) {
         <p className="settings-page-subtitle">Gerencie as preferências e regras de funcionamento da sua empresa.</p>
       </div>
 
-      <div className="settings-body">
-        {/* ── Sidebar nav ── */}
-        <nav aria-label="Categorias de configurações" className="settings-sidenav">
-          {CATEGORIES.map(cat => (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => setActiveId(cat.id)}
-              aria-current={activeId === cat.id ? 'page' : undefined}
-              className={`settings-nav-item ${activeId === cat.id ? 'settings-nav-item-active' : ''}`}
-            >
-              <i className={`fa-solid ${cat.icon} settings-nav-icon`} />
-              <span>{cat.label}</span>
-            </button>
-          ))}
-        </nav>
-
-        {/* ── Mobile category selector ── */}
-        <div className="settings-mobile-select-wrapper">
-          <select
-            value={activeId}
-            onChange={e => setActiveId(e.target.value)}
-            className="input-dorfic w-full text-sm"
-            aria-label="Selecionar categoria"
+      <div className="settings-body" ref={bodyRef}>
+        {/* ── Navegação de categorias ──
+            Desktop: lista lateral visível com ícones (padrão clássico).
+            Mobile/tablet: faixa horizontal de abas visíveis e tocáveis,
+            fixa abaixo do cabeçalho — sem dropdown escondendo opções. */}
+        <nav
+          aria-label="Categorias de configurações"
+          className={`settings-sidenav${navFade.left ? ' settings-nav-fade-left' : ''}${navFade.right ? ' settings-nav-fade-right' : ''}`}
+        >
+          <div
+            className="settings-nav-scroll"
+            ref={navScrollRef}
+            onScroll={updateNavFade}
           >
             {CATEGORIES.map(cat => (
-              <option key={cat.id} value={cat.id}>{cat.label}</option>
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => selectCategory(cat.id)}
+                aria-current={activeId === cat.id ? 'page' : undefined}
+                className={`settings-nav-item ${activeId === cat.id ? 'settings-nav-item-active' : ''}`}
+              >
+                <i className={`fa-solid ${cat.icon} settings-nav-icon`} aria-hidden="true" />
+                <span>{cat.label}</span>
+              </button>
             ))}
-          </select>
-        </div>
+          </div>
+        </nav>
 
         {/* ── Category content ── */}
         <div className="settings-content">
