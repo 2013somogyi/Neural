@@ -276,8 +276,8 @@ function DadosEmpresaCategory({ showToast }) {
       setLogoPreview(saved.logo_url || null);
       setLogoError(false);
       setDirty(false);
-      setFeedback({ type: 'success', message: 'Dados da empresa atualizados.' });
-      showToast('Dados da empresa salvos!');
+      setFeedback({ type: 'success', message: 'Perfil da empresa atualizado.' });
+      showToast('Perfil da empresa salvo!');
     } catch (err) {
       setFeedback({ type: 'error', message: err.message || 'Não foi possível salvar os dados da empresa.' });
       showToast('Erro ao salvar os dados da empresa.', 'error');
@@ -1053,7 +1053,7 @@ export function PerfilEmpresaTab({ showToast }) {
       {podeEditar ? (
         <DadosEmpresaCategory showToast={showToast} />
       ) : (
-        <SettingCard title="Dados da empresa"
+        <SettingCard title="Perfil da empresa"
           description="Apenas o gerente pode editar os dados da empresa.">
           <p className="text-sm text-[var(--text-secondary)]">
             Fale com o gerente da empresa para atualizar cadastro e logotipo.
