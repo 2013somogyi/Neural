@@ -8,7 +8,7 @@ import { EstoqueTab } from '../components/EstoqueTab';
 import { FornecedoresTab } from '../components/FornecedoresTab';
 import { RelatoriosTab } from '../components/RelatoriosTab';
 import { TecnicosTab } from '../components/TecnicosTab';
-import { SettingsTab } from '../components/SettingsTab';
+import { SettingsTab, PerfilEmpresaTab } from '../components/SettingsTab';
 import { SuporteTab } from '../components/ConfigAndSuporteTabs';
 import { canAccess } from '../auth/access';
 import { EmpresasTab } from '../components/EmpresasTab';
@@ -133,7 +133,8 @@ export function MainLayout({ onNavigate, showToast }) {
     return true;
   }), [features, user?.perfil]);
   const availableSecondary = secondaryModules.filter(item => canAccess(user?.perfil, item.resource));
-  const activeLabel = [...availableModules, ...availableSecondary].find(item => item.id === activeTab)?.label || 'Início';
+  const activeLabel = activeTab === 'tab-perfil' ? 'Perfil da empresa'
+    : [...availableModules, ...availableSecondary].find(item => item.id === activeTab)?.label || 'Início';
 
   const handleLogout = () => {
     logout();
@@ -171,6 +172,7 @@ export function MainLayout({ onNavigate, showToast }) {
       case 'tab-tecnicos': return <TecnicosTab showToast={showToast} />;
       case 'tab-empresas': return <EmpresasTab showToast={showToast} />;
       case 'tab-config': return <SettingsTab showToast={showToast} />;
+      case 'tab-perfil': return <PerfilEmpresaTab showToast={showToast} />;
       case 'tab-suporte': return <SuporteTab />;
       default: return null;
     }
@@ -243,18 +245,28 @@ export function MainLayout({ onNavigate, showToast }) {
         <div className={`shrink-0 border-t border-[var(--border-subtle)] p-2`}>
           <button
             type="button"
-            onClick={() => selectTab(canAccess(user?.perfil, 'configuracoes') ? 'tab-config' : 'tab-suporte')}
-            className={`w-full flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-orange-50 transition group ${sidebarCollapsed ? 'justify-center' : ''}`}
-            title={sidebarCollapsed ? user?.nome : undefined}
-            aria-label="Perfil do usuário"
+            onClick={() => selectTab('tab-perfil')}
+            className={`w-full flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-orange-50 transition group ${sidebarCollapsed ? 'justify-center' : ''} ${activeTab === 'tab-perfil' ? 'bg-orange-50' : ''}`}
+            title={sidebarCollapsed ? 'Perfil da empresa' : undefined}
+            aria-label="Perfil da empresa"
+            aria-current={activeTab === 'tab-perfil' ? 'page' : undefined}
           >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-orange-100 font-bold text-orange-800 text-sm select-none group-hover:bg-orange-200 transition">
-              {(user?.nome || 'U').slice(0, 1).toUpperCase()}
-            </span>
+            {empresa?.logo_url ? (
+              <img src={empresa.logo_url} alt="" aria-hidden="true"
+                className="h-9 w-9 shrink-0 rounded-full object-cover select-none" />
+            ) : (
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-orange-100 font-bold text-orange-800 text-sm select-none group-hover:bg-orange-200 transition">
+                {(empresa?.nome || empresa?.nome_juridico || user?.nome || 'E').slice(0, 1).toUpperCase()}
+              </span>
+            )}
             {!sidebarCollapsed && (
               <div className="min-w-0 flex-1 text-left">
-                <div className="truncate text-sm font-semibold text-[var(--text-primary)]">{user?.nome}</div>
-                <div className="text-xs text-[var(--text-secondary)]">{user?.perfil}</div>
+                <div className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                  {empresa?.nome || empresa?.nome_juridico || 'Perfil da empresa'}
+                </div>
+                <div className="truncate text-xs text-[var(--text-secondary)]">
+                  {user?.nome} · {user?.perfil}
+                </div>
               </div>
             )}
           </button>
