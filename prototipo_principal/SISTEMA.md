@@ -1,14 +1,14 @@
-# N Neural — Especificação técnica
+# Neural — Especificação técnica
 
 ## Perfis, planos e migração
 
 - Perfis autorizados finais: `MASTER`, `GERENTE` e `TECNICO`. Os perfis legados são convertidos pela migration `002_planos_perfis.sql`.
-- MASTER pertence à empresa interna reservada "N Neural – Sistema" e usa `X-Empresa-Id` para operar uma empresa cliente.
+- MASTER pertence à empresa interna reservada "Neural – Sistema" e usa `X-Empresa-Id` para operar uma empresa cliente.
 - Planos: `BASICO` custa R$ 159,90, permite até 100 OS por mês civil e não possui Dashboard/Estoque; `PRO` custa R$ 259,90 e libera Dashboard/Estoque sem limite de OS.
 - Assinaturas das empresas existentes foram migradas para `PRO/ACTIVE` pelo backfill `MIGRACAO`.
 - O pagamento atual é simulado. Qualquer chamada HTTP ao cadastro público pode criar uma assinatura simulada; o gateway real deve substituir esse fluxo por confirmação de pagamento antes de ativar `ACTIVE`.
 
-Este documento consolida as regras de negócio, critérios não funcionais, estados da OS, contratos HTTP e schema alvo do N Neural. O schema SQL abaixo é uma **especificação de referência para uma instalação nova**; não é uma migração automática do banco existente. Antes de aplicá-lo em ambiente com dados, deve ser criada e validada uma migração específica.
+Este documento consolida as regras de negócio, critérios não funcionais, estados da OS, contratos HTTP e schema alvo do Neural. O schema SQL abaixo é uma **especificação de referência para uma instalação nova**; não é uma migração automática do banco existente. Antes de aplicá-lo em ambiente com dados, deve ser criada e validada uma migração específica.
 
 ## 1. Regras de Negócio Consolidadas (RNs)
 
@@ -122,7 +122,7 @@ Este documento consolida as regras de negócio, critérios não funcionais, esta
 
 ### RNF05 — Logo em orçamento
 
-- O PDF incorpora o logo da empresa no momento da emissão, preservando a cópia do documento emitido. Logo ausente ou indisponível usa o asset padrão `frontend/public/logo-orcamento-padrao.svg`, com identidade neutra “N Neural”; a geração do PDF não falha por esse motivo.
+- O PDF incorpora o logo da empresa no momento da emissão, preservando a cópia do documento emitido. Logo ausente ou indisponível usa o asset padrão `frontend/public/logo-orcamento-padrao.svg`, com identidade neutra “Neural”; a geração do PDF não falha por esse motivo.
 - Critério de aceite: PDF válido, com logo da empresa quando configurado e fallback padrão quando não configurado.
 
 ### RNF06 — Autenticação

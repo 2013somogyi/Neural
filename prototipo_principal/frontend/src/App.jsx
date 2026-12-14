@@ -89,8 +89,8 @@ function AppContent() {
       {!showMain && currentScreen !== 'landing' && (
         <header className="public-flow-header">
           <a href="#" onClick={event => { event.preventDefault(); handleNavigate('landing'); }} className="public-flow-brand">
-            <span className="landing-brand-mark" aria-hidden="true">N</span>
-            <span>N Neural</span>
+            <img className="landing-brand-mark" src="/img/icon-192.png" alt="" aria-hidden="true" />
+            <span>Neural</span>
           </a>
           <button type="button" className="btn-dorfic-secondary public-flow-home" onClick={() => handleNavigate('landing')}>
             <i className="fa-solid fa-arrow-left" aria-hidden="true"></i>

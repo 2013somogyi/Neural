@@ -112,7 +112,7 @@ export function RelatoriosTab({ showToast }) {
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(255, 107, 0);
       doc.setFontSize(16);
-      doc.text('N Neural', 14, 20);
+      doc.text('Neural', 14, 20);
 
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(50, 50, 50);
@@ -133,7 +133,7 @@ export function RelatoriosTab({ showToast }) {
         styles: { fontSize: 9 }
       });
 
-      doc.save(`NNeural_Relatorio_${tipo}_${dataAtual.replace(/\//g, '-')}.pdf`);
+      doc.save(`Neural_Relatorio_${tipo}_${dataAtual.replace(/\//g, '-')}.pdf`);
       showToast(`Relatório de ${tipo.toUpperCase()} exportado com sucesso!`);
     } catch (err) {
       showToast(`Erro ao gerar relatório: ${err.message}`, 'error');
@@ -145,7 +145,7 @@ export function RelatoriosTab({ showToast }) {
       const report = await getReportData(tipo);
       const dataAtual = new Date().toISOString().slice(0, 10);
       exportToExcel({
-        fileName: `NNeural_Relatorio_${tipo}_${dataAtual}.xlsx`,
+        fileName: `Neural_Relatorio_${tipo}_${dataAtual}.xlsx`,
         sheetName: report.sheetName,
         headers: report.excelHeaders || report.headers,
         rows: report.excelRows || report.rows

@@ -242,6 +242,11 @@ html {
   box-shadow: 0 5px 12px rgba(238, 81, 0, 0.24);
 }
 
+img.landing-brand-mark {
+  display: block;
+  object-fit: cover;
+}
+
 .landing-nav,
 .landing-header-actions {
   display: flex;

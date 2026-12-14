@@ -32,9 +32,9 @@ export function LandingView({ plans, onNavigate, onChoosePlan }) {
   return (
     <div className={`landing-page ${isDarkMode ? 'landing-dark' : 'landing-light'}`}>
       <header className="landing-header">
-        <a className="landing-brand" href="#inicio" aria-label="N Neural, início">
-          <span className="landing-brand-mark" aria-hidden="true">N</span>
-          <span>N Neural</span>
+        <a className="landing-brand" href="#inicio" aria-label="Neural, início">
+          <img className="landing-brand-mark" src="/img/icon-192.png" alt="" aria-hidden="true" />
+          <span>Neural</span>
         </a>
 
         <nav className="landing-nav" aria-label="Navegação principal">
@@ -171,12 +171,12 @@ export function LandingView({ plans, onNavigate, onChoosePlan }) {
       </main>
 
       <footer className="landing-footer">
-        <a className="landing-brand" href="#inicio" aria-label="N Neural, voltar ao início">
-          <span className="landing-brand-mark" aria-hidden="true">N</span>
-          <span>N Neural</span>
+        <a className="landing-brand" href="#inicio" aria-label="Neural, voltar ao início">
+          <img className="landing-brand-mark" src="/img/icon-192.png" alt="" aria-hidden="true" />
+          <span>Neural</span>
         </a>
         <p>Gestão simples para uma assistência em movimento.</p>
-        <span>© N Neural</span>
+        <span>© Neural</span>
       </footer>
     </div>
   );

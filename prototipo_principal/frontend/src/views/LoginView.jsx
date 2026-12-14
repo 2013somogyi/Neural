@@ -25,11 +25,9 @@ export function LoginView({ onNavigate, showToast }) {
     <section className="flex-grow flex items-center justify-center p-6 bg-slate-100 min-h-screen">
       <div className="bg-dorfic-card w-full max-w-md p-8">
         <div className="text-center mb-6">
-          <div className="w-16 h-16 bg-dorfic-gradient rounded-2xl flex items-center justify-center text-white text-3xl font-black mx-auto mb-3 shadow-lg">
-            N
-          </div>
+          <img className="w-16 h-16 rounded-2xl object-cover mx-auto mb-3 shadow-lg" src="/img/icon-192.png" alt="Logo Neural" />
           <h2 className="text-2xl font-bold text-slate-900">Acessar a Plataforma</h2>
-          <p className="text-slate-500 text-sm">Digite suas credenciais N Neural</p>
+          <p className="text-slate-500 text-sm">Digite suas credenciais Neural</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">

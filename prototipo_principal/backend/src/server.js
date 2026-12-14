@@ -59,14 +59,14 @@ app.get('/api/health', async (req, res) => {
     await db.query('SELECT 1');
     res.json({
       status: 'ok',
-      service: 'N Neural API',
+      service: 'Neural API',
       database: 'connected'
     });
   } catch (error) {
     console.error('Falha ao verificar a conexão com o PostgreSQL:', error.message);
     res.status(503).json({
       status: 'error',
-      service: 'N Neural API',
+      service: 'Neural API',
       database: 'disconnected',
       error: error.message
     });
@@ -123,7 +123,7 @@ app.use((err, req, res, next) => {
 
 if (require.main === module) {
   app.listen(PORT, () => {
-    console.log(`Servidor N Neural executando na porta ${PORT}`);
+    console.log(`Servidor Neural executando na porta ${PORT}`);
   });
 
   // Dispara a inicialização do banco após o servidor subir

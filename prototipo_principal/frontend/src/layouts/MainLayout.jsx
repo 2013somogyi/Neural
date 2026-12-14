@@ -119,9 +119,9 @@ export function MainLayout({ onNavigate, showToast }) {
 
         {/* Brand header */}
         <div className="flex h-16 shrink-0 items-center gap-3 border-b border-[var(--border-subtle)] px-3">
-          <div className="bg-dorfic-gradient flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-base font-black text-white select-none">N</div>
+          <img className="h-9 w-9 shrink-0 rounded-xl object-cover select-none" src="/img/icon-192.png" alt="Logo Neural" />
           <div className="min-w-0 flex-1">
-            <div className="truncate font-extrabold text-sm text-[var(--text-primary)]">N Neural</div>
+            <div className="truncate font-extrabold text-sm text-[var(--text-primary)]">Neural</div>
             <div className="truncate text-xs text-[var(--text-secondary)]">{empresa?.nome_juridico || 'Sua empresa'}</div>
           </div>
           <button

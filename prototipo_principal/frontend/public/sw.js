@@ -1,4 +1,4 @@
-// Service worker minimo do N Neural: existe para a instalabilidade do
+// Service worker minimo do Neural: existe para a instalabilidade do
 // web app. Nao guarda cache de proposito, para nunca servir uma versao
 // antiga do sistema depois de um deploy no Railway.
 self.addEventListener('install', () => {

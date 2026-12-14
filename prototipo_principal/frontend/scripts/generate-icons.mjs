@@ -3,7 +3,7 @@
 //
 // Os binarios ficam versionados em base64 porque o conector do GitHub
 // usado para publicar este projeto so envia arquivos de texto UTF-8.
-// Logo "N" laranja do N Neural, nos tamanhos padrao: favicon 32x32,
+// Logo "N" laranja do Neural, nos tamanhos padrao: favicon 32x32,
 // apple-touch-icon 180x180, PWA 192x192 e 512x512, maskable 512x512
 // e og-image 1200x630.
 //
