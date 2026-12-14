@@ -4,6 +4,8 @@ import { exportToExcel } from '../utils/exportExcel';
 import { formatMoney } from '../utils/format';
 import { mapOrdersToExcelRows, orderExcelHeaders } from '../utils/orderExcelRows';
 import { jsPDF } from 'jspdf';
+import { useAuth } from '../context/AuthContext';
+import { loadCompanyLogo, drawPdfHeader, drawPdfFooters, PDF_MARGIN } from '../utils/pdfHeader';
 import { autoTable } from 'jspdf-autotable';
 
 async function getReportData(tipo) {
@@ -103,27 +105,32 @@ function formatPdfValue(value, columnIndex, currencyColumns) {
 }
 
 export function RelatoriosTab({ showToast }) {
+  const { empresa } = useAuth();
   const gerarRelatorioPDF = async (tipo) => {
     try {
-      const report = await getReportData(tipo);
+      const [report, logo] = await Promise.all([
+        getReportData(tipo),
+        loadCompanyLogo(empresa?.logo_url)
+      ]);
       const dataAtual = new Date().toLocaleDateString('pt-BR');
       const doc = new jsPDF();
+      doc.setProperties({
+        title: report.titulo,
+        author: empresa?.nome || empresa?.nome_juridico || '',
+        creator: ''
+      });
 
-      doc.setFont('helvetica', 'bold');
-      doc.setTextColor(255, 107, 0);
-      doc.setFontSize(16);
-      doc.text('Neural', 14, 20);
-
-      doc.setFont('helvetica', 'normal');
-      doc.setTextColor(50, 50, 50);
-      doc.setFontSize(10);
-      doc.text(`Relatório Gerado em: ${dataAtual}`, 14, 28);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(12);
-      doc.text(report.titulo, 14, 38);
+      // Cabeçalho da empresa emissora (logo à esquerda + informações),
+      // repetido em todas as páginas; sem marca do sistema.
+      const header = { empresa, logo, titulo: report.titulo, dataEmissao: dataAtual };
+      const contentY = drawPdfHeader(doc, header);
 
       autoTable(doc, {
-        startY: 42,
+        startY: contentY,
+        margin: { top: contentY, left: PDF_MARGIN, right: PDF_MARGIN, bottom: 14 },
+        didDrawPage: (data) => {
+          if (data.pageNumber > 1) drawPdfHeader(doc, header);
+        },
         head: [report.headers],
         body: report.rows.map(row => row.map((value, index) => (
           formatPdfValue(value, index, report.currencyColumns)
@@ -133,7 +140,8 @@ export function RelatoriosTab({ showToast }) {
         styles: { fontSize: 9 }
       });
 
-      doc.save(`Neural_Relatorio_${tipo}_${dataAtual.replace(/\//g, '-')}.pdf`);
+      drawPdfFooters(doc);
+      doc.save(`Relatorio_${tipo}_${dataAtual.replace(/\//g, '-')}.pdf`);
       showToast(`Relatório de ${tipo.toUpperCase()} exportado com sucesso!`);
     } catch (err) {
       showToast(`Erro ao gerar relatório: ${err.message}`, 'error');
@@ -145,7 +153,7 @@ export function RelatoriosTab({ showToast }) {
       const report = await getReportData(tipo);
       const dataAtual = new Date().toISOString().slice(0, 10);
       exportToExcel({
-        fileName: `Neural_Relatorio_${tipo}_${dataAtual}.xlsx`,
+        fileName: `Relatorio_${tipo}_${dataAtual}.xlsx`,
         sheetName: report.sheetName,
         headers: report.excelHeaders || report.headers,
         rows: report.excelRows || report.rows
