@@ -11,6 +11,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest, setAuthToken } from '../api/client';
+import EmpresaLogo, { isUsableLogoSrc } from './EmpresaLogo';
 import {
   maskBrazilianDocument,
   maskBrazilianPhone,
@@ -28,16 +29,6 @@ function maskCEP(v) {
 
 function maskCNPJ(v) {
   return maskBrazilianDocument(v);
-}
-
-// Só renderiza <img> com fonte utilizável; logo_url vazio/inválido
-// (ex.: nome de arquivo solto salvo no banco) vira placeholder, nunca
-// ícone de imagem quebrada solto no painel.
-function isUsableLogoSrc(src) {
-  if (typeof src !== 'string') return false;
-  const v = src.trim();
-  return v.startsWith('data:image/') || v.startsWith('blob:')
-    || v.startsWith('http://') || v.startsWith('https://') || v.startsWith('/');
 }
 
 // Persistência real das categorias de Configurações no backend
@@ -321,28 +312,28 @@ function DadosEmpresaCategory({ showToast }) {
       <SettingCard title="Identidade e Logotipo" description="Informações legais e visuais que aparecem em OS e orçamentos.">
         {/* Logo */}
         <div className="logo-upload-area">
-          <div className="logo-preview">
-            {isUsableLogoSrc(logoPreview) && !logoError
-              ? <img src={logoPreview} alt="Logo da empresa" className="logo-preview-img"
-                  onError={() => setLogoError(true)} />
-              : (
-                <span className="logo-preview-empty">
-                  <i className="fa-solid fa-image" aria-hidden="true" />
-                  <span>Sem logotipo</span>
-                </span>
-              )}
-          </div>
+          <EmpresaLogo
+            src={logoError ? null : logoPreview}
+            nomeEmpresa={form.nome || form.nome_juridico}
+            variant="preview"
+            onError={() => setLogoError(true)}
+          />
           <div className="logo-upload-controls">
-            <button type="button" onClick={() => fileRef.current?.click()} className="btn-settings-secondary text-xs">
-              <i className="fa-solid fa-upload mr-1.5" />{isUsableLogoSrc(logoPreview) && !logoError ? 'Substituir logotipo' : 'Enviar logotipo'}
-            </button>
-            {isUsableLogoSrc(logoPreview) && !logoError && (
-              <button type="button" onClick={() => { setLogoPreview(null); setLogoError(false); setDirty(true); }} className="btn-settings-ghost text-xs text-red-500">
-                <i className="fa-solid fa-trash mr-1.5" />Remover
+            <div className="logo-upload-botoes">
+              <button type="button" onClick={() => fileRef.current?.click()} className="btn-settings-secondary text-xs">
+                <i className="fa-solid fa-upload mr-1.5" />{isUsableLogoSrc(logoPreview) && !logoError ? 'Substituir logotipo' : 'Enviar logotipo'}
               </button>
-            )}
+              {isUsableLogoSrc(logoPreview) && !logoError && (
+                <button type="button" onClick={() => { setLogoPreview(null); setLogoError(false); setDirty(true); }} className="btn-settings-ghost text-xs text-red-500">
+                  <i className="fa-solid fa-trash mr-1.5" />Remover
+                </button>
+              )}
+            </div>
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleLogoChange} />
-            <p className="text-xs text-[var(--text-secondary)]">PNG, JPG ou SVG. Máx. 2 MB.</p>
+            <p className="logo-upload-hint">
+              PNG com fundo transparente fica melhor. Logo largo, quadrado ou alto:
+              o sistema ajusta sem distorcer. JPG ou SVG também servem. Máx. 2 MB.
+            </p>
           </div>
         </div>
 

@@ -2399,3 +2399,127 @@ img, video, canvas, svg { max-width: 100%; }
 /* Densidade das tabelas (Configurações > Preferências) */
 html[data-table-density="compact"] .tab-table td { padding-top: 0.35rem; padding-bottom: 0.35rem; }
 html[data-table-density="comfortable"] .tab-table td { padding-top: 1.1rem; padding-bottom: 1.1rem; }
+
+/* =============================================================================
+   LOGOTIPO DA EMPRESA — padrão único de exibição (2026-12-14)
+   Print do Lucas no A55: logo largo pequeno dentro de caixa quadrada
+   tracejada, texto escuro sumindo no tema escuro e logo espremido no
+   rodapé do drawer. Padrão (componente EmpresaLogo):
+   - plaquinha neutra com respiro, proporção sempre preservada;
+   - plaquinha clara p/ logo escuro, escura p/ logo claro/branco
+     (escolha automática no componente) — legível nos dois temas;
+   - preview proporcional no Perfil, compacto legível no drawer.
+   ============================================================================= */
+
+.empresa-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.04);
+}
+.empresa-logo--plaquinha-escura {
+  background: #1e293b;
+  border-color: #334155;
+}
+.empresa-logo-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+}
+
+/* Preview (Perfil da empresa): área proporcional, logo grande e legível */
+.empresa-logo--preview {
+  width: min(100%, 20rem);
+  height: 9rem;
+  padding: 1rem 1.25rem;
+  border-radius: 1rem;
+}
+.empresa-logo--preview.empresa-logo--vazio {
+  background: var(--surface-muted);
+  border: 2px dashed var(--border-subtle);
+  box-shadow: none;
+}
+.empresa-logo-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  text-align: center;
+  color: var(--text-secondary);
+  opacity: 0.7;
+}
+.empresa-logo-placeholder i { font-size: 1.75rem; line-height: 1; }
+.empresa-logo-placeholder span { font-size: 0.75rem; font-weight: 600; line-height: 1.2; }
+
+/* Drawer/sidebar: compacto, largo o bastante p/ logo horizontal respirar */
+.empresa-logo--drawer {
+  width: 3.5rem;
+  height: 2.5rem;
+  padding: 0.3rem 0.4rem;
+  border-radius: 0.65rem;
+}
+.empresa-logo--drawer.empresa-logo--vazio {
+  background: #ffedd5;
+  border-color: transparent;
+  box-shadow: none;
+}
+.dark .empresa-logo--drawer.empresa-logo--vazio { background: #475569; }
+.empresa-logo-inicial {
+  font-weight: 800;
+  font-size: 1rem;
+  line-height: 1;
+  color: #9a3412;
+}
+.dark .empresa-logo-inicial { color: #fb923c; }
+
+/* Área de upload do Perfil: preview + controles sem cortar no mobile */
+.logo-upload-area {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+}
+.logo-upload-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: flex-start;
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.logo-upload-controls .btn-settings-secondary,
+.logo-upload-controls .btn-settings-ghost {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}
+.logo-upload-hint {
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  /* Preview ocupa a largura do card; controles embaixo, botões lado a lado */
+  .logo-upload-area { flex-direction: column; align-items: stretch; gap: 1rem; }
+  .empresa-logo--preview { width: 100%; height: 8rem; }
+  .logo-upload-controls { flex: none; width: 100%; }
+  .logo-upload-botoes { display: flex; flex-wrap: wrap; gap: 0.5rem; width: 100%; }
+  .logo-upload-botoes > button { flex: 1 1 auto; justify-content: center; min-height: 2.75rem; }
+}
+
+/* Nada do Perfil estoura a largura no celular (print cortado à direita) */
+.settings-card, .settings-card-body, .settings-content { min-width: 0; max-width: 100%; }
+.settings-grid-2 > *, .field-row { min-width: 0; }
+.input-dorfic { max-width: 100%; box-sizing: border-box; }

@@ -12,6 +12,7 @@ import { SettingsTab, PerfilEmpresaTab } from '../components/SettingsTab';
 import { SuporteTab } from '../components/ConfigAndSuporteTabs';
 import { canAccess } from '../auth/access';
 import { EmpresasTab } from '../components/EmpresasTab';
+import EmpresaLogo from '../components/EmpresaLogo';
 
 const modules = [
   { id: 'tab-inicio', label: 'Visão geral', icon: 'fa-chart-pie', resource: 'dashboard', feature: 'dashboard' },
@@ -251,14 +252,11 @@ export function MainLayout({ onNavigate, showToast }) {
             aria-label="Perfil da empresa"
             aria-current={activeTab === 'tab-perfil' ? 'page' : undefined}
           >
-            {empresa?.logo_url ? (
-              <img src={empresa.logo_url} alt="" aria-hidden="true"
-                className="h-9 w-9 shrink-0 rounded-full object-cover select-none" />
-            ) : (
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-orange-100 font-bold text-orange-800 text-sm select-none group-hover:bg-orange-200 transition">
-                {(empresa?.nome || empresa?.nome_juridico || user?.nome || 'E').slice(0, 1).toUpperCase()}
-              </span>
-            )}
+            <EmpresaLogo
+              src={empresa?.logo_url}
+              nomeEmpresa={empresa?.nome || empresa?.nome_juridico || user?.nome}
+              variant="drawer"
+            />
             {!sidebarCollapsed && (
               <div className="min-w-0 flex-1 text-left">
                 <div className="truncate text-sm font-semibold text-[var(--text-primary)]">
