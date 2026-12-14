@@ -8,7 +8,11 @@
     "start": "vite --host 127.0.0.1",
     "build": "vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "node scripts/generate-icons.mjs && vite preview",
+    "generate-icons": "node scripts/generate-icons.mjs",
+    "prebuild": "node scripts/generate-icons.mjs",
+    "predev": "node scripts/generate-icons.mjs",
+    "prestart": "node scripts/generate-icons.mjs"
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "^7.3.1",

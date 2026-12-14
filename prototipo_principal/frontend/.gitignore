@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Icones do web app gerados no build (fontes em public/img-src/*.b64)
+public/img/
