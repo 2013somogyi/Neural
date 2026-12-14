@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LandingView } from './views/LandingView';
 import { LoginView } from './views/LoginView';
@@ -17,7 +17,8 @@ function AppContent() {
   const [selectedPlanId, setSelectedPlanId] = useState(null);
   const [paidPlanId, setPaidPlanId] = useState(null);
   const [plans, setPlans] = useState(subscriptionPlans);
-  const { user } = useAuth();
+  const { user, restoringSession } = useAuth();
+  const initialSessionRedirectDone = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -31,6 +32,28 @@ function AppContent() {
     return () => {
       active = false;
     };
+  }, []);
+
+  // Sessão JWT (24h) restaurada ao abrir: entra direto no sistema,
+  // sem passar pela landing nem pelo login. Só na abertura do app —
+  // depois disso a navegação pública continua livre (ex.: após logout).
+  useEffect(() => {
+    if (restoringSession || initialSessionRedirectDone.current) return;
+    initialSessionRedirectDone.current = true;
+    if (user && (currentScreen === 'landing' || currentScreen === 'login')) {
+      setCurrentScreen('main');
+      window.scrollTo(0, 0);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [restoringSession, user]);
+
+  // Token expirado/inválido durante o uso: volta ao login, sem loop.
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      setCurrentScreen(screen => (screen === 'main' ? 'login' : screen));
+    };
+    window.addEventListener('nneural_unauthorized', handleUnauthorized);
+    return () => window.removeEventListener('nneural_unauthorized', handleUnauthorized);
   }, []);
 
   const showToast = (message, type = 'success') => {
@@ -72,6 +95,15 @@ function AppContent() {
 
   // If logged in and on a public screen, or explicitly navigated to main
   const showMain = user && currentScreen === 'main';
+
+  if (restoringSession) {
+    return (
+      <div className="min-h-dvh flex flex-col items-center justify-center gap-4 font-sans antialiased text-slate-800 bg-slate-50 dark:bg-slate-900 dark:text-slate-100">
+        <img className="landing-brand-mark" src="/img/icon-192.png" alt="" aria-hidden="true" />
+        <p className="text-sm font-bold text-slate-500 dark:text-slate-400">Verificando sessão...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-dvh flex flex-col font-sans antialiased text-slate-800 bg-slate-50 dark:bg-slate-900 dark:text-slate-100">

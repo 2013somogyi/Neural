@@ -73,10 +73,13 @@ router.post('/login', async (req, res) => {
     id_empresa: user.id_empresa,
     perfil: user.perfil
   };
+  // Sessão de 24 horas a partir do login, sem renovação silenciosa:
+  // vencido o prazo, o backend recusa o token e o usuário loga de novo.
   const token = jwt.sign(payload, getJwtSecret(), { expiresIn: '24h' });
 
   return res.json({
     token,
+    expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
     user: {
       ...payload,
       nome: user.nome,

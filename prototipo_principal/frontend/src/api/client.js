@@ -4,6 +4,26 @@ export function getAuthToken() {
   return localStorage.getItem('nneural_token');
 }
 
+// Lê o campo exp do JWT apenas para decidir a navegação inicial.
+// A validação de verdade (assinatura + expiração) é feita pelo backend em toda rota protegida.
+export function getTokenExpiration(token) {
+  try {
+    const payload = token.split('.')[1];
+    if (!payload) return null;
+    const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+    const decoded = JSON.parse(atob(padded));
+    return typeof decoded.exp === 'number' ? decoded.exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
+export function isTokenExpired(token) {
+  const expiresAt = getTokenExpiration(token);
+  return expiresAt === null || expiresAt <= Date.now();
+}
+
 export function setAuthToken(token) {
   if (token) {
     localStorage.setItem('nneural_token', token);
