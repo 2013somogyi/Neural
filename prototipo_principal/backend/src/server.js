@@ -12,6 +12,7 @@ const empresaRoutes = require('./routes/empresaRoutes');
 const masterRoutes = require('./routes/masterRoutes');
 const statusConfigRoutes = require('./routes/statusConfigRoutes');
 const preferenciaRoutes = require('./routes/preferenciaRoutes');
+const configuracaoRoutes = require('./routes/configuracaoRoutes');
 const db = require('./db/database');
 
 const app = express();
@@ -102,6 +103,7 @@ app.use('/api/empresa', empresaRoutes);
 app.use('/api/master/empresas', masterRoutes);
 app.use('/api/os', statusConfigRoutes);
 app.use('/api/preferencias', preferenciaRoutes);
+app.use('/api/configuracoes', configuracaoRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {

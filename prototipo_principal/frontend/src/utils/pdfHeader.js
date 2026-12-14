@@ -70,8 +70,8 @@ function companyLines(empresa) {
   if (razaoSocial && razaoSocial !== titulo) lines.push(razaoSocial);
 
   const contato = [
-    clean(empresa?.cnpj) && `CNPJ ${clean(empresa.cnpj)}`,
-    clean(empresa?.telefone),
+    (clean(empresa?.cnpj) || clean(empresa?.cnpj_normalizado)) && `CNPJ ${clean(empresa.cnpj) || clean(empresa.cnpj_normalizado)}`,
+    clean(empresa?.telefone) || clean(empresa?.telefone_normalizado),
     clean(empresa?.email),
   ].filter(Boolean).join('  •  ');
   if (contato) lines.push(contato);

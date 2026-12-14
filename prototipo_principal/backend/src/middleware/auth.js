@@ -28,7 +28,7 @@ async function authMiddleware(req, res, next) {
               e.nome, e.nome_juridico, e.cnpj_normalizado, e.email AS empresa_email,
               e.telefone_normalizado, e.logradouro, e.numero, e.complemento,
               e.bairro, e.cidade, e.uf, e.cep, e.horario_funcionamento,
-              e.modelo_estoque, e.interna,
+              e.modelo_estoque, e.logo_url, e.interna,
               (e.ativo::text IN ('1', 'true')) AS empresa_ativa,
               s.status AS assinatura_status, s.plano, s.inicia_em, s.termina_em
          FROM usuarios u

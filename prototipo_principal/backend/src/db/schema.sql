@@ -533,3 +533,11 @@ $$;
 CREATE TRIGGER audit_logs_no_update_or_delete
 BEFORE UPDATE OR DELETE ON audit_logs
 FOR EACH ROW EXECUTE FUNCTION protect_audit_logs();
+
+CREATE TABLE empresa_configuracoes (
+  id_empresa BIGINT NOT NULL REFERENCES empresas(id_empresa),
+  categoria VARCHAR(40) NOT NULL,
+  dados JSONB NOT NULL DEFAULT '{}'::jsonb,
+  atualizado_em TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_empresa, categoria)
+);

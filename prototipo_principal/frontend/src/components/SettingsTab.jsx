@@ -40,6 +40,44 @@ function isUsableLogoSrc(src) {
     || v.startsWith('http://') || v.startsWith('https://') || v.startsWith('/');
 }
 
+// Persistência real das categorias de Configurações no backend
+// (/api/configuracoes/:categoria). Antes o "salvar" era só um timer no
+// navegador com toast de sucesso — nada chegava ao banco.
+async function loadCategoria(categoria) {
+  try {
+    const r = await apiRequest(`/configuracoes/${categoria}`);
+    return r?.dados || null;
+  } catch {
+    return null; // sem dados salvos (ou migration pendente): usa o padrão
+  }
+}
+
+async function saveCategoria(categoria, dados) {
+  return apiRequest(`/configuracoes/${categoria}`, {
+    method: 'PUT',
+    body: JSON.stringify({ dados }),
+  });
+}
+
+function empresaToForm(empresa) {
+  return {
+    nome_juridico: empresa.nome_juridico || empresa.nome || '',
+    nome: empresa.nome || '',
+    cnpj: empresa.cnpj ? maskCNPJ(empresa.cnpj) : '',
+    telefone: empresa.telefone ? maskBrazilianPhone(empresa.telefone) : '',
+    email: empresa.email || '',
+    logradouro: empresa.logradouro || '',
+    numero: empresa.numero || '',
+    complemento: empresa.complemento || '',
+    bairro: empresa.bairro || '',
+    cidade: empresa.cidade || '',
+    uf: empresa.uf || '',
+    cep: empresa.cep ? maskCEP(empresa.cep) : '',
+    horario_funcionamento: empresa.horario_funcionamento || '',
+    logo_url: empresa.logo_url || '',
+  };
+}
+
 // ─── tiny primitives ────────────────────────────────────────────────────────
 
 function SettingCard({ title, description, children }) {
@@ -156,22 +194,7 @@ function DadosEmpresaCategory({ showToast }) {
 
   useEffect(() => {
     if (!empresa) return;
-    const initial = {
-      nome_juridico: empresa.nome_juridico || empresa.nome || '',
-      nome: empresa.nome || '',
-      cnpj: empresa.cnpj || '',
-      telefone: empresa.telefone || '',
-      email: empresa.email || '',
-      logradouro: empresa.logradouro || '',
-      numero: empresa.numero || '',
-      complemento: empresa.complemento || '',
-      bairro: empresa.bairro || '',
-      cidade: empresa.cidade || '',
-      uf: empresa.uf || '',
-      cep: empresa.cep ? maskCEP(empresa.cep) : '',
-      horario_funcionamento: empresa.horario_funcionamento || '',
-      logo_url: empresa.logo_url || '',
-    };
+    const initial = empresaToForm(empresa);
     setForm(initial);
     setLogoPreview(initial.logo_url || null);
     setLogoError(false);
@@ -198,22 +221,40 @@ function DadosEmpresaCategory({ showToast }) {
     if (!validate()) return;
     setSaving(true);
     try {
-      // The backend /auth/register-company updates empresa via POST,
-      // but there is no dedicated PATCH /empresas/:id in the current backend.
-      // We update local context immediately and flag fields persisted locally.
-      setEmpresa(prev => ({
-        ...prev,
-        nome_juridico: form.nome_juridico,
-        nome: form.nome || form.nome_juridico,
-        telefone: form.telefone,
-        email: form.email,
-        logo_url: logoPreview || form.logo_url,
-      }));
+      // Salva de verdade no backend (PUT /api/empresa). Antes esta tela
+      // só atualizava o estado local e mostrava sucesso: ao atualizar a
+      // página, logotipo e demais dados sumiam.
+      const result = await apiRequest('/empresa', {
+        method: 'PUT',
+        body: JSON.stringify({
+          nome_juridico: form.nome_juridico.trim(),
+          nome: form.nome.trim() || form.nome_juridico.trim(),
+          cnpj: digitsOnly(form.cnpj),
+          telefone: digitsOnly(form.telefone),
+          email: form.email.trim(),
+          logradouro: form.logradouro.trim(),
+          numero: form.numero.trim(),
+          complemento: form.complemento.trim(),
+          bairro: form.bairro.trim(),
+          cidade: form.cidade.trim(),
+          uf: form.uf.trim().toUpperCase(),
+          cep: digitsOnly(form.cep),
+          horario_funcionamento: form.horario_funcionamento,
+          logo_url: logoPreview || null,
+        }),
+      });
+      const saved = result?.empresa;
+      if (!saved) throw new Error('O servidor não confirmou o salvamento. Tente novamente.');
+      setEmpresa(prev => ({ ...prev, ...saved }));
+      setForm(empresaToForm(saved));
+      setLogoPreview(saved.logo_url || null);
+      setLogoError(false);
       setDirty(false);
       setFeedback({ type: 'success', message: 'Dados da empresa atualizados.' });
       showToast('Dados da empresa salvos!');
     } catch (err) {
-      setFeedback({ type: 'error', message: err.message });
+      setFeedback({ type: 'error', message: err.message || 'Não foi possível salvar os dados da empresa.' });
+      showToast('Erro ao salvar os dados da empresa.', 'error');
     } finally {
       setSaving(false);
     }
@@ -222,22 +263,7 @@ function DadosEmpresaCategory({ showToast }) {
   const handleDiscard = () => {
     if (!empresa) return;
     if (!window.confirm('Descartar todas as alterações?')) return;
-    setForm({
-      nome_juridico: empresa.nome_juridico || empresa.nome || '',
-      nome: empresa.nome || '',
-      cnpj: empresa.cnpj || '',
-      telefone: empresa.telefone || '',
-      email: empresa.email || '',
-      logradouro: empresa.logradouro || '',
-      numero: empresa.numero || '',
-      complemento: empresa.complemento || '',
-      bairro: empresa.bairro || '',
-      cidade: empresa.cidade || '',
-      uf: empresa.uf || '',
-      cep: empresa.cep ? maskCEP(empresa.cep) : '',
-      horario_funcionamento: empresa.horario_funcionamento || '',
-      logo_url: empresa.logo_url || '',
-    });
+    setForm(empresaToForm(empresa));
     setLogoPreview(empresa.logo_url || null);
     setLogoError(false);
     setDirty(false);
@@ -385,13 +411,27 @@ function OrdensServicoCategory({ showToast }) {
 
   const set = (field, value) => { setCfg(p => ({ ...p, [field]: value })); setDirty(true); };
 
+  useEffect(() => {
+    let alive = true;
+    loadCategoria('ordens-servico').then(dados => {
+      if (alive && dados) setCfg(prev => ({ ...prev, ...dados }));
+    });
+    return () => { alive = false; };
+  }, []);
+
   const handleSave = async () => {
     setSaving(true);
-    await new Promise(r => setTimeout(r, 500));
-    setDirty(false);
-    setSaving(false);
-    setFeedback({ type: 'success', message: 'Configurações de OS salvas.' });
-    showToast('Configurações de OS salvas!');
+    try {
+      await saveCategoria('ordens-servico', cfg);
+      setDirty(false);
+      setFeedback({ type: 'success', message: 'Configurações de OS salvas.' });
+      showToast('Configurações de OS salvas!');
+    } catch (err) {
+      setFeedback({ type: 'error', message: err.message || 'Não foi possível salvar.' });
+      showToast('Erro ao salvar as configurações.', 'error');
+    } finally {
+      setSaving(false);
+    }
   };
   const handleDiscard = () => {
     if (!window.confirm('Descartar alterações?')) return;
@@ -515,13 +555,27 @@ function EstoqueComprasCategory({ showToast }) {
 
   const set = (field, value) => { setCfg(p => ({ ...p, [field]: value })); setDirty(true); };
 
+  useEffect(() => {
+    let alive = true;
+    loadCategoria('estoque-compras').then(dados => {
+      if (alive && dados) setCfg(prev => ({ ...prev, ...dados }));
+    });
+    return () => { alive = false; };
+  }, []);
+
   const handleSave = async () => {
     setSaving(true);
-    await new Promise(r => setTimeout(r, 500));
-    setDirty(false);
-    setSaving(false);
-    setFeedback({ type: 'success', message: 'Configurações de estoque salvas.' });
-    showToast('Configurações de estoque salvas!');
+    try {
+      await saveCategoria('estoque-compras', cfg);
+      setDirty(false);
+      setFeedback({ type: 'success', message: 'Configurações de estoque salvas.' });
+      showToast('Configurações de estoque salvas!');
+    } catch (err) {
+      setFeedback({ type: 'error', message: err.message || 'Não foi possível salvar.' });
+      showToast('Erro ao salvar as configurações.', 'error');
+    } finally {
+      setSaving(false);
+    }
   };
   const handleDiscard = () => {
     if (!window.confirm('Descartar alterações?')) return;
@@ -646,13 +700,27 @@ function FinanceiroCategory({ showToast }) {
     setDirty(true);
   };
 
+  useEffect(() => {
+    let alive = true;
+    loadCategoria('financeiro').then(dados => {
+      if (alive && dados) setCfg(prev => ({ ...prev, ...dados }));
+    });
+    return () => { alive = false; };
+  }, []);
+
   const handleSave = async () => {
     setSaving(true);
-    await new Promise(r => setTimeout(r, 500));
-    setDirty(false);
-    setSaving(false);
-    setFeedback({ type: 'success', message: 'Configurações financeiras salvas.' });
-    showToast('Configurações financeiras salvas!');
+    try {
+      await saveCategoria('financeiro', cfg);
+      setDirty(false);
+      setFeedback({ type: 'success', message: 'Configurações financeiras salvas.' });
+      showToast('Configurações financeiras salvas!');
+    } catch (err) {
+      setFeedback({ type: 'error', message: err.message || 'Não foi possível salvar.' });
+      showToast('Erro ao salvar as configurações.', 'error');
+    } finally {
+      setSaving(false);
+    }
   };
   const handleDiscard = () => {
     if (!window.confirm('Descartar alterações?')) return;
@@ -749,13 +817,27 @@ function NotificacoesCategory({ showToast }) {
     setDirty(true);
   };
 
+  useEffect(() => {
+    let alive = true;
+    loadCategoria('notificacoes').then(dados => {
+      if (alive && dados) setEvents(prev => ({ ...prev, ...dados }));
+    });
+    return () => { alive = false; };
+  }, []);
+
   const handleSave = async () => {
     setSaving(true);
-    await new Promise(r => setTimeout(r, 500));
-    setDirty(false);
-    setSaving(false);
-    setFeedback({ type: 'success', message: 'Configurações de notificação salvas.' });
-    showToast('Notificações configuradas!');
+    try {
+      await saveCategoria('notificacoes', events);
+      setDirty(false);
+      setFeedback({ type: 'success', message: 'Configurações de notificação salvas.' });
+      showToast('Notificações configuradas!');
+    } catch (err) {
+      setFeedback({ type: 'error', message: err.message || 'Não foi possível salvar.' });
+      showToast('Erro ao salvar as configurações.', 'error');
+    } finally {
+      setSaving(false);
+    }
   };
   const handleDiscard = () => {
     if (!window.confirm('Descartar alterações?')) return;
@@ -835,14 +917,36 @@ function PreferenciasCategory({ showToast }) {
 
   const set = (field, value) => { setPrefs(p => ({ ...p, [field]: value })); setDirty(true); };
 
+  useEffect(() => {
+    let alive = true;
+    loadCategoria('preferencias').then(dados => {
+      if (alive && dados) setPrefs(prev => ({ ...prev, ...dados, theme: themePreference || prev.theme }));
+    });
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleSave = async () => {
     setSaving(true);
-    if (prefs.theme !== themePreference) setThemePreference(prefs.theme);
-    await new Promise(r => setTimeout(r, 300));
-    setDirty(false);
-    setSaving(false);
-    setFeedback({ type: 'success', message: 'Preferências salvas.' });
-    showToast('Preferências atualizadas!');
+    try {
+      await saveCategoria('preferencias', prefs);
+      await apiRequest('/preferencias', {
+        method: 'PUT',
+        body: JSON.stringify({
+          densidade_tabela: prefs.tableDensity,
+          linhas_por_pagina: Number(prefs.rowsPerPage),
+        }),
+      });
+      if (prefs.theme !== themePreference) setThemePreference(prefs.theme);
+      setDirty(false);
+      setFeedback({ type: 'success', message: 'Preferências salvas.' });
+      showToast('Preferências atualizadas!');
+    } catch (err) {
+      setFeedback({ type: 'error', message: err.message || 'Não foi possível salvar as preferências.' });
+      showToast('Erro ao salvar as preferências.', 'error');
+    } finally {
+      setSaving(false);
+    }
   };
   const handleDiscard = () => {
     if (!window.confirm('Descartar alterações?')) return;

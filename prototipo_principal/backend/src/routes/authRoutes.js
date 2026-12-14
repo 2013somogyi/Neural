@@ -45,7 +45,30 @@ router.get('/me', authMiddleware, async (req, res) => {
       email: req.ctx.usuario.email,
       perfil: toApiRole(req.ctx.perfil)
     },
-    empresa: req.ctx.empresa,
+    // Empresa no formato que o frontend usa. Antes ia a linha crua do
+    // JOIN: sem logo_url, com o e-mail do usuário no lugar do da
+    // empresa e CNPJ/telefone só nos nomes *_normalizado — por isso o
+    // logotipo (e CNPJ/telefone) sumiam ao atualizar a página.
+    empresa: {
+      id_empresa: req.ctx.empresa.id_empresa,
+      nome: req.ctx.empresa.nome,
+      nome_juridico: req.ctx.empresa.nome_juridico,
+      cnpj: req.ctx.empresa.cnpj_normalizado || '',
+      cnpj_normalizado: req.ctx.empresa.cnpj_normalizado,
+      email: req.ctx.empresa.empresa_email,
+      telefone: req.ctx.empresa.telefone_normalizado || '',
+      telefone_normalizado: req.ctx.empresa.telefone_normalizado,
+      logradouro: req.ctx.empresa.logradouro,
+      numero: req.ctx.empresa.numero,
+      complemento: req.ctx.empresa.complemento,
+      bairro: req.ctx.empresa.bairro,
+      cidade: req.ctx.empresa.cidade,
+      uf: req.ctx.empresa.uf,
+      cep: req.ctx.empresa.cep,
+      horario_funcionamento: req.ctx.empresa.horario_funcionamento,
+      modelo_estoque: req.ctx.empresa.modelo_estoque,
+      logo_url: req.ctx.empresa.logo_url || null
+    },
     plano: plan,
     features: plan?.features || { dashboard: false, estoque: false },
     uso: {
