@@ -273,7 +273,7 @@ export function TecnicosTab({ showToast }) {
               </button>
             </div>
             <div className="modal-body">
-              <form onSubmit={handleSave} className="form-grid text-xs">
+              <form id="form-tecnico" onSubmit={handleSave} className="form-grid text-xs">
                 <div className="form-field">
                   <label className="form-label form-label-required">Nome Completo</label>
                   <input type="text" className="input-dorfic w-full" required autoComplete="name"
@@ -334,7 +334,7 @@ export function TecnicosTab({ showToast }) {
                 : <div />}
               <div className="flex gap-2">
                 <button type="button" onClick={() => setShowModal(false)} className="btn-dorfic-secondary px-6 py-2">Cancelar</button>
-                <button type="button" onClick={e => handleSave(e)} className="btn-dorfic px-8 py-2">Salvar</button>
+                <button type="submit" form="form-tecnico" className="btn-dorfic px-8 py-2">Salvar</button>
               </div>
             </div>
           </div>

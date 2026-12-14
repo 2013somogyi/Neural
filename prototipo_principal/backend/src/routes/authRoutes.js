@@ -36,12 +36,12 @@ router.get('/me', authMiddleware, async (req, res) => {
       WHERE id_empresa = ? AND aberta_em >= ? AND aberta_em < ?`,
     [req.ctx.id_empresa, startUtc, endUtc]
   );
-  const plan = req.ctx.perfil === 'MASTER' ? null : getPlan(req.ctx.plano);
+  const plan = req.ctx.perfil === 'MASTER' ? getPlan('PRO') : getPlan(req.ctx.plano);
   res.json({
     user: {
       id_usuario: req.ctx.id_usuario,
       id_empresa: req.ctx.id_empresa,
-      nome: req.ctx.usuario.nome,
+      nome: req.ctx.usuario.usuario_nome,
       email: req.ctx.usuario.email,
       perfil: toApiRole(req.ctx.perfil)
     },
@@ -70,7 +70,9 @@ router.get('/me', authMiddleware, async (req, res) => {
       logo_url: req.ctx.empresa.logo_url || null
     },
     plano: plan,
-    features: plan?.features || { dashboard: false, estoque: false },
+    features: req.ctx.perfil === 'MASTER'
+      ? { dashboard: true, estoque: true }
+      : (plan?.features || { dashboard: false, estoque: false }),
     uso: {
       usado: Number(usageRows[0]?.total || 0),
       limite: plan?.limite_os_mes || null
@@ -177,7 +179,7 @@ router.post('/register-company', async (req, res) => {
           empresa.uf.trim().toUpperCase(),
           digitsOnly(empresa.cep),
           empresa.horario_funcionamento?.trim() || null,
-          empresa.modelo_estoque || 'Com Estoque'
+          empresa.modelo_estoque || 'Sem Estoque'
         ]
       );
       const passwordHash = bcrypt.hashSync(adm.senha, 12);

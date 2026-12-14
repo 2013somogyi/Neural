@@ -1,10 +1,10 @@
 const express = require('express');
 const db = require('../db/database');
 const { authMiddleware, requireRoles } = require('../middleware/auth');
-const { requireFeature } = require('../middleware/subscription');
+const { requireFeature, requireActiveSubscription } = require('../middleware/subscription');
 
 const router = express.Router();
-router.use(authMiddleware, requireRoles('Admin'), requireFeature('dashboard'));
+router.use(authMiddleware, requireActiveSubscription, requireRoles('Admin'), requireFeature('dashboard'));
 
 router.get('/', async (req, res) => {
   const companyId = req.user.id_empresa;
@@ -18,7 +18,7 @@ router.get('/', async (req, res) => {
     ),
     db.query(
       `SELECT COUNT(*) AS qtdOS,
-              COALESCE(SUM(CASE WHEN status = 'Concluída' THEN valor_liquido ELSE 0 END), 0) AS faturamentoTotal,
+              COALESCE(SUM(CASE WHEN status = 'Concluída' AND tipo_documento = 'OS' THEN valor_liquido ELSE 0 END), 0) AS faturamentoTotal,
               COALESCE(SUM(CASE WHEN status = 'Concluída'
                 AND data_fim_garantia >= CURRENT_DATE THEN 1 ELSE 0 END), 0) AS garantiasAtivas,
               COALESCE(SUM(CASE WHEN status NOT IN ('Concluída', 'Cancelada') THEN 1 ELSE 0 END), 0) AS osEmAberto,
@@ -38,7 +38,7 @@ router.get('/', async (req, res) => {
     ),
     db.query(
       `SELECT COUNT(*) AS totalPecas,
-              COALESCE(SUM(CASE WHEN saldo_disponivel <= estoque_minimo THEN 1 ELSE 0 END), 0) AS itensAbaixoMinimo
+              COALESCE(SUM(CASE WHEN saldo_disponivel < estoque_minimo THEN 1 ELSE 0 END), 0) AS itensAbaixoMinimo
          FROM itens_estoque
         WHERE id_empresa = ? AND ativo::text IN ('1', 'true')`,
       [companyId]
@@ -60,6 +60,7 @@ router.get('/', async (req, res) => {
          FROM ordens_servico
         WHERE id_empresa = ?
           AND status = 'Concluída'
+          AND tipo_documento = 'OS'
           AND excluida_em IS NULL
           AND concluida_em >= DATE_FORMAT(DATE_SUB(CURRENT_DATE, INTERVAL 5 MONTH), '%Y-%m-01')
           AND concluida_em < DATE_ADD(LAST_DAY(CURRENT_DATE), INTERVAL 1 DAY)

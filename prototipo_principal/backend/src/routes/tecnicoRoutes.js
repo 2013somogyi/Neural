@@ -2,10 +2,11 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const db = require('../db/database');
 const { authMiddleware, requireRoles } = require('../middleware/auth');
+const { requireActiveSubscription } = require('../middleware/subscription');
 const { normalizeBrazilianPhone } = require('../utils/normalization');
 
 const router = express.Router();
-router.use(authMiddleware);
+router.use(authMiddleware, requireActiveSubscription);
 
 const technicianSelect = `SELECT f.id_funcionario AS id_tecnico, f.id_empresa,
                                  u.id_usuario, u.nome, u.login_normalizado AS login,
@@ -33,12 +34,13 @@ function validateSalary(value) {
 
 router.get('/opcoes', authMiddleware, async (req, res) => {
   const rows = await db.query(
-    `SELECT f.id_funcionario AS id, u.nome
+    `SELECT f.id_funcionario AS id, f.id_funcionario AS id_tecnico, u.nome
        FROM funcionarios f
        JOIN usuarios u ON u.id_empresa=f.id_empresa AND u.id_usuario=f.id_usuario
       WHERE f.id_empresa=?
         AND f.ativo::text IN ('1', 'true')
         AND u.ativo::text IN ('1', 'true')
+        AND u.perfil = 'TECNICO'
       ORDER BY u.nome`,
     [req.user.id_empresa]
   );
@@ -51,9 +53,9 @@ router.get('/', requireRoles('Admin'), async (req, res) => {
     `${technicianSelect}
       WHERE f.id_empresa = ?
         AND (f.ativo::text IN ('1', 'true')) = (? = 1)
-        AND u.ativo::text IN ('1', 'true')
+        AND (? = 0 OR u.ativo::text IN ('1', 'true'))
       ORDER BY u.nome`,
-    [req.user.id_empresa, active]
+    [req.user.id_empresa, active, active]
   );
   res.json(technicians);
 });

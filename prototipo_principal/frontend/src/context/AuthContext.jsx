@@ -21,7 +21,43 @@ export function AuthProvider({ children }) {
   const [plano, setPlano] = useState(null);
   const [features, setFeatures] = useState({ dashboard: false, estoque: false });
   const [uso, setUso] = useState({ usado: 0, limite: null });
-  const [preferencias, setPreferencias] = useState({ densidade_tabela: 'normal', linhas_por_pagina: 20 });
+  const [preferencias, setPreferencias] = useState({
+    densidade_tabela: 'normal', linhas_por_pagina: 20,
+    timezone: 'America/Sao_Paulo', dateFormat: 'DD/MM/YYYY',
+  });
+
+  const loadPreferencias = async () => {
+    try {
+      const [tabela, categoria] = await Promise.all([
+        apiRequest('/preferencias').catch(() => null),
+        apiRequest('/configuracoes/preferencias').catch(() => null),
+      ]);
+      setPreferencias(prev => ({
+        ...prev,
+        ...(categoria?.dados?.timezone ? { timezone: categoria.dados.timezone } : {}),
+        ...(categoria?.dados?.dateFormat ? { dateFormat: categoria.dados.dateFormat } : {}),
+        ...(categoria?.dados?.tableDensity ? { densidade_tabela: categoria.dados.tableDensity } : {}),
+        ...(categoria?.dados?.rowsPerPage ? { linhas_por_pagina: Number(categoria.dados.rowsPerPage) } : {}),
+        ...(tabela?.densidade_tabela ? { densidade_tabela: tabela.densidade_tabela } : {}),
+        ...(tabela?.linhas_por_pagina ? { linhas_por_pagina: Number(tabela.linhas_por_pagina) } : {}),
+      }));
+    } catch { /* preferências são cosméticas; mantém padrão */ }
+  };
+
+  const applySession = (data) => {
+    setUser(data.user);
+    setEmpresa(data.empresa);
+    setPlano(data.plano);
+    setFeatures(data.features);
+    setUso(data.uso);
+    loadPreferencias();
+  };
+
+  const refreshSession = async () => {
+    const data = await apiRequest('/auth/me');
+    applySession(data);
+    return data;
+  };
 
   useEffect(() => {
     const restore = async () => {
@@ -40,11 +76,7 @@ export function AuthProvider({ children }) {
             8000
           ))
         ]);
-        setUser(data.user);
-        setEmpresa(data.empresa);
-        setPlano(data.plano);
-        setFeatures(data.features);
-        setUso(data.uso);
+        applySession(data);
       } catch (error) {
         if (error.status === 401) setAuthToken(null);
       } finally {
@@ -62,6 +94,10 @@ export function AuthProvider({ children }) {
     const saved = localStorage.getItem(userThemeKey);
     setThemePreference(['light', 'dark', 'system'].includes(saved) ? saved : 'system');
   }, [userThemeKey]);
+
+  useEffect(() => {
+    document.documentElement.dataset.tableDensity = preferencias.densidade_tabela || 'normal';
+  }, [preferencias.densidade_tabela]);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
@@ -104,12 +140,14 @@ export function AuthProvider({ children }) {
     });
 
     setAuthToken(data.token);
-    const me = await apiRequest('/auth/me');
-    setUser(me.user);
-    setEmpresa(me.empresa);
-    setPlano(me.plano);
-    setFeatures(me.features);
-    setUso(me.uso);
+    try {
+      const me = await apiRequest('/auth/me');
+      applySession(me);
+    } catch (error) {
+      // Sem sessão válida não deixa token órfão para a próxima abertura.
+      setAuthToken(null);
+      throw error;
+    }
     return data;
   };
 
@@ -169,7 +207,8 @@ export function AuthProvider({ children }) {
       setThemePreference: updateThemePreference,
       login,
       registerCompany,
-      logout
+      logout,
+      refreshSession
     }}>
       {children}
     </AuthContext.Provider>

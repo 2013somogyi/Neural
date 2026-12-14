@@ -53,6 +53,24 @@ router.put('/:categoria', requirePermission('configuracoes', 'update'), async (r
   if (!dados || typeof dados !== 'object' || Array.isArray(dados)) {
     return res.status(422).json({ code: 'VALIDATION_ERROR', message: 'Dados de configuração inválidos.' });
   }
+  // Tipos validados: config com tipo errado quebrava outras rotas
+  // (ex.: estoqueMinimoGlobal "abc" impedia cadastrar peça).
+  const boolFields = ['numeracaoAutomatica', 'permitirDescontoOrcamento',
+    'exigirIdentificacaoEquipamento', 'exigirDescricaoProblema',
+    'controlarEstoque', 'permitirEstoqueNegativo', 'permitirDescontoOS'];
+  const numFields = ['garantiaServicoDias', 'garantiaPecasDias',
+    'validadeOrcamentoDias', 'estoqueMinimoGlobal', 'margemLucroDefault', 'rowsPerPage'];
+  for (const field of boolFields) {
+    if (dados[field] !== undefined && typeof dados[field] !== 'boolean') {
+      return res.status(422).json({ code: 'VALIDATION_ERROR', message: `Configuração ${field} deve ser verdadeira ou falsa.` });
+    }
+  }
+  for (const field of numFields) {
+    if (dados[field] !== undefined && !Number.isFinite(Number(dados[field]))) {
+      return res.status(422).json({ code: 'VALIDATION_ERROR', message: `Configuração ${field} deve ser um número.` });
+    }
+    if (dados[field] !== undefined) dados[field] = Number(dados[field]);
+  }
   const serialized = JSON.stringify(dados);
   if (serialized.length > MAX_DADOS_LENGTH) {
     return res.status(422).json({ code: 'VALIDATION_ERROR', message: 'Configuração muito grande.' });

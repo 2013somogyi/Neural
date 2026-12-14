@@ -40,7 +40,7 @@ export function LandingView({ plans, onNavigate, onChoosePlan }) {
         <nav className="landing-nav" aria-label="Navegação principal">
           <a href="#recursos">Recursos</a>
           <a href="#planos">Planos</a>
-          <a href="#contato">Contato</a>
+          <a href="#contato">Começar</a>
         </nav>
 
         <div className="landing-header-actions">

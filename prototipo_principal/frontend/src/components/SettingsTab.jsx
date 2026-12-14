@@ -44,12 +44,33 @@ function isUsableLogoSrc(src) {
 // (/api/configuracoes/:categoria). Antes o "salvar" era só um timer no
 // navegador com toast de sucesso — nada chegava ao banco.
 async function loadCategoria(categoria) {
-  try {
-    const r = await apiRequest(`/configuracoes/${categoria}`);
-    return r?.dados || null;
-  } catch {
-    return null; // sem dados salvos (ou migration pendente): usa o padrão
-  }
+  const r = await apiRequest(`/configuracoes/${categoria}`);
+  return r?.dados || null;
+}
+
+// Carrega a categoria, guarda snapshot p/ o "Descartar" restaurar de
+// verdade e avisa se a leitura falhar (antes qualquer erro virava
+// "sem dados" e o usuário podia salvar por cima sem saber).
+function useCategoriaSnapshot(categoria, apply, setFeedback) {
+  const snapshotRef = useRef(null);
+  useEffect(() => {
+    let alive = true;
+    loadCategoria(categoria)
+      .then(dados => {
+        if (!alive) return;
+        apply(prev => {
+          const merged = dados ? { ...prev, ...dados } : prev;
+          snapshotRef.current = merged;
+          return merged;
+        });
+      })
+      .catch(err => {
+        if (alive) setFeedback({ type: 'error', message: `Não foi possível carregar as configurações salvas: ${err.message || 'erro de leitura.'}` });
+      });
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return snapshotRef;
 }
 
 async function saveCategoria(categoria, dados) {
@@ -146,6 +167,10 @@ function FeedbackBanner({ type, message, onClose }) {
 }
 
 function DirtyBar({ dirty, saving, onSave, onDiscard }) {
+  useEffect(() => {
+    window.__neuralSettingsDirty = dirty;
+    return () => { window.__neuralSettingsDirty = false; };
+  }, [dirty]);
   if (!dirty) return null;
   return (
     <div className="dirty-bar" role="status">
@@ -399,7 +424,6 @@ function OrdensServicoCategory({ showToast }) {
   const [feedback, setFeedback] = useState(null);
   const [cfg, setCfg] = useState({
     numeracaoAutomatica: true,
-    garantiaPecasDias: 90,
     garantiaServicoDias: 90,
     validadeOrcamentoDias: 15,
     permitirDescontoOrcamento: true,
@@ -411,18 +435,13 @@ function OrdensServicoCategory({ showToast }) {
 
   const set = (field, value) => { setCfg(p => ({ ...p, [field]: value })); setDirty(true); };
 
-  useEffect(() => {
-    let alive = true;
-    loadCategoria('ordens-servico').then(dados => {
-      if (alive && dados) setCfg(prev => ({ ...prev, ...dados }));
-    });
-    return () => { alive = false; };
-  }, []);
+  const snapshotRef = useCategoriaSnapshot('ordens-servico', setCfg, setFeedback);
 
   const handleSave = async () => {
     setSaving(true);
     try {
       await saveCategoria('ordens-servico', cfg);
+      snapshotRef.current = cfg;
       setDirty(false);
       setFeedback({ type: 'success', message: 'Configurações de OS salvas.' });
       showToast('Configurações de OS salvas!');
@@ -435,6 +454,7 @@ function OrdensServicoCategory({ showToast }) {
   };
   const handleDiscard = () => {
     if (!window.confirm('Descartar alterações?')) return;
+    if (snapshotRef.current) setCfg(snapshotRef.current);
     setDirty(false);
   };
 
@@ -455,12 +475,8 @@ function OrdensServicoCategory({ showToast }) {
 
       <SettingCard title="Garantias" description="Prazos padrão aplicados quando não informados manualmente.">
         <div className="settings-grid-2">
-          <FieldRow label="Garantia de peças (dias)" htmlFor="os-gar-pecas">
-            <input id="os-gar-pecas" type="number" min={0} max={3650} className="input-dorfic w-full text-sm"
-              value={cfg.garantiaPecasDias} onChange={e => set('garantiaPecasDias', Number(e.target.value))} />
-          </FieldRow>
-          <FieldRow label="Garantia de mão de obra (dias)" htmlFor="os-gar-serv">
-            <input id="os-gar-serv" type="number" min={0} max={3650} className="input-dorfic w-full text-sm"
+          <FieldRow label="Garantia padrão da OS (dias)" htmlFor="os-gar-serv">
+            <input id="os-gar-serv" type="number" min={0} max={365} className="input-dorfic w-full text-sm"
               value={cfg.garantiaServicoDias} onChange={e => set('garantiaServicoDias', Number(e.target.value))} />
           </FieldRow>
         </div>
@@ -513,19 +529,19 @@ function OrdensServicoCategory({ showToast }) {
           ))}
         </div>
         <p className="text-xs text-[var(--text-secondary)] mt-2">
-          A ordem e os nomes dos estágios são fixos. Personalizações avançadas requerem configuração do backend.
+          A ordem e os nomes dos estágios são fixos do sistema; as transições permitidas aparecem na edição da OS.
         </p>
       </SettingCard>
 
-      <SettingCard title="Impressão e documentos" description="Texto exibido no rodapé e termos padrão das OS.">
+      <SettingCard title="Impressão e documentos" description="Texto exibido no rodapé dos relatórios em PDF e termos padrão.">
         <FieldRow label="Rodapé de impressão" htmlFor="os-rodape">
           <textarea id="os-rodape" rows={2} className="input-dorfic w-full text-sm resize-none"
             value={cfg.rodapeImpressao} onChange={e => set('rodapeImpressao', e.target.value)}
-            placeholder="Texto exibido no rodapé de cada OS impressa." />
+            placeholder="Texto exibido no rodapé dos relatórios em PDF." />
         </FieldRow>
         <div className="mt-3">
           <FieldRow label="Termos e condições padrão" htmlFor="os-termos"
-            hint="Exibido no verso da OS ou no orçamento enviado ao cliente.">
+            hint="Exibido no rodapé dos relatórios em PDF, junto da validade do orçamento.">
             <textarea id="os-termos" rows={4} className="input-dorfic w-full text-sm resize-y"
               value={cfg.termosPadrao} onChange={e => set('termosPadrao', e.target.value)}
               placeholder="Ex.: Equipamentos não retirados em 90 dias…" />
@@ -543,30 +559,19 @@ function EstoqueComprasCategory({ showToast }) {
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState(null);
   const [cfg, setCfg] = useState({
-    controlarEstoque: true,
-    permitirEstoqueNegativo: false,
     estoqueMinimoGlobal: 2,
-    reservaAutomatica: true,
-    gatilhoDeducao: 'aprovacao',
-    permitirComprasDiretas: true,
-    exigirFornecedorComprasDiretas: false,
     metodoCusto: 'media',
   });
 
   const set = (field, value) => { setCfg(p => ({ ...p, [field]: value })); setDirty(true); };
 
-  useEffect(() => {
-    let alive = true;
-    loadCategoria('estoque-compras').then(dados => {
-      if (alive && dados) setCfg(prev => ({ ...prev, ...dados }));
-    });
-    return () => { alive = false; };
-  }, []);
+  const snapshotRef = useCategoriaSnapshot('estoque-compras', setCfg, setFeedback);
 
   const handleSave = async () => {
     setSaving(true);
     try {
       await saveCategoria('estoque-compras', cfg);
+      snapshotRef.current = cfg;
       setDirty(false);
       setFeedback({ type: 'success', message: 'Configurações de estoque salvas.' });
       showToast('Configurações de estoque salvas!');
@@ -579,6 +584,7 @@ function EstoqueComprasCategory({ showToast }) {
   };
   const handleDiscard = () => {
     if (!window.confirm('Descartar alterações?')) return;
+    if (snapshotRef.current) setCfg(snapshotRef.current);
     setDirty(false);
   };
 
@@ -587,79 +593,19 @@ function EstoqueComprasCategory({ showToast }) {
       <FeedbackBanner {...feedback} onClose={() => setFeedback(null)} />
       <DirtyBar dirty={dirty} saving={saving} onSave={handleSave} onDiscard={handleDiscard} />
 
-      <SettingCard title="Controle de estoque" description="Defina como o estoque físico de peças é gerenciado.">
-        <SwitchRow
-          id="est-controlar"
-          label="Ativar controle de estoque"
-          description="Quando desativado, peças são adicionadas às OS sem movimentar saldos."
-          checked={cfg.controlarEstoque}
-          onChange={v => set('controlarEstoque', v)}
-        />
-        <div className={`mt-3 space-y-1 ${!cfg.controlarEstoque ? 'opacity-50 pointer-events-none' : ''}`}>
-          <SwitchRow
-            id="est-negativo"
-            label="Permitir estoque negativo"
-            description="Permite registrar saídas mesmo com saldo zero. Útil para ajustes reativos."
-            checked={cfg.permitirEstoqueNegativo}
-            onChange={v => set('permitirEstoqueNegativo', v)}
-            disabled={!cfg.controlarEstoque}
-          />
-        </div>
-        <div className={`mt-4 ${!cfg.controlarEstoque ? 'opacity-50 pointer-events-none' : ''}`}>
-          <FieldRow label="Estoque mínimo global padrão (unidades)" htmlFor="est-min"
-            hint="Usado como valor padrão ao cadastrar novas peças.">
-            <input id="est-min" type="number" min={0} className="input-dorfic w-full text-sm"
-              value={cfg.estoqueMinimoGlobal} disabled={!cfg.controlarEstoque}
-              onChange={e => set('estoqueMinimoGlobal', Number(e.target.value))} />
-          </FieldRow>
-        </div>
+      <SettingCard title="Controle de estoque" description="O saldo nunca fica negativo: saídas acima do saldo são bloqueadas.">
+        <FieldRow label="Estoque mínimo global padrão (unidades)" htmlFor="est-min"
+          hint="Usado como valor padrão ao cadastrar novas peças.">
+          <input id="est-min" type="number" min={0} className="input-dorfic w-full text-sm"
+            value={cfg.estoqueMinimoGlobal}
+            onChange={e => set('estoqueMinimoGlobal', Number(e.target.value))} />
+        </FieldRow>
       </SettingCard>
 
-      <SettingCard title="Reserva e dedução de peças" description="Como as peças são reservadas e baixadas ao associá-las a uma OS.">
-        <div className={`space-y-1 ${!cfg.controlarEstoque ? 'opacity-50 pointer-events-none' : ''}`}>
-          <SwitchRow
-            id="est-reserva"
-            label="Reserva automática ao adicionar peça à OS"
-            description="O saldo disponível é bloqueado imediatamente ao associar a peça, evitando venda dupla."
-            checked={cfg.reservaAutomatica}
-            onChange={v => set('reservaAutomatica', v)}
-            disabled={!cfg.controlarEstoque}
-          />
-        </div>
-        <div className={`mt-4 ${!cfg.controlarEstoque ? 'opacity-50 pointer-events-none' : ''}`}>
-          <FieldRow label="Gatilho de dedução do estoque" htmlFor="est-gatilho"
-            hint="Momento em que a saída é registrada de forma definitiva no saldo físico.">
-            <select id="est-gatilho" className="input-dorfic w-full text-sm" disabled={!cfg.controlarEstoque}
-              value={cfg.gatilhoDeducao} onChange={e => set('gatilhoDeducao', e.target.value)}>
-              <option value="abertura">Ao adicionar item à OS</option>
-              <option value="aprovacao">Na aprovação da OS</option>
-              <option value="conclusao">Na conclusão da OS</option>
-            </select>
-          </FieldRow>
-        </div>
-      </SettingCard>
-
-      <SettingCard title="Compras e custeio" description="Fluxo de compras e cálculo do custo de peças.">
-        <SwitchRow
-          id="est-compra-direta"
-          label="Permitir compras diretas vinculadas a OS"
-          description="Permite solicitar peças via compra direta de um fornecedor ao adicioná-las a uma OS."
-          checked={cfg.permitirComprasDiretas}
-          onChange={v => set('permitirComprasDiretas', v)}
-        />
-        <div className={`mt-1 ${!cfg.permitirComprasDiretas ? 'opacity-50 pointer-events-none' : ''}`}>
-          <SwitchRow
-            id="est-forn-obrig"
-            label="Exigir seleção de fornecedor em compras diretas"
-            description="Bloqueia a criação de compra direta sem selecionar um fornecedor cadastrado."
-            checked={cfg.exigirFornecedorComprasDiretas}
-            onChange={v => set('exigirFornecedorComprasDiretas', v)}
-            disabled={!cfg.permitirComprasDiretas}
-          />
-        </div>
-        <div className="mt-4">
+      <SettingCard title="Custeio" description="Cálculo do custo das peças nas entradas de estoque.">
+        <div>
           <FieldRow label="Método de custo de peças" htmlFor="est-custo"
-            hint="Critério usado para valorizar o custo das peças nas OS.">
+            hint="Critério usado ao registrar uma entrada com custo unitário informado.">
             <select id="est-custo" className="input-dorfic w-full text-sm"
               value={cfg.metodoCusto} onChange={e => set('metodoCusto', e.target.value)}>
               <option value="media">Custo médio</option>
@@ -674,44 +620,24 @@ function EstoqueComprasCategory({ showToast }) {
 
 // ─── CATEGORY 4: Financeiro ──────────────────────────────────────────────────
 
-const PAYMENT_METHODS = [
-  { id: 'pix', label: 'PIX', taxa: '0%', prazo: 'Imediato' },
-  { id: 'dinheiro', label: 'Dinheiro', taxa: '0%', prazo: 'Imediato' },
-  { id: 'cartao_debito', label: 'Cartão de débito', taxa: '1,5%', prazo: '1 dia' },
-  { id: 'cartao_credito', label: 'Cartão de crédito', taxa: '3,0%', prazo: '30 dias' },
-  { id: 'boleto', label: 'Boleto', taxa: '0%', prazo: 'D+2' },
-];
-
 function FinanceiroCategory({ showToast }) {
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState(null);
   const [cfg, setCfg] = useState({
-    gerarContasReceber: true,
-    gerarContasPagar: true,
     margemLucroDefault: 40,
     permitirDescontoOS: true,
-    activePayments: { pix: true, dinheiro: true, cartao_debito: true, cartao_credito: true, boleto: false },
   });
 
   const set = (field, value) => { setCfg(p => ({ ...p, [field]: value })); setDirty(true); };
-  const togglePayment = (id) => {
-    setCfg(p => ({ ...p, activePayments: { ...p.activePayments, [id]: !p.activePayments[id] } }));
-    setDirty(true);
-  };
 
-  useEffect(() => {
-    let alive = true;
-    loadCategoria('financeiro').then(dados => {
-      if (alive && dados) setCfg(prev => ({ ...prev, ...dados }));
-    });
-    return () => { alive = false; };
-  }, []);
+  const snapshotRef = useCategoriaSnapshot('financeiro', setCfg, setFeedback);
 
   const handleSave = async () => {
     setSaving(true);
     try {
       await saveCategoria('financeiro', cfg);
+      snapshotRef.current = cfg;
       setDirty(false);
       setFeedback({ type: 'success', message: 'Configurações financeiras salvas.' });
       showToast('Configurações financeiras salvas!');
@@ -724,6 +650,7 @@ function FinanceiroCategory({ showToast }) {
   };
   const handleDiscard = () => {
     if (!window.confirm('Descartar alterações?')) return;
+    if (snapshotRef.current) setCfg(snapshotRef.current);
     setDirty(false);
   };
 
@@ -731,25 +658,6 @@ function FinanceiroCategory({ showToast }) {
     <div className="space-y-4">
       <FeedbackBanner {...feedback} onClose={() => setFeedback(null)} />
       <DirtyBar dirty={dirty} saving={saving} onSave={handleSave} onDiscard={handleDiscard} />
-
-      <SettingCard title="Lançamentos automáticos" description="Geração automática de registros financeiros ao concluir operações.">
-        <div className="space-y-1">
-          <SwitchRow
-            id="fin-cr"
-            label="Gerar contas a receber automaticamente"
-            description="Cria um lançamento de contas a receber ao concluir uma OS."
-            checked={cfg.gerarContasReceber}
-            onChange={v => set('gerarContasReceber', v)}
-          />
-          <SwitchRow
-            id="fin-cp"
-            label="Gerar contas a pagar automaticamente"
-            description="Cria um lançamento de contas a pagar ao receber uma compra."
-            checked={cfg.gerarContasPagar}
-            onChange={v => set('gerarContasPagar', v)}
-          />
-        </div>
-      </SettingCard>
 
       <SettingCard title="Precificação" description="Margens e descontos aplicados nas vendas.">
         <div className="settings-grid-2">
@@ -770,24 +678,6 @@ function FinanceiroCategory({ showToast }) {
         </div>
       </SettingCard>
 
-      <SettingCard title="Formas de pagamento" description="Ative ou desative formas aceitas. Taxas e prazos são informativos.">
-        <div className="payment-method-list">
-          {PAYMENT_METHODS.map(pm => (
-            <div key={pm.id} className="payment-method-row">
-              <div className="flex-1">
-                <div className="font-semibold text-sm text-[var(--text-primary)]">{pm.label}</div>
-                <div className="text-xs text-[var(--text-secondary)]">Taxa: {pm.taxa} · Prazo: {pm.prazo}</div>
-              </div>
-              <SwitchRow
-                id={`pay-${pm.id}`}
-                label=""
-                checked={cfg.activePayments[pm.id] ?? false}
-                onChange={() => togglePayment(pm.id)}
-              />
-            </div>
-          ))}
-        </div>
-      </SettingCard>
     </div>
   );
 }
@@ -798,10 +688,7 @@ const NOTIFICATION_EVENTS = [
   { id: 'nova_os', label: 'Nova OS criada', group: 'OS' },
   { id: 'os_aprovada', label: 'OS Aprovada', group: 'OS' },
   { id: 'os_concluida', label: 'OS Concluída', group: 'OS' },
-  { id: 'os_vencida', label: 'OS em atraso', group: 'OS' },
   { id: 'estoque_baixo', label: 'Estoque abaixo do mínimo', group: 'Estoque' },
-  { id: 'compra_pendente', label: 'Compra pendente', group: 'Estoque' },
-  { id: 'produto_recebido', label: 'Produto recebido', group: 'Estoque' },
 ];
 
 function NotificacoesCategory({ showToast }) {
@@ -817,18 +704,13 @@ function NotificacoesCategory({ showToast }) {
     setDirty(true);
   };
 
-  useEffect(() => {
-    let alive = true;
-    loadCategoria('notificacoes').then(dados => {
-      if (alive && dados) setEvents(prev => ({ ...prev, ...dados }));
-    });
-    return () => { alive = false; };
-  }, []);
+  const snapshotRef = useCategoriaSnapshot('notificacoes', setEvents, setFeedback);
 
   const handleSave = async () => {
     setSaving(true);
     try {
       await saveCategoria('notificacoes', events);
+      snapshotRef.current = events;
       setDirty(false);
       setFeedback({ type: 'success', message: 'Configurações de notificação salvas.' });
       showToast('Notificações configuradas!');
@@ -841,6 +723,7 @@ function NotificacoesCategory({ showToast }) {
   };
   const handleDiscard = () => {
     if (!window.confirm('Descartar alterações?')) return;
+    if (snapshotRef.current) setEvents(snapshotRef.current);
     setDirty(false);
   };
 
@@ -907,29 +790,21 @@ function PreferenciasCategory({ showToast }) {
   const [feedback, setFeedback] = useState(null);
   const [prefs, setPrefs] = useState({
     theme: themePreference || 'system',
-    language: 'pt-BR',
     timezone: 'America/Sao_Paulo',
     dateFormat: 'DD/MM/YYYY',
-    currency: 'BRL',
     tableDensity: 'normal',
     rowsPerPage: 20,
   });
 
   const set = (field, value) => { setPrefs(p => ({ ...p, [field]: value })); setDirty(true); };
 
-  useEffect(() => {
-    let alive = true;
-    loadCategoria('preferencias').then(dados => {
-      if (alive && dados) setPrefs(prev => ({ ...prev, ...dados, theme: themePreference || prev.theme }));
-    });
-    return () => { alive = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const snapshotRef = useCategoriaSnapshot('preferencias', updater => setPrefs(prev => { const next = updater(prev); return { ...next, theme: themePreference || next.theme }; }), setFeedback);
 
   const handleSave = async () => {
     setSaving(true);
     try {
       await saveCategoria('preferencias', prefs);
+      snapshotRef.current = prefs;
       await apiRequest('/preferencias', {
         method: 'PUT',
         body: JSON.stringify({
@@ -950,7 +825,7 @@ function PreferenciasCategory({ showToast }) {
   };
   const handleDiscard = () => {
     if (!window.confirm('Descartar alterações?')) return;
-    setPrefs(p => ({ ...p, theme: themePreference }));
+    if (snapshotRef.current) setPrefs({ ...snapshotRef.current, theme: themePreference });
     setDirty(false);
   };
 
@@ -978,15 +853,8 @@ function PreferenciasCategory({ showToast }) {
         </div>
       </SettingCard>
 
-      <SettingCard title="Localização" description="Formato de datas, moeda e fuso horário.">
+      <SettingCard title="Localização" description="Formato de datas e fuso horário exibidos no sistema.">
         <div className="settings-grid-2">
-          <FieldRow label="Idioma" htmlFor="pref-lang">
-            <select id="pref-lang" className="input-dorfic w-full text-sm"
-              value={prefs.language} onChange={e => set('language', e.target.value)}>
-              <option value="pt-BR">Português (Brasil)</option>
-              <option value="en-US" disabled>English (US) — em breve</option>
-            </select>
-          </FieldRow>
           <FieldRow label="Fuso horário" htmlFor="pref-tz">
             <select id="pref-tz" className="input-dorfic w-full text-sm"
               value={prefs.timezone} onChange={e => set('timezone', e.target.value)}>
@@ -1002,12 +870,6 @@ function PreferenciasCategory({ showToast }) {
               <option value="DD/MM/YYYY">DD/MM/AAAA</option>
               <option value="MM/DD/YYYY">MM/DD/AAAA</option>
               <option value="YYYY-MM-DD">AAAA-MM-DD</option>
-            </select>
-          </FieldRow>
-          <FieldRow label="Moeda" htmlFor="pref-currency">
-            <select id="pref-currency" className="input-dorfic w-full text-sm"
-              value={prefs.currency} onChange={e => set('currency', e.target.value)}>
-              <option value="BRL">BRL — Real brasileiro</option>
             </select>
           </FieldRow>
         </div>
@@ -1086,6 +948,8 @@ export function SettingsTab({ showToast }) {
   }, [activeId, updateNavFade]);
 
   const selectCategory = (id) => {
+    if (id !== activeId && window.__neuralSettingsDirty
+      && !window.confirm('Há alterações não salvas nesta categoria. Trocar e descartar?')) return;
     setActiveId(id);
     // No mobile/tablet, se a pessoa já rolou o formulário, volta ao topo
     // do painel para a nova categoria começar do início (a faixa de

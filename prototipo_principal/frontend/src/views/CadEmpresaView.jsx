@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { isValidCNPJ, isValidBrazilianPhone, isValidEmail, maskBrazilianDocument, maskBrazilianPhone } from '../utils/validation';
 
-export function CadEmpresaView({ onNavigate, showToast, onSaveTempEmpresa, planoId }) {
+export function CadEmpresaView({ onNavigate, showToast, onSaveTempEmpresa, planoId, tempEmpresa }) {
   const [cepLoading, setCepLoading] = useState(false);
   const [errors, setErrors] = useState({});
   const [empresa, setEmpresaState] = useState({
@@ -17,7 +17,8 @@ export function CadEmpresaView({ onNavigate, showToast, onSaveTempEmpresa, plano
     uf: '',
     cep: '',
     horario_funcionamento: '',
-    modelo_estoque: 'Com Estoque'
+    modelo_estoque: 'Com Estoque',
+    ...(tempEmpresa || {})
   });
 
   useEffect(() => {

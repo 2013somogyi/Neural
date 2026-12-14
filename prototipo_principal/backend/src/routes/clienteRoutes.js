@@ -1,15 +1,16 @@
 const express = require('express');
 const db = require('../db/database');
 const { authMiddleware, requireRoles } = require('../middleware/auth');
+const { requireActiveSubscription } = require('../middleware/subscription');
 const { digitsOnly, isValidCpf, isValidCnpj } = require('../utils/validation');
 const { normalizeBrazilianPhone } = require('../utils/normalization');
 
 const router = express.Router();
-router.use(authMiddleware);
+router.use(authMiddleware, requireActiveSubscription);
 
 const editableFields = [
   'nome_completo', 'cpf_cnpj', 'rg', 'telefone', 'email', 'logradouro',
-  'numero', 'complemento', 'bairro', 'cidade', 'uf', 'cep', 'ponto_referencia'
+  'numero', 'complemento', 'bairro', 'cidade', 'uf', 'cep', 'ponto_referencia', 'detalhes_geral'
 ];
 
 const clientSelect = `SELECT id_cliente, id_empresa, CAST(id_cliente AS CHAR) AS codigo,
@@ -54,7 +55,7 @@ function getClientValues(body, fields) {
 router.get('/', requireRoles('Admin', 'Tecnico', 'Financeiro'), async (req, res) => {
   const search = String(req.query.busca || '').trim();
   const searchType = ['nome', 'telefone', 'codigo'].includes(req.query.tipo) ? req.query.tipo : 'nome';
-  const active = req.query.ativo === '0' && req.user.perfil === 'Admin' ? 0 : 1;
+  const active = req.query.ativo === '0' && ['GERENTE', 'MASTER'].includes(req.user.perfil) ? 0 : 1;
   const conditions = ['id_empresa = ?', 'ativo = ?'];
   const values = [req.user.id_empresa, active];
   if (search) {
@@ -62,8 +63,10 @@ router.get('/', requireRoles('Admin', 'Tecnico', 'Financeiro'), async (req, res)
       ? 'CAST(id_cliente AS CHAR) LIKE ?'
       : searchType === 'telefone'
         ? 'telefone_normalizado LIKE ?'
-        : 'nome LIKE ?');
-    values.push(`%${searchType === 'telefone' ? digitsOnly(search) : search}%`);
+        : 'nome ILIKE ?');
+    const termo = (searchType === 'telefone' ? digitsOnly(search) : search)
+      .replace(/[%_\\]/g, '\\$&');
+    values.push(`%${termo}%`);
   }
   const clients = await db.query(
     `${clientSelect}
@@ -86,6 +89,8 @@ router.get('/:id', requireRoles('Admin', 'Tecnico', 'Financeiro'), async (req, r
 
   const orders = await db.query(
     `SELECT id_os, numero_os, tipo_documento, status, equipamento_tipo,
+            equipamento_marca AS marca, equipamento_modelo AS modelo,
+            relato AS relato_problema,
             valor_liquido, DATE(aberta_em) AS data_abertura
        FROM ordens_servico
       WHERE id_cliente = ? AND id_empresa = ? AND excluida_em IS NULL
@@ -122,8 +127,8 @@ router.post('/', requireRoles('Admin', 'Tecnico'), async (req, res) => {
     const result = await db.query(
       `INSERT INTO clientes
         (id_empresa, nome, cpf_cnpj, rg, telefone_normalizado, email, logradouro,
-         numero, complemento, bairro, cidade, uf, cep, ponto_referencia)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         numero, complemento, bairro, cidade, uf, cep, ponto_referencia, detalhes_geral)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [req.user.id_empresa, ...values]
     );
     const rows = await db.query(
@@ -141,6 +146,9 @@ router.put('/:id', requireRoles('Admin', 'Tecnico'), async (req, res) => {
   const entries = Object.entries(req.body);
   if (!entries.length || entries.some(([field]) => !editableFields.includes(field))) {
     return res.status(400).json({ message: 'A solicitação contém campos vazios ou não permitidos.' });
+  }
+  if (req.body.nome_completo !== undefined && !String(req.body.nome_completo).trim()) {
+    return res.status(400).json({ message: 'Nome do cliente é obrigatório.' });
   }
   if (req.body.cpf_cnpj !== undefined && !normalizeDocument(req.body.cpf_cnpj)) {
     return res.status(400).json({ message: 'Informe um CPF ou CNPJ válido.' });

@@ -1,11 +1,12 @@
 const express = require('express');
 const db = require('../db/database');
 const { authMiddleware, requireRoles } = require('../middleware/auth');
+const { requireActiveSubscription } = require('../middleware/subscription');
 const { digitsOnly, isValidCnpj } = require('../utils/validation');
 const { normalizeBrazilianPhone } = require('../utils/normalization');
 
 const router = express.Router();
-router.use(authMiddleware);
+router.use(authMiddleware, requireActiveSubscription);
 
 const supplierSelect = `SELECT id_fornecedor, id_empresa, nome AS nome_juridico,
                                cnpj_normalizado AS cnpj, produtos,
@@ -74,6 +75,9 @@ router.put('/:id', requireRoles('Tecnico'), async (req, res) => {
   const entries = Object.entries(req.body);
   if (!entries.length || entries.some(([field]) => !allowedFields.includes(field))) {
     return res.status(400).json({ message: 'A solicitação contém campos vazios ou não permitidos.' });
+  }
+  if (req.body.nome_juridico !== undefined && !String(req.body.nome_juridico).trim()) {
+    return res.status(400).json({ message: 'Nome do fornecedor é obrigatório.' });
   }
   if (req.body.cnpj !== undefined && !isValidCnpj(req.body.cnpj)) {
     return res.status(400).json({ message: 'Informe um CNPJ válido.' });

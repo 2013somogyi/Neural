@@ -5,11 +5,12 @@ import { TableFilterPanel } from './TableFilterPanel';
 import { exportToExcel } from '../utils/exportExcel';
 import { formatMoney } from '../utils/format';
 import { useAuth } from '../context/AuthContext';
+import { useVisibleRows } from '../hooks/useVisibleRows';
 import { isValidBrazilianDocument, isValidBrazilianPhone, isValidEmail, maskBrazilianDocument, maskBrazilianPhone } from '../utils/validation';
 
 const clientFields = [
   'nome_completo', 'cpf_cnpj', 'rg', 'telefone', 'email', 'logradouro',
-  'numero', 'complemento', 'bairro', 'cidade', 'uf', 'cep', 'ponto_referencia'
+  'numero', 'complemento', 'bairro', 'cidade', 'uf', 'cep', 'ponto_referencia', 'detalhes_geral'
 ];
 
 export function ClientesTab({ showToast }) {
@@ -47,7 +48,8 @@ export function ClientesTab({ showToast }) {
     cidade: '',
     uf: '',
     cep: '',
-    ponto_referencia: ''
+    ponto_referencia: '',
+    detalhes_geral: ''
   });
 
   const loadClientes = async (term = '', tipo = filtroTipo) => {
@@ -152,7 +154,8 @@ export function ClientesTab({ showToast }) {
       cidade: '',
       uf: '',
       cep: '',
-      ponto_referencia: ''
+      ponto_referencia: '',
+      detalhes_geral: ''
     });
   };
 
@@ -204,6 +207,7 @@ export function ClientesTab({ showToast }) {
     if (formErrors[field]) setFormErrors(prev => ({ ...prev, [field]: '' }));
   };
 
+  const clienteRows = useVisibleRows(clientes);
   const openHistorico = async (c) => {
     try {
       const data = await apiRequest(`/clientes/${c.id_cliente}`);
@@ -224,7 +228,7 @@ export function ClientesTab({ showToast }) {
       await apiRequest(`/clientes/${selectedCliente.id_cliente}`, {
         method: 'DELETE'
       });
-      showToast('Cliente inativado com sucesso!', 'error');
+      showToast('Cliente inativado com sucesso!');
       setShowDeleteModal(false);
       loadClientes(buscaAplicada, filtroTipo);
     } catch (err) {
@@ -318,7 +322,7 @@ export function ClientesTab({ showToast }) {
                   </td>
                 </tr>
               ) : (
-                clientes.map(c => (
+                clienteRows.visible.map(c => (
                   <tr key={c.id_cliente}>
                     <td className="td-id">{c.codigo}</td>
                     <td className="td-name">{c.nome_completo}</td>
@@ -348,6 +352,12 @@ export function ClientesTab({ showToast }) {
         <span>CLIENTES: {String(clientes.length).padStart(3, '0')}</span>
         <span>REGISTROS ATIVOS: {clientes.length}</span>
       </div>
+
+      {clienteRows.hasMore && (
+        <button type="button" onClick={clienteRows.showMore} className="btn-dorfic-secondary w-full px-4 py-2 text-sm">
+          Mostrar mais ({clienteRows.remaining} restantes)
+        </button>
+      )}
 
       {/* MODAL NOVO CLIENTE */}
       {showNovoModal && (
@@ -418,7 +428,7 @@ export function ClientesTab({ showToast }) {
                 {formErrors.telefone && <p className="field-error" id="cliente-telefone-error">{formErrors.telefone}</p>}
               </div>
               <div>
-                <label htmlFor="cliente-email" className="block font-bold text-slate-700 mb-1">E-mail:*</label>
+                <label htmlFor="cliente-email" className="block font-bold text-slate-700 mb-1">E-mail:</label>
                 <input
                   id="cliente-email"
                   type="text"
@@ -514,6 +524,12 @@ export function ClientesTab({ showToast }) {
                   onChange={e => setClienteForm({ ...clienteForm, ponto_referencia: e.target.value })}
                 />
               </div>
+              <div className="md:col-span-2">
+                <label className="block font-bold text-slate-700 mb-1">Detalhes gerais:</label>
+                <textarea className="input-dorfic w-full h-16"
+                  value={clienteForm.detalhes_geral || ''}
+                  onChange={e => setClienteForm({ ...clienteForm, detalhes_geral: e.target.value })} />
+              </div>
               <div className="md:col-span-2 pt-4 flex justify-end gap-3 border-t border-[var(--border-subtle)]">
                 <button type="button" onClick={() => setShowNovoModal(false)} className="btn-dorfic-secondary px-6 py-2">
                   Cancelar
@@ -594,19 +610,38 @@ export function ClientesTab({ showToast }) {
                 {formErrors.telefone && <p className="field-error" id="cliente-edit-telefone-error">{formErrors.telefone}</p>}
               </div>
               <div>
-                <label htmlFor="cliente-edit-email" className="block font-bold text-slate-700 mb-1">E-mail:*</label>
+                <label htmlFor="cliente-edit-email" className="block font-bold text-slate-700 mb-1">E-mail:</label>
                 <input
                   id="cliente-edit-email"
                   type="text"
                   inputMode="email"
                   className="input-dorfic w-full"
-                  required
                   value={clienteForm.email}
                   aria-invalid={Boolean(formErrors.email)}
                   aria-describedby={formErrors.email ? 'cliente-edit-email-error' : undefined}
                   onInput={e => updateClientField('email', e.currentTarget.value)}
                 />
                 {formErrors.email && <p className="field-error" id="cliente-edit-email-error">{formErrors.email}</p>}
+              </div>
+
+              {[
+                ['logradouro', 'Logradouro'], ['numero', 'Número'],
+                ['complemento', 'Complemento'], ['bairro', 'Bairro'],
+                ['cidade', 'Cidade'], ['uf', 'UF'], ['cep', 'CEP'],
+                ['ponto_referencia', 'Ponto de referência']
+              ].map(([field, label]) => (
+                <div key={field}>
+                  <label className="block font-bold text-slate-700 mb-1">{label}:</label>
+                  <input type="text" className="input-dorfic w-full"
+                    value={clienteForm[field] || ''}
+                    onChange={e => setClienteForm({ ...clienteForm, [field]: e.target.value })} />
+                </div>
+              ))}
+              <div className="md:col-span-2">
+                <label className="block font-bold text-slate-700 mb-1">Detalhes gerais:</label>
+                <textarea className="input-dorfic w-full h-16"
+                  value={clienteForm.detalhes_geral || ''}
+                  onChange={e => setClienteForm({ ...clienteForm, detalhes_geral: e.target.value })} />
               </div>
 
               <div className="md:col-span-2 pt-4 flex justify-between gap-3 border-t border-[var(--border-subtle)]">

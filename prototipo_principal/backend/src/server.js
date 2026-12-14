@@ -13,6 +13,7 @@ const masterRoutes = require('./routes/masterRoutes');
 const statusConfigRoutes = require('./routes/statusConfigRoutes');
 const preferenciaRoutes = require('./routes/preferenciaRoutes');
 const configuracaoRoutes = require('./routes/configuracaoRoutes');
+const notificacaoRoutes = require('./routes/notificacaoRoutes');
 const db = require('./db/database');
 
 const app = express();
@@ -94,6 +95,9 @@ app.use(async (req, res, next) => {
   }
 });
 app.use('/api/clientes', clienteRoutes);
+// status-config antes de osRoutes: senão PUT/GET /os/status-config
+// cai em /os/:id e responde 404 (rota existia mas nunca era alcançada).
+app.use('/api/os', statusConfigRoutes);
 app.use('/api/os', osRoutes);
 app.use('/api/pecas', pecaRoutes);
 app.use('/api/fornecedores', fornecedorRoutes);
@@ -101,9 +105,9 @@ app.use('/api/tecnicos', tecnicoRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/empresa', empresaRoutes);
 app.use('/api/master/empresas', masterRoutes);
-app.use('/api/os', statusConfigRoutes);
 app.use('/api/preferencias', preferenciaRoutes);
 app.use('/api/configuracoes', configuracaoRoutes);
+app.use('/api/notificacoes', notificacaoRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {

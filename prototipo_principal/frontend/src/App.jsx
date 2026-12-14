@@ -56,9 +56,11 @@ function AppContent() {
     return () => window.removeEventListener('nneural_unauthorized', handleUnauthorized);
   }, []);
 
+  const toastTimer = useRef(null);
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
-    setTimeout(() => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => {
       setToast(null);
     }, 3000);
   };
@@ -154,6 +156,7 @@ function AppContent() {
               onNavigate={handleNavigate}
               showToast={showToast}
               onSaveTempEmpresa={data => setTempEmpresa(data)}
+              tempEmpresa={tempEmpresa}
               planoId={selectedPlanId}
             />
           )}

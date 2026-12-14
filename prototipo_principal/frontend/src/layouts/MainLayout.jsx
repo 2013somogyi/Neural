@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { apiRequest } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { DashboardTab } from '../components/DashboardTab';
 import { ClientesTab } from '../components/ClientesTab';
@@ -10,6 +11,7 @@ import { TecnicosTab } from '../components/TecnicosTab';
 import { SettingsTab } from '../components/SettingsTab';
 import { SuporteTab } from '../components/ConfigAndSuporteTabs';
 import { canAccess } from '../auth/access';
+import { EmpresasTab } from '../components/EmpresasTab';
 
 const modules = [
   { id: 'tab-inicio', label: 'Visão geral', icon: 'fa-chart-pie', resource: 'dashboard', feature: 'dashboard' },
@@ -27,18 +29,99 @@ const secondaryModules = [
   { id: 'tab-suporte', label: 'Suporte', icon: 'fa-circle-question', resource: 'suporte' }
 ];
 
+const NOTIF_LABELS = {
+  nova_os: p => `Nova OS nº ${String(p?.numero_os ?? '').padStart(4, '0')} criada`,
+  os_aprovada: p => `OS nº ${String(p?.numero_os ?? '').padStart(4, '0')} aprovada`,
+  os_concluida: p => `OS nº ${String(p?.numero_os ?? '').padStart(4, '0')} concluída`,
+  estoque_baixo: p => `Estoque baixo: ${p?.nome || 'peça'} (saldo ${p?.saldo ?? 0})`,
+};
+
+function NotificacoesBell({ onOpenOS, onOpenEstoque }) {
+  const [open, setOpen] = useState(false);
+  const [items, setItems] = useState([]);
+  const [naoLidas, setNaoLidas] = useState(0);
+  const load = async () => {
+    try {
+      const r = await apiRequest('/notificacoes');
+      setItems(r.notificacoes || []);
+      setNaoLidas(r.naoLidas || 0);
+    } catch { /* sino é complementar */ }
+  };
+  useEffect(() => { load(); }, []);
+  const abrir = async (n) => {
+    try {
+      if (!n.lida_em) await apiRequest(`/notificacoes/${n.id_notificacao}/lida`, { method: 'PUT' });
+    } catch { /* segue para a tela */ }
+    setOpen(false);
+    load();
+    if (n.referencia_tipo === 'peca') onOpenEstoque();
+    else onOpenOS();
+  };
+  const marcarTodas = async () => {
+    try {
+      await apiRequest('/notificacoes/lidas', { method: 'PUT' });
+      load();
+    } catch { /* mantém como está */ }
+  };
+  return (
+    <div className="relative">
+      <button type="button" aria-label={`Notificações${naoLidas ? ` (${naoLidas} não lidas)` : ''}`}
+        onClick={() => { setOpen(o => !o); load(); }}
+        className="relative flex h-11 w-11 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-orange-50 hover:text-orange-600">
+        <i className="fa-solid fa-bell" aria-hidden="true" />
+        {naoLidas > 0 && (
+          <span className="absolute right-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-orange-600 px-1 text-[10px] font-bold text-white">
+            {naoLidas > 9 ? '9+' : naoLidas}
+          </span>
+        )}
+      </button>
+      {open && (
+        <div className="absolute right-0 top-12 z-30 w-[min(20rem,85vw)] rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-2 shadow-xl">
+          <div className="flex items-center justify-between px-2 py-1">
+            <span className="text-sm font-bold">Notificações</span>
+            {naoLidas > 0 && (
+              <button type="button" onClick={marcarTodas} className="text-xs font-bold text-orange-700 hover:underline">
+                Marcar todas como lidas
+              </button>
+            )}
+          </div>
+          {items.length === 0 ? (
+            <p className="px-2 py-3 text-sm text-[var(--text-secondary)]">Nenhuma notificação.</p>
+          ) : (
+            <ul className="max-h-80 overflow-y-auto">
+              {items.map(n => (
+                <li key={n.id_notificacao}>
+                  <button type="button" onClick={() => abrir(n)}
+                    className={`w-full rounded-xl px-2 py-2 text-left text-sm hover:bg-orange-50 ${n.lida_em ? 'text-[var(--text-secondary)]' : 'font-semibold text-[var(--text-primary)]'}`}>
+                    {(NOTIF_LABELS[n.tipo] || (() => n.tipo))(n.payload)}
+                    <span className="block text-xs font-normal text-[var(--text-secondary)]">
+                      {new Date(n.criada_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function MainLayout({ onNavigate, showToast }) {
   const {
     user,
     empresa,
     plano,
     features,
+    uso,
     isDarkMode,
     toggleTheme,
     logout
   } = useAuth();
   const [activeTab, setActiveTab] = useState(
-    user?.perfil === 'Gerente' && plano?.codigo === 'PRO' ? 'tab-inicio' : 'tab-os'
+    user?.perfil === 'Master' ? 'tab-empresas'
+      : user?.perfil === 'Gerente' && plano?.codigo === 'PRO' ? 'tab-inicio' : 'tab-os'
   );
   const [collapsed, setCollapsed] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -46,7 +129,7 @@ export function MainLayout({ onNavigate, showToast }) {
 
   const availableModules = useMemo(() => modules.filter(item => {
     if (!canAccess(user?.perfil, item.resource)) return false;
-    if (item.feature && !features[item.feature]) return true;
+    if (item.feature && !features[item.feature]) return false;
     return true;
   }), [features, user?.perfil]);
   const availableSecondary = secondaryModules.filter(item => canAccess(user?.perfil, item.resource));
@@ -64,6 +147,20 @@ export function MainLayout({ onNavigate, showToast }) {
   };
 
   const renderActiveView = () => {
+    const item = [...modules, ...secondaryModules].find(m => m.id === activeTab);
+    if (item && (!canAccess(user?.perfil, item.resource)
+      || (item.feature && !features[item.feature]))) {
+      return (
+        <div className="tab-card p-6 text-sm">
+          <p className="font-bold">Este módulo não está disponível no seu plano/perfil atual.</p>
+          <p className="mt-1 text-[var(--text-secondary)]">
+            {plano?.codigo === 'BASICO'
+              ? 'Dashboard e Estoque fazem parte do plano PRO. Fale com o suporte para fazer upgrade.'
+              : 'Fale com o gerente da empresa se precisar de acesso.'}
+          </p>
+        </div>
+      );
+    }
     switch (activeTab) {
       case 'tab-inicio': return <DashboardTab />;
       case 'tab-clientes': return <ClientesTab showToast={showToast} />;
@@ -72,6 +169,7 @@ export function MainLayout({ onNavigate, showToast }) {
       case 'tab-fornecedor': return <FornecedoresTab showToast={showToast} />;
       case 'tab-relatorio': return <RelatoriosTab showToast={showToast} />;
       case 'tab-tecnicos': return <TecnicosTab showToast={showToast} />;
+      case 'tab-empresas': return <EmpresasTab showToast={showToast} />;
       case 'tab-config': return <SettingsTab showToast={showToast} />;
       case 'tab-suporte': return <SuporteTab />;
       default: return null;
@@ -145,7 +243,7 @@ export function MainLayout({ onNavigate, showToast }) {
         <div className={`shrink-0 border-t border-[var(--border-subtle)] p-2`}>
           <button
             type="button"
-            onClick={() => {/* profile view inline */}}
+            onClick={() => selectTab(canAccess(user?.perfil, 'configuracoes') ? 'tab-config' : 'tab-suporte')}
             className={`w-full flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-orange-50 transition group ${sidebarCollapsed ? 'justify-center' : ''}`}
             title={sidebarCollapsed ? user?.nome : undefined}
             aria-label="Perfil do usuário"
@@ -197,6 +295,10 @@ export function MainLayout({ onNavigate, showToast }) {
           </div>
           {/* Only theme toggle — no duplicate logout or avatar */}
           <div className="flex items-center gap-2">
+            <NotificacoesBell
+              onOpenOS={() => selectTab('tab-os')}
+              onOpenEstoque={() => selectTab(features.estoque ? 'tab-estoque' : 'tab-os')}
+            />
             <button
               type="button"
               onClick={toggleTheme}
@@ -213,6 +315,14 @@ export function MainLayout({ onNavigate, showToast }) {
         </header>
 
         <main className="min-w-0 flex-1 p-4 sm:p-6">
+          {plano?.codigo === 'BASICO' && uso?.limite && uso.usado >= uso.limite * 0.8 && (
+            <div className="mb-4 rounded-2xl border border-orange-300 bg-orange-50 p-3 text-sm text-orange-900" role="status">
+              <strong>Plano BÁSICO:</strong> {uso.usado} de {uso.limite} OS usadas neste mês.
+              {uso.usado >= uso.limite
+                ? ' O limite foi atingido — novas OS ficam bloqueadas até o próximo mês ou upgrade para o PRO (fale com o suporte).'
+                : ' Ao atingir o limite, novas OS ficam bloqueadas até o próximo mês ou upgrade para o PRO.'}
+            </div>
+          )}
           {renderActiveView()}
         </main>
       </div>

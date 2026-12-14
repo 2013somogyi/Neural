@@ -50,7 +50,7 @@ test('separa os comandos SQL da migration sem quebrar valores com ponto e vírgu
 test('centraliza a visibilidade de OS por perfil', () => {
   assert.deepEqual(getOrderVisibilityFilter({ perfil: 'GERENTE' }), { sql: '', values: [] });
   assert.deepEqual(getOrderVisibilityFilter({ perfil: 'MASTER' }), { sql: '', values: [] });
-  assert.deepEqual(getOrderVisibilityFilter({ perfil: 'Tecnico', id_tecnico: 9 }), {
+  assert.deepEqual(getOrderVisibilityFilter({ perfil: 'TECNICO', id_tecnico: 9 }), {
     sql: expectVisibilitySql(),
     values: [9]
   });

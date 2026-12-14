@@ -23,7 +23,7 @@ async function authMiddleware(req, res, next) {
       return res.status(401).json({ code: 'INVALID_PROFILE', message: 'Sessão com perfil inválido.' });
     }
     const rows = await db.query(
-      `SELECT u.id_usuario, u.id_empresa, u.nome, u.email, u.login_normalizado,
+      `SELECT u.id_usuario, u.id_empresa, u.nome AS usuario_nome, u.email, u.login_normalizado,
               u.perfil, (u.ativo::text IN ('1', 'true')) AS usuario_ativo,
               e.nome, e.nome_juridico, e.cnpj_normalizado, e.email AS empresa_email,
               e.telefone_normalizado, e.logradouro, e.numero, e.complemento,
@@ -49,40 +49,71 @@ async function authMiddleware(req, res, next) {
       return res.status(401).json({ code: 'STALE_PROFILE', message: 'Perfil da sessão foi atualizado.' });
     }
     let targetCompanyId = row.id_empresa;
+    let empresaRow = row;
+    let plano = row.plano || null;
+    let assinatura = row.assinatura_status
+      ? { status: row.assinatura_status, plano: row.plano, termina_em: row.termina_em }
+      : null;
     if (row.perfil === 'MASTER') {
       const header = String(req.headers['x-empresa-id'] || '');
-      if (!header) return res.status(400).json({ code: 'TENANT_REQUIRED', message: 'X-Empresa-Id obrigatório para o perfil Master.' });
-      if (!/^\d+$/.test(header)) return res.status(400).json({ code: 'INVALID_TENANT', message: 'Empresa inválida.' });
-      targetCompanyId = Number(header);
-      const companies = await db.query(
-        `SELECT id_empresa, nome, nome_juridico, ativo, interna, modelo_estoque
-           FROM empresas
-          WHERE id_empresa = ?
-            AND ativo::text IN ('1', 'true')
-            AND interna::text IN ('0', 'false')`,
-        [targetCompanyId]
-      );
-      if (!companies[0]) return res.status(404).json({ code:'TENANT_NOT_FOUND', message:'Empresa não encontrada.' });
+      // Sem empresa selecionada, o Master só acessa a própria sessão
+      // (/auth/me) e a lista de empresas — antes ele nem conseguia logar,
+      // porque /auth/me exigia o header que a tela nunca gravava.
+      const semTenant = req.originalUrl.startsWith('/api/auth/me')
+        || req.originalUrl.startsWith('/api/master/empresas');
+      if (!header && !semTenant) {
+        return res.status(400).json({ code: 'TENANT_REQUIRED', message: 'Selecione uma empresa na aba Empresas para continuar.' });
+      }
+      if (header) {
+        if (!/^\d+$/.test(header)) return res.status(400).json({ code: 'INVALID_TENANT', message: 'Empresa inválida.' });
+        targetCompanyId = Number(header);
+        const companies = await db.query(
+          `SELECT e.id_empresa, e.nome, e.nome_juridico, e.cnpj_normalizado,
+                  e.email AS empresa_email, e.telefone_normalizado, e.logradouro,
+                  e.numero, e.complemento, e.bairro, e.cidade, e.uf, e.cep,
+                  e.horario_funcionamento, e.modelo_estoque, e.logo_url, e.interna,
+                  s.status AS assinatura_status, s.plano, s.termina_em
+             FROM empresas e
+             LEFT JOIN assinaturas s
+               ON s.id_empresa = e.id_empresa AND s.status = 'ACTIVE'
+              AND s.inicia_em <= UTC_TIMESTAMP(6)
+              AND (s.termina_em IS NULL OR s.termina_em > UTC_TIMESTAMP(6))
+            WHERE e.id_empresa = ?
+              AND e.ativo::text IN ('1', 'true')
+              AND e.interna::text IN ('0', 'false')`,
+          [targetCompanyId]
+        );
+        if (!companies[0]) return res.status(404).json({ code:'TENANT_NOT_FOUND', message:'Empresa não encontrada.' });
+        empresaRow = companies[0];
+        plano = empresaRow.plano || null;
+        assinatura = empresaRow.assinatura_status
+          ? { status: empresaRow.assinatura_status, plano: empresaRow.plano, termina_em: empresaRow.termina_em }
+          : null;
+      }
     }
     req.ctx = {
       id_usuario: row.id_usuario,
       id_empresa: targetCompanyId,
       perfil: row.perfil,
       usuario: row,
-      empresa: row,
-      plano: row.plano || null,
-      assinatura: row.assinatura_status ? { status: row.assinatura_status, plano: row.plano, termina_em: row.termina_em } : null
+      empresa: empresaRow,
+      plano,
+      assinatura
     };
     req.user = {
       ...decoded,
       id_empresa: targetCompanyId,
       perfil: row.perfil,
-      nome: row.nome,
+      nome: row.usuario_nome,
       login: row.login_normalizado
     };
     next();
   } catch (err) {
-    return res.status(401).json({ message: 'Token inválido ou expirado.' });
+    if (err && (err.name === 'JsonWebTokenError' || err.name === 'TokenExpiredError' || err.name === 'NotBeforeError')) {
+      return res.status(401).json({ message: 'Token inválido ou expirado.' });
+    }
+    console.error('Falha no middleware de autenticação:', err.message);
+    return res.status(503).json({ code: 'AUTH_UNAVAILABLE', message: 'Serviço temporariamente indisponível. Tente novamente.' });
   }
 }
 

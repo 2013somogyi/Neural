@@ -7,6 +7,7 @@ const { getPlan } = require('../config/plans');
 const { digitsOnly, isValidCnpj, isValidEmail } = require('../utils/validation');
 const { normalizeBrazilianPhone } = require('../utils/normalization');
 const { validateLogoUrl } = require('../utils/empresaLogo');
+const { saoPauloMonthBounds } = require('../utils/monthlyUsage');
 
 // Formato que o frontend usa (aliases cnpj/telefone/email da empresa).
 function toApiEmpresa(row) {
@@ -40,6 +41,12 @@ router.put('/', requirePermission('empresa', 'update'), async (req, res) => {
   const idEmpresa = getTenantId(req);
   const plan = getPlan(req.ctx.plano);
   const modelo = req.body.modelo_estoque;
+  if (modelo && !['Com Estoque', 'Sem Estoque'].includes(modelo)) {
+    return res.status(422).json({ code: 'VALIDATION_ERROR', message: 'Modelo de estoque inválido.' });
+  }
+  if (req.body.uf && !/^[A-Za-z]{2}$/.test(String(req.body.uf).trim())) {
+    return res.status(422).json({ code: 'VALIDATION_ERROR', message: 'Informe a UF com 2 letras.' });
+  }
   if (modelo && plan?.codigo === 'BASICO' && modelo === 'Com Estoque') {
     return res.status(403).json({ code: 'PLAN_FEATURE_REQUIRED', feature: 'estoque', plano_atual: 'BASICO', plano_necessario: 'PRO' });
   }
@@ -54,9 +61,14 @@ router.put('/', requirePermission('empresa', 'update'), async (req, res) => {
     return res.status(422).json({ code: 'VALIDATION_ERROR', message: 'Informe um e-mail válido da empresa.' });
   }
 
-  // CNPJ: só altera quando enviado; precisa ser válido (coluna CHAR(14) única).
+  // CNPJ é obrigatório no schema (NOT NULL): limpar é recusado com
+  // mensagem clara, em vez de estourar 500 no banco.
   let cnpj = null;
-  if (req.body.cnpj !== undefined && String(req.body.cnpj).trim() !== '') {
+  const cnpjEnviado = req.body.cnpj !== undefined;
+  if (cnpjEnviado && String(req.body.cnpj).trim() === '') {
+    return res.status(422).json({ code: 'VALIDATION_ERROR', message: 'O CNPJ da empresa é obrigatório e não pode ser removido.' });
+  }
+  if (cnpjEnviado) {
     if (!isValidCnpj(req.body.cnpj)) {
       return res.status(422).json({ code: 'VALIDATION_ERROR', message: 'Informe um CNPJ válido.' });
     }
@@ -88,32 +100,43 @@ router.put('/', requirePermission('empresa', 'update'), async (req, res) => {
 
   try {
     const rows = await db.query(
-      `UPDATE empresas SET nome=?, nome_juridico=?,
-        cnpj_normalizado=COALESCE(?,cnpj_normalizado),
-        email=?, telefone_normalizado=?,
-        logradouro=?, numero=?, complemento=?, bairro=?, cidade=?, uf=?, cep=?,
-        horario_funcionamento=?, modelo_estoque=COALESCE(?,modelo_estoque),
+      // Campo omitido preserva o valor atual; campo enviado vazio limpa
+      // (exceto CNPJ/logo/modelo, tratados à parte).
+      `UPDATE empresas SET
+        nome=CASE WHEN ? THEN ? ELSE nome END,
+        nome_juridico=CASE WHEN ? THEN ? ELSE nome_juridico END,
+        cnpj_normalizado=CASE WHEN ? THEN ? ELSE cnpj_normalizado END,
+        email=CASE WHEN ? THEN ? ELSE email END,
+        telefone_normalizado=CASE WHEN ? THEN ? ELSE telefone_normalizado END,
+        logradouro=CASE WHEN ? THEN ? ELSE logradouro END,
+        numero=CASE WHEN ? THEN ? ELSE numero END,
+        complemento=CASE WHEN ? THEN ? ELSE complemento END,
+        bairro=CASE WHEN ? THEN ? ELSE bairro END,
+        cidade=CASE WHEN ? THEN ? ELSE cidade END,
+        uf=CASE WHEN ? THEN ? ELSE uf END,
+        cep=CASE WHEN ? THEN ? ELSE cep END,
+        horario_funcionamento=CASE WHEN ? THEN ? ELSE horario_funcionamento END,
+        modelo_estoque=COALESCE(?,modelo_estoque),
         logo_url=CASE WHEN ? THEN ? ELSE logo_url END,
         atualizado_em=CURRENT_TIMESTAMP
        WHERE id_empresa=?
        RETURNING *`,
       [
-        nomeFantasia,
-        nomeJuridico,
-        cnpj,
-        email,
-        telefone,
-        req.body.logradouro || null,
-        req.body.numero || null,
-        req.body.complemento || null,
-        req.body.bairro || null,
-        req.body.cidade || null,
-        req.body.uf ? String(req.body.uf).trim().toUpperCase().slice(0, 2) : null,
-        cepDigits || null,
-        req.body.horario_funcionamento || null,
+        req.body.nome !== undefined, nomeFantasia,
+        req.body.nome_juridico !== undefined || req.body.nome !== undefined, nomeJuridico,
+        cnpjEnviado, cnpj,
+        req.body.email !== undefined, email,
+        telefoneRaw !== undefined, telefone,
+        req.body.logradouro !== undefined, req.body.logradouro || null,
+        req.body.numero !== undefined, req.body.numero || null,
+        req.body.complemento !== undefined, req.body.complemento || null,
+        req.body.bairro !== undefined, req.body.bairro || null,
+        req.body.cidade !== undefined, req.body.cidade || null,
+        req.body.uf !== undefined, req.body.uf ? String(req.body.uf).trim().toUpperCase() : null,
+        req.body.cep !== undefined, cepDigits || null,
+        req.body.horario_funcionamento !== undefined, req.body.horario_funcionamento || null,
         modelo || null,
-        logo.value !== undefined,
-        logo.value ?? null,
+        logo.value !== undefined, logo.value ?? null,
         idEmpresa
       ]
     );
@@ -132,30 +155,42 @@ router.put('/', requirePermission('empresa', 'update'), async (req, res) => {
 });
 
 router.post('/assinatura/plano', requirePermission('empresa', 'update'), async (req, res) => {
+  // Trocar de plano sem pagamento confirmado seria upgrade gratuito:
+  // só o Master altera plano por aqui (checkout real ainda é simulado
+  // no cadastro e rotulado como simulação na tela).
+  if (req.ctx.perfil !== 'MASTER') {
+    return res.status(403).json({
+      code: 'PLAN_CHANGE_REQUIRES_PAYMENT',
+      message: 'A troca de plano precisa de pagamento confirmado. Fale com o suporte para fazer upgrade.'
+    });
+  }
   const idEmpresa = getTenantId(req);
   const plan = getPlan(req.body.plano);
   if (!plan) return res.status(400).json({ code: 'INVALID_PLAN', message: 'Plano inválido.' });
-  await db.withTransaction(async connection => {
-    await connection.execute(
+  const changed = await db.withTransaction(async connection => {
+    const [result] = await connection.execute(
       `UPDATE assinaturas SET plano=? WHERE id_empresa=? AND status='ACTIVE'`,
       [plan.codigo, idEmpresa]
     );
+    if (!result.affectedRows) return false;
     if (plan.codigo === 'BASICO') {
       await connection.execute(
         `UPDATE empresas SET modelo_estoque='Sem Estoque' WHERE id_empresa=?`,
         [idEmpresa]
       );
     }
+    return true;
   });
+  if (!changed) {
+    return res.status(409).json({ code: 'NO_ACTIVE_SUBSCRIPTION', message: 'Empresa sem assinatura ativa para trocar de plano.' });
+  }
   res.json({ message: 'Plano atualizado.', plano: plan });
 });
 
 router.get('/assinatura/uso', requirePermission('empresa', 'read'), async (req, res) => {
   const idEmpresa = getTenantId(req);
   const plan = getPlan(req.ctx.plano);
-  const start = new Date();
-  start.setUTCDate(1); start.setUTCHours(3,0,0,0);
-  const end = new Date(start); end.setUTCMonth(end.getUTCMonth()+1);
+  const { startUtc: start, endUtc: end } = saoPauloMonthBounds();
   const rows = await db.query(
     'SELECT COUNT(*) total FROM ordens_servico WHERE id_empresa=? AND aberta_em>=? AND aberta_em<?',
     [idEmpresa, start, end]

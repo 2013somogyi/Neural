@@ -2395,3 +2395,7 @@ img, video, canvas, svg { max-width: 100%; }
   .settings-sidenav::before,
   .settings-sidenav::after { transition: none; }
 }
+
+/* Densidade das tabelas (Configurações > Preferências) */
+html[data-table-density="compact"] .tab-table td { padding-top: 0.35rem; padding-bottom: 0.35rem; }
+html[data-table-density="comfortable"] .tab-table td { padding-top: 1.1rem; padding-bottom: 1.1rem; }

@@ -6,7 +6,19 @@ import { formatMoney } from '../utils/format';
 import { exportToExcel } from '../utils/exportExcel';
 import { mapOrdersToExcelRows, orderExcelHeaders } from '../utils/orderExcelRows';
 import { useAuth } from '../context/AuthContext';
+import { useVisibleRows } from '../hooks/useVisibleRows';
 import { formatCurrencyBRL, maskCurrencyBRL, parseCurrencyBRL } from '../utils/validation';
+
+const STATUS_TRANSICOES = {
+  'Aberta': ['Em Orçamento', 'Cancelada'],
+  'Em Orçamento': ['Aprovada', 'Cancelada'],
+  'Aprovada': ['Em Atendimento', 'Cancelada'],
+  'Em Atendimento': ['Aguardando Peças', 'Concluída', 'Cancelada'],
+  'Aguardando Peças': ['Em Atendimento', 'Cancelada'],
+  'Concluída': [],
+  'Cancelada': []
+};
+const formatarNumeroOS = (n) => String(n ?? '').padStart(4, '0');
 
 export function OSTab({ showToast }) {
   const { user } = useAuth();
@@ -20,6 +32,8 @@ export function OSTab({ showToast }) {
   const [dataInicio, setDataInicio] = useState('');
   const [dataFim, setDataFim] = useState('');
   const [busca, setBusca] = useState('');
+  const [appliedFilters, setAppliedFilters] = useState({ status: '', tipo: '', data_inicio: '', data_fim: '', busca: '' });
+  const [osConfig, setOsConfig] = useState({});
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -46,7 +60,8 @@ export function OSTab({ showToast }) {
     prazo_garantia_dias: '',
     status: 'Aberta',
     valor_total: '',
-    valor_desconto: ''
+    valor_desconto: '',
+    numero_os: ''
   });
 
   const loadAuxiliaryData = async () => {
@@ -64,14 +79,7 @@ export function OSTab({ showToast }) {
     try {
       setLoading(true);
       setLoadError('');
-      const filters = {
-        status: filtroStatus,
-        tipo: filtroTipo,
-        data_inicio: dataInicio,
-        data_fim: dataFim,
-        busca,
-        ...overrides
-      };
+      const filters = { ...appliedFilters, ...overrides };
       const params = new URLSearchParams();
       Object.entries(filters).forEach(([key, value]) => {
         if (value) params.set(key, value);
@@ -90,11 +98,19 @@ export function OSTab({ showToast }) {
   useEffect(() => {
     loadAuxiliaryData();
     loadOS();
+    apiRequest('/configuracoes/ordens-servico')
+      .then(r => setOsConfig(r?.dados || {}))
+      .catch(() => {});
   }, []);
 
   const handleSearch = (e) => {
     e.preventDefault();
-    loadOS();
+    const applied = {
+      status: filtroStatus, tipo: filtroTipo,
+      data_inicio: dataInicio, data_fim: dataFim, busca: busca.trim()
+    };
+    setAppliedFilters(applied);
+    loadOS(applied);
     setFiltersOpen(false);
   };
 
@@ -104,7 +120,9 @@ export function OSTab({ showToast }) {
     setDataInicio('');
     setDataFim('');
     setBusca('');
-    loadOS({ status: '', tipo: '', data_inicio: '', data_fim: '', busca: '' });
+    const cleared = { status: '', tipo: '', data_inicio: '', data_fim: '', busca: '' };
+    setAppliedFilters(cleared);
+    loadOS(cleared);
     setFiltersOpen(false);
   };
 
@@ -122,23 +140,27 @@ export function OSTab({ showToast }) {
       prazo_garantia_dias: '',
       status: 'Aberta',
       valor_total: '',
-      valor_desconto: ''
+      valor_desconto: '',
+      numero_os: ''
     });
   };
 
   const handleSaveNova = async (e) => {
     e.preventDefault();
     try {
+      const { numero_os, ...rest } = osForm;
       const payload = {
-        ...osForm,
+        ...rest,
         valor_total: parseCurrencyBRL(osForm.valor_total),
-        valor_desconto: parseCurrencyBRL(osForm.valor_desconto)
+        valor_desconto: parseCurrencyBRL(osForm.valor_desconto),
+        ...(osConfig.numeracaoAutomatica === false && numero_os !== ''
+          ? { numero_os: Number(numero_os) } : {})
       };
       const newOS = await apiRequest('/os', {
         method: 'POST',
         body: JSON.stringify(payload)
       });
-      showToast(`Ordem de Serviço criada com sucesso! (Nº 000${newOS.numero_os})`);
+      showToast(`Ordem de Serviço criada com sucesso! (Nº ${formatarNumeroOS(newOS.numero_os)})`);
       setShowNovaModal(false);
       loadOS();
     } catch (err) {
@@ -214,6 +236,12 @@ export function OSTab({ showToast }) {
         updateFields.push('id_tecnico_responsavel');
       }
 
+      const total = parseCurrencyBRL(osForm.valor_total);
+      const desconto = parseCurrencyBRL(osForm.valor_desconto);
+      if (desconto > total) {
+        showToast('O desconto não pode ser maior que o valor total.', 'error');
+        return;
+      }
       const updates = {};
       for (const field of updateFields) {
         const raw = osForm[field];
@@ -224,26 +252,33 @@ export function OSTab({ showToast }) {
         }
 
         if (field === 'prazo_garantia_dias') {
-          const days = Number(raw);
-          // Só envia se for um número válido dentro do intervalo aceito pelo backend (30–90)
-          if (Number.isInteger(days) && days >= 30 && days <= 90) {
-            updates[field] = days;
+          if (raw === '' || raw === null || raw === undefined) {
+            showToast('Informe o prazo de garantia em dias (0 a 365).', 'error');
+            return;
           }
+          const days = Number(raw);
+          if (!Number.isInteger(days) || days < 0 || days > 365) {
+            showToast('O prazo de garantia deve ficar entre 0 e 365 dias.', 'error');
+            return;
+          }
+          updates[field] = days;
           continue;
         }
 
         if (field === 'id_tecnico_responsavel') {
-          // Só envia se tiver um valor real; null/vazio omite o campo
-          if (raw && String(raw).trim() !== '') {
-            updates[field] = raw;
-          }
+          // Vazio desatribui de verdade (null explícito).
+          updates[field] = raw && String(raw).trim() !== '' ? raw : null;
           continue;
         }
 
-        // Para todos os outros campos de texto: só envia se não for string vazia
-        if (raw !== null && raw !== undefined && String(raw).trim() !== '') {
-          updates[field] = raw;
-        }
+        // Texto vazio limpa o campo (null explícito), não é omitido.
+        updates[field] = raw !== null && raw !== undefined && String(raw).trim() !== ''
+          ? raw : null;
+      }
+      // equipamento_tipo é obrigatório no banco: não permite limpar.
+      if (!updates.equipamento_tipo) {
+        showToast('Informe o tipo de equipamento.', 'error');
+        return;
       }
 
       await apiRequest(`/os/${selectedOS.id_os}`, {
@@ -262,7 +297,7 @@ export function OSTab({ showToast }) {
     if (!window.confirm('Certeza que deseja remover esta Ordem de Serviço?')) return;
     try {
       await apiRequest(`/os/${selectedOS.id_os}`, { method: 'DELETE' });
-      showToast('Ordem de Serviço removida.', 'error');
+      showToast('Ordem de Serviço removida.');
       setShowEditModal(false);
       loadOS();
     } catch (err) {
@@ -270,18 +305,20 @@ export function OSTab({ showToast }) {
     }
   };
 
+  const descontoMaiorQueTotal = parseCurrencyBRL(osForm.valor_desconto) > parseCurrencyBRL(osForm.valor_total);
   const calcLiquido = () => {
     const total = parseCurrencyBRL(osForm.valor_total);
     const desc = parseCurrencyBRL(osForm.valor_desconto);
-    return Math.max(0, total - desc).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return (total - desc).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   };
 
   const updateCurrencyField = (field, value) => {
     setOsForm(prev => ({ ...prev, [field]: maskCurrencyBRL(value) }));
   };
-  const hasActiveFilters = Boolean(filtroStatus || filtroTipo || dataInicio || dataFim || busca.trim());
-  const activeFilterCount = [filtroStatus, filtroTipo, dataInicio, dataFim, busca.trim()].filter(Boolean).length;
+  const hasActiveFilters = Object.values(appliedFilters).some(v => String(v).trim());
+  const activeFilterCount = Object.values(appliedFilters).filter(v => String(v).trim()).length;
 
+  const osRows = useVisibleRows(osList);
   const exportOrders = async () => {
     try {
       const currentOrderIds = new Set(osList.map(os => String(os.id_os)));
@@ -429,7 +466,7 @@ export function OSTab({ showToast }) {
                   </td>
                 </tr>
               ) : (
-                osList.map(o => {
+                osRows.visible.map(o => {
                   const statusClass = {
                     'Aberta': 'status-aberta',
                     'Em Orçamento': 'status-orcamento',
@@ -442,7 +479,7 @@ export function OSTab({ showToast }) {
 
                   return (
                     <tr key={o.id_os}>
-                      <td className="font-mono font-bold text-[var(--text-primary)]">000{o.numero_os}</td>
+                      <td className="font-mono font-bold text-[var(--text-primary)]">{formatarNumeroOS(o.numero_os)}</td>
                       <td>{o.tipo_documento}</td>
                       <td className="td-name">{o.cliente ? o.cliente.nome_completo : 'N/A'}</td>
                       <td>{o.marca} {o.modelo}</td>
@@ -463,6 +500,12 @@ export function OSTab({ showToast }) {
           </table>
         </div>
       </div>
+
+      {osRows.hasMore && (
+        <button type="button" onClick={osRows.showMore} className="btn-dorfic-secondary w-full px-4 py-2 text-sm">
+          Mostrar mais ({osRows.remaining} restantes)
+        </button>
+      )}
 
       {/* MODAL NOVA OS */}
       {showNovaModal && (
@@ -590,6 +633,33 @@ export function OSTab({ showToast }) {
                 />
               </div>
 
+              {osConfig.numeracaoAutomatica === false && (
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Número da OS (manual):</label>
+                  <input type="number" min="1" step="1" className="input-dorfic w-full"
+                    placeholder="Vazio = próximo número"
+                    value={osForm.numero_os}
+                    onChange={e => setOsForm({ ...osForm, numero_os: e.target.value })} />
+                </div>
+              )}
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Valor Total (R$):</label>
+                <input type="text" inputMode="decimal" className="input-dorfic w-full"
+                  value={osForm.valor_total}
+                  onInput={e => updateCurrencyField('valor_total', e.currentTarget.value)} />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Desconto (R$):</label>
+                <input type="text" inputMode="decimal" className="input-dorfic w-full"
+                  value={osForm.valor_desconto}
+                  onInput={e => updateCurrencyField('valor_desconto', e.currentTarget.value)} />
+                {descontoMaiorQueTotal && (
+                  <p className="field-error">O desconto não pode ser maior que o valor total.</p>
+                )}
+              </div>
+
               <div className="md:col-span-2">
                 <label className="block font-bold text-slate-700 mb-1">Relato do Problema:*</label>
                 <textarea
@@ -620,7 +690,7 @@ export function OSTab({ showToast }) {
         <div className="modal-overlay">
           <div className="modal-box w-full max-w-3xl">
             <div className="modal-header">
-              <h3 className="modal-title"><i className="fa-solid fa-screwdriver-wrench"></i> OS Nº 000{selectedOS.numero_os}</h3>
+              <h3 className="modal-title"><i className="fa-solid fa-screwdriver-wrench"></i> OS Nº {formatarNumeroOS(selectedOS.numero_os)}</h3>
               <button onClick={() => setShowEditModal(false)} className="modal-close" aria-label="Fechar"><i className="fa-solid fa-xmark"></i></button>
             </div>
             <div className="modal-body">
@@ -633,13 +703,10 @@ export function OSTab({ showToast }) {
                     value={osForm.status}
                     onChange={e => setOsForm({ ...osForm, status: e.target.value })}
                   >
-                    <option value="Aberta">Aberta</option>
-                    <option value="Em Orçamento">Em Orçamento</option>
-                    <option value="Aprovada">Aprovada</option>
-                    <option value="Em Atendimento">Em Atendimento</option>
-                    <option value="Aguardando Peças">Aguardando Peças</option>
-                    <option value="Concluída">Concluída</option>
-                    <option value="Cancelada">Cancelada</option>
+                    <option value={selectedOS.status}>{selectedOS.status} (atual)</option>
+                    {(STATUS_TRANSICOES[selectedOS.status] || []).map(status => (
+                      <option key={status} value={status}>{status}</option>
+                    ))}
                   </select>
                 </div>
 
@@ -686,6 +753,45 @@ export function OSTab({ showToast }) {
               </div>}
 
               <div>
+                <label className="block font-bold text-slate-700 mb-1">Cliente:</label>
+                <input type="text" className="input-dorfic w-full" readOnly
+                  value={selectedOS.cliente?.nome_completo || ''} />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Equipamento Tipo:*</label>
+                <input type="text" className="input-dorfic w-full" required
+                  value={osForm.equipamento_tipo}
+                  onChange={e => setOsForm({ ...osForm, equipamento_tipo: e.target.value })} />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Marca / Modelo:</label>
+                <div className="flex gap-2">
+                  <input type="text" className="input-dorfic w-1/2" placeholder="Marca"
+                    value={osForm.marca}
+                    onChange={e => setOsForm({ ...osForm, marca: e.target.value })} />
+                  <input type="text" className="input-dorfic w-1/2" placeholder="Modelo"
+                    value={osForm.modelo}
+                    onChange={e => setOsForm({ ...osForm, modelo: e.target.value })} />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Número de Série:</label>
+                <input type="text" className="input-dorfic w-full"
+                  value={osForm.numero_serie}
+                  onChange={e => setOsForm({ ...osForm, numero_serie: e.target.value })} />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Prazo Garantia (Dias):</label>
+                <input type="number" min="0" max="365" step="1" className="input-dorfic w-full"
+                  value={osForm.prazo_garantia_dias}
+                  onChange={e => setOsForm({ ...osForm, prazo_garantia_dias: e.target.value })} />
+              </div>
+
+              <div>
                 <label htmlFor="os-valor-total" className="block font-bold text-slate-700 mb-1">Valor Total (R$):</label>
                 <input
                   id="os-valor-total"
@@ -713,6 +819,9 @@ export function OSTab({ showToast }) {
                 <span>Valor Líquido Final:</span>
                 <span className="sensitive-value text-lg">R$ {calcLiquido()}</span>
               </div>
+              {descontoMaiorQueTotal && (
+                <p className="field-error md:col-span-2">O desconto não pode ser maior que o valor total.</p>
+              )}
 
               <div className="md:col-span-2">
                 <label className="block font-bold text-slate-700 mb-1">Relato do Problema:*</label>

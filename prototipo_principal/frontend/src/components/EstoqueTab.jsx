@@ -6,10 +6,12 @@ import { exportToExcel } from '../utils/exportExcel';
 import { formatMoney } from '../utils/format';
 import { matchesSearch } from '../utils/search';
 import { useAuth } from '../context/AuthContext';
+import { useVisibleRows } from '../hooks/useVisibleRows';
 
 export function EstoqueTab({ showToast }) {
   const { user, empresa } = useAuth();
   const canEdit = ['Gerente', 'Tecnico', 'Master'].includes(user?.perfil);
+  const canDelete = ['Gerente', 'Master'].includes(user?.perfil);
   const hasStockControl = empresa?.modelo_estoque !== 'Sem Estoque';
   const [pecas, setPecas] = useState([]);
   const [fornecedores, setFornecedores] = useState([]);
@@ -26,8 +28,12 @@ export function EstoqueTab({ showToast }) {
     categoria: '',
     id_fornecedor: '',
     preco_custo_atual: '',
-    preco_venda: ''
+    preco_venda: '',
+    estoque_minimo: ''
   });
+  const [mov, setMov] = useState({ tipo: 'entrada', quantidade: '', motivo: '', custo_unitario: '' });
+  const [movHistorico, setMovHistorico] = useState([]);
+  const [margemPadrao, setMargemPadrao] = useState(null);
 
   const loadPecas = async () => {
     try {
@@ -48,6 +54,9 @@ export function EstoqueTab({ showToast }) {
 
   useEffect(() => {
     loadPecas();
+    apiRequest('/configuracoes/financeiro')
+      .then(r => { if (r?.dados?.margemLucroDefault !== undefined) setMargemPadrao(Number(r.dados.margemLucroDefault)); })
+      .catch(() => {});
   }, []);
 
   const handleApplyFilters = (event) => {
@@ -70,6 +79,7 @@ export function EstoqueTab({ showToast }) {
     fornecedores.find(fornecedor => fornecedor.id_fornecedor === peca.id_fornecedor)?.nome_juridico
   ], appliedSearch));
 
+  const pecaRows = useVisibleRows(pecasFiltradas);
   const exportPecas = () => {
     try {
       exportToExcel({
@@ -108,15 +118,43 @@ export function EstoqueTab({ showToast }) {
       categoria: '',
       id_fornecedor: '',
       preco_custo_atual: '',
-      preco_venda: ''
+      preco_venda: '',
+      estoque_minimo: ''
     });
+    setMovHistorico([]);
     setShowModal(true);
   };
 
-  const openEdicao = (p) => {
+  const openEdicao = async (p) => {
     setSelectedPeca(p);
     setForm({ ...p, id_fornecedor: p.id_fornecedor || '' });
+    setMov({ tipo: 'entrada', quantidade: '', motivo: '', custo_unitario: '' });
+    setMovHistorico([]);
     setShowModal(true);
+    try {
+      setMovHistorico(await apiRequest(`/pecas/${p.id_peca}/movimentacoes`));
+    } catch { /* histórico é complementar; movimentar continua possível */ }
+  };
+
+  const handleMovimentacao = async () => {
+    try {
+      const result = await apiRequest(`/pecas/${selectedPeca.id_peca}/movimentacao`, {
+        method: 'POST',
+        body: JSON.stringify({
+          tipo: mov.tipo,
+          quantidade: Number(mov.quantidade),
+          motivo: mov.motivo,
+          custo_unitario: mov.custo_unitario === '' ? undefined : Number(mov.custo_unitario),
+        })
+      });
+      showToast(`Movimentação registrada. Saldo: ${result.saldo_anterior} → ${result.saldo_posterior}.`);
+      setSelectedPeca(result.peca);
+      setMov({ tipo: 'entrada', quantidade: '', motivo: '', custo_unitario: '' });
+      setMovHistorico(await apiRequest(`/pecas/${selectedPeca.id_peca}/movimentacoes`).catch(() => []));
+      loadPecas();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
   };
 
   const handleSave = async (e) => {
@@ -127,7 +165,9 @@ export function EstoqueTab({ showToast }) {
         categoria: form.categoria,
         id_fornecedor: form.id_fornecedor,
         preco_custo_atual: form.preco_custo_atual || 0,
-        preco_venda: form.preco_venda || 0
+        preco_venda: form.preco_venda || 0,
+        ...(form.estoque_minimo === '' || form.estoque_minimo === undefined
+          ? {} : { estoque_minimo: Number(form.estoque_minimo) })
       };
       if (selectedPeca) {
         await apiRequest(`/pecas/${selectedPeca.id_peca}`, {
@@ -153,7 +193,7 @@ export function EstoqueTab({ showToast }) {
     if (!window.confirm('Certeza que deseja remover esta peça?')) return;
     try {
       await apiRequest(`/pecas/${selectedPeca.id_peca}`, { method: 'DELETE' });
-      showToast('Peça removida.', 'error');
+      showToast('Peça removida.');
       setShowModal(false);
       loadPecas();
     } catch (err) {
@@ -222,7 +262,7 @@ export function EstoqueTab({ showToast }) {
                 <td colSpan="7">{appliedSearch ? 'Nenhuma peça encontrada para esta busca.' : 'Nenhuma peça cadastrada.'}</td>
               </tr>
             ) : (
-              pecasFiltradas.map(p => (
+              pecaRows.visible.map(p => (
                 <tr key={p.id_peca}>
                   <td className="td-id">{p.id_peca}</td>
                   <td className="td-name">{p.nome_peca}</td>
@@ -245,6 +285,12 @@ export function EstoqueTab({ showToast }) {
         </div>
       </div>
 
+      {pecaRows.hasMore && (
+        <button type="button" onClick={pecaRows.showMore} className="btn-dorfic-secondary w-full px-4 py-2 text-sm">
+          Mostrar mais ({pecaRows.remaining} restantes)
+        </button>
+      )}
+
       {showModal && (
         <div className="modal-overlay">
           <div className="modal-box w-full max-w-lg">
@@ -258,10 +304,10 @@ export function EstoqueTab({ showToast }) {
               </button>
             </div>
             <div className="modal-body">
-              <form onSubmit={handleSave} className="form-grid text-xs">
+              <form id="form-estoque" onSubmit={handleSave} className="form-grid text-xs">
                 {hasStockControl && (
                   <p className="form-info-box">
-                    O saldo inicial e as alterações de estoque devem ser lançados em Movimentações.
+                    O saldo é alterado na seção Movimentação de estoque, ao editar a peça.
                   </p>
                 )}
                 <div className="form-field">
@@ -287,6 +333,12 @@ export function EstoqueTab({ showToast }) {
                     <p className="field-error">Cadastre um fornecedor antes de incluir peças no estoque.</p>
                   )}
                 </div>
+                <div className="form-field">
+                  <label className="form-label">Estoque mínimo (unidades)</label>
+                  <input type="number" min="0" step="1" className="input-dorfic w-full" value={form.estoque_minimo ?? ''}
+                    placeholder="Padrão das Configurações"
+                    onChange={e => setForm({ ...form, estoque_minimo: e.target.value })} />
+                </div>
                 <div className="form-grid-2">
                   <div className="form-field">
                     <label className="form-label">Preço Custo (R$)</label>
@@ -297,17 +349,75 @@ export function EstoqueTab({ showToast }) {
                     <label className="form-label">Preço Venda (R$)</label>
                     <input type="number" step="0.01" className="input-dorfic w-full" value={form.preco_venda}
                       onChange={e => setForm({ ...form, preco_venda: e.target.value })} />
+                    {margemPadrao !== null && Number(form.preco_custo_atual) > 0 && (
+                      <button type="button" className="mt-1 text-xs font-bold text-orange-700 hover:underline"
+                        onClick={() => setForm({ ...form, preco_venda: (Number(form.preco_custo_atual) * (1 + margemPadrao / 100)).toFixed(2) })}>
+                        Aplicar margem padrão ({margemPadrao}%)
+                      </button>
+                    )}
                   </div>
                 </div>
               </form>
+              {selectedPeca && (
+                <section className="mt-5 border-t border-[var(--border-subtle)] pt-4 text-xs">
+                  <h4 className="mb-2 text-sm font-bold">Movimentação de estoque</h4>
+                  <p className="mb-3 text-[var(--text-secondary)]">
+                    Saldo físico atual: <strong>{selectedPeca.saldo_fisico ?? selectedPeca.quantidade_estoque ?? 0}</strong>
+                    {' · '}disponível: <strong>{selectedPeca.quantidade_estoque ?? 0}</strong>
+                  </p>
+                  <div className="form-grid-2">
+                    <div className="form-field">
+                      <label className="form-label">Tipo</label>
+                      <select className="input-dorfic w-full" value={mov.tipo}
+                        onChange={e => setMov({ ...mov, tipo: e.target.value })}>
+                        <option value="entrada">Entrada</option>
+                        <option value="saida">Saída</option>
+                        <option value="ajuste">Ajuste (saldo final)</option>
+                      </select>
+                    </div>
+                    <div className="form-field">
+                      <label className="form-label">Quantidade</label>
+                      <input type="number" min="0" step="1" className="input-dorfic w-full" value={mov.quantidade}
+                        onChange={e => setMov({ ...mov, quantidade: e.target.value })} />
+                    </div>
+                    {mov.tipo === 'entrada' && (
+                      <div className="form-field">
+                        <label className="form-label">Custo unitário da entrada (R$, opcional)</label>
+                        <input type="number" min="0" step="0.01" className="input-dorfic w-full" value={mov.custo_unitario}
+                          onChange={e => setMov({ ...mov, custo_unitario: e.target.value })} />
+                      </div>
+                    )}
+                    <div className="form-field">
+                      <label className="form-label">Motivo</label>
+                      <input type="text" className="input-dorfic w-full" value={mov.motivo}
+                        placeholder="Ex.: compra, uso em OS, inventário"
+                        onChange={e => setMov({ ...mov, motivo: e.target.value })} />
+                    </div>
+                  </div>
+                  <button type="button" className="btn-dorfic mt-3 px-4 py-2" onClick={handleMovimentacao}>
+                    Registrar movimentação
+                  </button>
+                  {movHistorico.length > 0 && (
+                    <ul className="mt-3 space-y-1 text-[var(--text-secondary)]">
+                      {movHistorico.slice(0, 8).map(m => (
+                        <li key={m.id_movimentacao}>
+                          {new Date(m.criada_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
+                          {' · '}{m.tipo} {m.quantidade_anterior} → {m.quantidade_posterior}
+                          {' · '}{m.motivo}{m.usuario ? ` (${m.usuario})` : ''}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              )}
             </div>
             <div className="modal-footer">
-              {selectedPeca
+              {selectedPeca && canDelete
                 ? <button type="button" onClick={handleDelete} className="btn-danger"><i className="fa-solid fa-trash"></i> Excluir</button>
                 : <div />}
               <div className="flex gap-2">
                 <button type="button" onClick={() => setShowModal(false)} className="btn-dorfic-secondary px-6 py-2">Cancelar</button>
-                <button type="button" onClick={e => handleSave(e)} className="btn-dorfic px-8 py-2">Salvar</button>
+                <button type="submit" form="form-estoque" className="btn-dorfic px-8 py-2">Salvar</button>
               </div>
             </div>
           </div>

@@ -1,5 +1,5 @@
 function getOrderVisibilityFilter(user, alias = 'o') {
-  if (user.perfil !== 'Tecnico') return { sql: '', values: [] };
+  if (user.perfil !== 'TECNICO') return { sql: '', values: [] };
   if (!user.id_tecnico) {
     return { sql: ` AND ${alias}.id_tecnico_responsavel IS NULL`, values: [] };
   }

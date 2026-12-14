@@ -58,7 +58,7 @@ export function LoginView({ onNavigate, showToast }) {
           <div className="flex items-center justify-between text-xs">
             <button
               type="button"
-              onClick={() => alert('Instruções de recuperação enviadas para o email cadastrado.')}
+              onClick={() => alert('A recuperação automática por e-mail ainda não está disponível. Peça ao gerente da sua empresa para redefinir sua senha em Equipe, ou fale com o suporte.')}
               className="text-orange-600 font-semibold hover:underline"
             >
               Esqueci a senha

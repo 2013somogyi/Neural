@@ -59,8 +59,17 @@ export async function apiRequest(endpoint, options = {}) {
     const developmentDetails = import.meta.env.DEV && typeof data.error === 'string'
       ? data.error
       : null;
+    const codeMessages = {
+      SUBSCRIPTION_REQUIRED: 'Sua assinatura não está ativa. Regularize o plano para continuar usando o sistema.',
+      PLAN_FEATURE_REQUIRED: 'Este recurso está disponível apenas no plano PRO. Faça upgrade para utilizá-lo.',
+      STOCK_MODULE_DISABLED: 'O módulo de estoque está desativado para esta empresa (modelo \'Sem Estoque\').',
+      PLAN_LIMIT_REACHED: 'Você atingiu o limite do seu plano neste mês. Faça upgrade para o PRO para continuar.',
+      MIGRATION_REQUIRED: 'Falta aplicar uma atualização no banco de dados (migration). Avise o responsável pelo sistema.',
+      TENANT_REQUIRED: 'Selecione uma empresa na aba Empresas para continuar.',
+    };
     const error = new Error(
-      developmentDetails || data.message || `Erro na requisição da API (HTTP ${response.status}).`
+      developmentDetails || data.message || codeMessages[data.code]
+      || `Erro na requisição da API (HTTP ${response.status}).`
     );
     error.code = data.code;
     error.status = response.status;

@@ -4,9 +4,12 @@ import { ExcelExportButton } from './ExcelExportButton';
 import { TableFilterPanel } from './TableFilterPanel';
 import { exportToExcel } from '../utils/exportExcel';
 import { matchesSearch } from '../utils/search';
+import { useAuth } from '../context/AuthContext';
 import { isValidCNPJ, isValidBrazilianPhone, isValidEmail, maskBrazilianDocument, maskBrazilianPhone } from '../utils/validation';
 
 export function FornecedoresTab({ showToast }) {
+  const { user } = useAuth();
+  const canDelete = ['Gerente', 'Master'].includes(user?.perfil);
   const [fornecedores, setFornecedores] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -155,7 +158,7 @@ export function FornecedoresTab({ showToast }) {
     if (!window.confirm('Certeza que deseja remover este fornecedor?')) return;
     try {
       await apiRequest(`/fornecedores/${selectedForn.id_fornecedor}`, { method: 'DELETE' });
-      showToast('Fornecedor removido.', 'error');
+      showToast('Fornecedor removido.');
       setShowModal(false);
       loadFornecedores();
     } catch (err) {
@@ -256,7 +259,7 @@ export function FornecedoresTab({ showToast }) {
               </button>
             </div>
             <div className="modal-body">
-              <form onSubmit={handleSave} className="form-grid text-xs">
+              <form id="form-fornecedor" onSubmit={handleSave} className="form-grid text-xs">
                 <div className="form-field">
                   <label className="form-label form-label-required">Nome Jurídico</label>
                   <input type="text" className="input-dorfic w-full" required autoComplete="organization"
@@ -300,12 +303,12 @@ export function FornecedoresTab({ showToast }) {
               </form>
             </div>
             <div className="modal-footer">
-              {selectedForn
+              {selectedForn && canDelete
                 ? <button type="button" onClick={handleDelete} className="btn-danger"><i className="fa-solid fa-trash"></i> Excluir</button>
                 : <div />}
               <div className="flex gap-2">
                 <button type="button" onClick={() => setShowModal(false)} className="btn-dorfic-secondary px-6 py-2">Cancelar</button>
-                <button type="button" onClick={e => handleSave(e)} className="btn-dorfic px-8 py-2">Salvar</button>
+                <button type="submit" form="form-fornecedor" className="btn-dorfic px-8 py-2">Salvar</button>
               </div>
             </div>
           </div>
