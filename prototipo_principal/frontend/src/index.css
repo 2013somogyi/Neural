@@ -2170,3 +2170,77 @@ img, video, canvas, svg { max-width: 100%; }
   /* Barra de estatísticas da listagem quebra em linhas */
   .tab-stats-bar { justify-content: flex-start; }
 }
+
+/* =============================================================================
+   CONFIGURAÇÕES — correções mobile (2026-12-14, print do Lucas no A55)
+   A media query original (max-width:768px) vinha ANTES da regra base
+   .settings-sidenav{display:flex}, que anulava o display:none: no celular
+   apareciam a lista inteira de categorias E o seletor, empurrando o
+   formulário e deixando o placeholder do logotipo solto no painel.
+   Estas regras vêm no fim do arquivo para vencer a cascata.
+   ============================================================================= */
+
+/* Placeholder intencional quando não há logotipo (nunca img quebrada) */
+.logo-preview-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.5rem;
+  text-align: center;
+  color: var(--text-secondary);
+  opacity: 0.65;
+}
+.logo-preview-empty i { font-size: 1.5rem; line-height: 1; }
+.logo-preview-empty span { font-size: 0.65rem; font-weight: 600; line-height: 1.2; }
+.logo-upload-controls { min-width: 0; }
+
+/* Grade do painel nunca estoura por causa do conteúdo (tabelas etc.) */
+.settings-body { grid-template-columns: 220px minmax(0, 1fr); }
+.settings-nav-item { min-height: 2.75rem; }
+
+@media (max-width: 768px) {
+  .settings-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+  /* No mobile vale o seletor de categoria; a lista lateral some de verdade */
+  .settings-sidenav { display: none; }
+  .settings-mobile-select-wrapper { display: block; }
+  .settings-content { grid-column: 1; min-width: 0; }
+}
+
+@media (min-width: 769px) {
+  .settings-sidenav { display: flex; }
+  .settings-mobile-select-wrapper { display: none; }
+}
+
+@media (max-width: 640px) {
+  /* Barra de alterações: botões quebram/esticam sem estourar em 320px */
+  .dirty-bar > div { flex-wrap: wrap; flex: 1 1 100%; }
+  .dirty-bar button { flex: 1 1 auto; justify-content: center; min-height: 2.75rem; }
+  .btn-settings-primary, .btn-settings-secondary, .btn-settings-ghost { min-height: 2.75rem; }
+
+  /* Avisos longos alinham no topo e o texto quebra dentro do banner */
+  .feedback-banner { align-items: flex-start; }
+  .feedback-banner > span { min-width: 0; overflow-wrap: anywhere; }
+
+  /* Notificações: tabela cabe sem rolagem lateral em 320–390px */
+  .notif-td-event { min-width: 0; padding: 0.55rem 0.6rem; }
+  .notif-th, .notif-td { padding: 0.5rem 0.45rem; }
+
+  /* Formas de pagamento: interruptor não espreme o rótulo */
+  .payment-method-row { gap: 0.75rem; }
+  .payment-method-row > .flex-1 { min-width: 0; }
+  .payment-method-row .switch-row { flex: 0 0 auto; }
+  .payment-method-row .switch-row-text { display: none; }
+
+  /* Tema: Claro/Escuro/Automático lado a lado sem quebrar 2+1 */
+  .theme-options-row { flex-wrap: nowrap; gap: 0.5rem; }
+  .theme-option { flex: 1 1 0; min-width: 0; padding: 0.8rem 0.25rem; }
+
+  /* Logotipo: preview + controles alinhados, sem sobra lateral */
+  .logo-upload-area { gap: 1rem; }
+  .logo-preview { width: 4.5rem; height: 4.5rem; }
+}

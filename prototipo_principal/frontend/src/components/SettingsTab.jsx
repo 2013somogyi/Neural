@@ -30,6 +30,16 @@ function maskCNPJ(v) {
   return maskBrazilianDocument(v);
 }
 
+// Só renderiza <img> com fonte utilizável; logo_url vazio/inválido
+// (ex.: nome de arquivo solto salvo no banco) vira placeholder, nunca
+// ícone de imagem quebrada solto no painel.
+function isUsableLogoSrc(src) {
+  if (typeof src !== 'string') return false;
+  const v = src.trim();
+  return v.startsWith('data:image/') || v.startsWith('blob:')
+    || v.startsWith('http://') || v.startsWith('https://') || v.startsWith('/');
+}
+
 // ─── tiny primitives ────────────────────────────────────────────────────────
 
 function SettingCard({ title, description, children }) {
@@ -141,6 +151,7 @@ function DadosEmpresaCategory({ showToast }) {
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState(null);
   const [logoPreview, setLogoPreview] = useState(null);
+  const [logoError, setLogoError] = useState(false);
   const fileRef = useRef(null);
 
   useEffect(() => {
@@ -163,6 +174,7 @@ function DadosEmpresaCategory({ showToast }) {
     };
     setForm(initial);
     setLogoPreview(initial.logo_url || null);
+    setLogoError(false);
     setDirty(false);
     setErrors({});
   }, [empresa]);
@@ -227,6 +239,7 @@ function DadosEmpresaCategory({ showToast }) {
       logo_url: empresa.logo_url || '',
     });
     setLogoPreview(empresa.logo_url || null);
+    setLogoError(false);
     setDirty(false);
     setErrors({});
   };
@@ -234,8 +247,13 @@ function DadosEmpresaCategory({ showToast }) {
   const handleLogoChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!file.type.startsWith('image/') || file.size > 2 * 1024 * 1024) {
+      setFeedback({ type: 'error', message: 'Envie uma imagem PNG, JPG ou SVG de até 2 MB.' });
+      e.target.value = '';
+      return;
+    }
     const reader = new FileReader();
-    reader.onload = ev => { setLogoPreview(ev.target.result); setDirty(true); };
+    reader.onload = ev => { setLogoPreview(ev.target.result); setLogoError(false); setDirty(true); };
     reader.readAsDataURL(file);
   };
 
@@ -252,16 +270,22 @@ function DadosEmpresaCategory({ showToast }) {
         {/* Logo */}
         <div className="logo-upload-area">
           <div className="logo-preview">
-            {logoPreview
-              ? <img src={logoPreview} alt="Logo da empresa" className="logo-preview-img" />
-              : <i className="fa-solid fa-image text-3xl text-[var(--text-secondary)] opacity-40" />}
+            {isUsableLogoSrc(logoPreview) && !logoError
+              ? <img src={logoPreview} alt="Logo da empresa" className="logo-preview-img"
+                  onError={() => setLogoError(true)} />
+              : (
+                <span className="logo-preview-empty">
+                  <i className="fa-solid fa-image" aria-hidden="true" />
+                  <span>Sem logotipo</span>
+                </span>
+              )}
           </div>
           <div className="logo-upload-controls">
             <button type="button" onClick={() => fileRef.current?.click()} className="btn-settings-secondary text-xs">
-              <i className="fa-solid fa-upload mr-1.5" />{logoPreview ? 'Substituir logotipo' : 'Enviar logotipo'}
+              <i className="fa-solid fa-upload mr-1.5" />{isUsableLogoSrc(logoPreview) && !logoError ? 'Substituir logotipo' : 'Enviar logotipo'}
             </button>
-            {logoPreview && (
-              <button type="button" onClick={() => { setLogoPreview(null); setDirty(true); }} className="btn-settings-ghost text-xs text-red-500">
+            {isUsableLogoSrc(logoPreview) && !logoError && (
+              <button type="button" onClick={() => { setLogoPreview(null); setLogoError(false); setDirty(true); }} className="btn-settings-ghost text-xs text-red-500">
                 <i className="fa-solid fa-trash mr-1.5" />Remover
               </button>
             )}
