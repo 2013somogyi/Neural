@@ -218,6 +218,7 @@ export function TecnicosTab({ showToast }) {
             </button>
           </div>
         )}
+        <div className="tab-table-wrap">
         <table className="tab-table">
           <thead>
             <tr>
@@ -256,6 +257,7 @@ export function TecnicosTab({ showToast }) {
             )}
           </tbody>
         </table>
+        </div>
       </div>
 
       {showModal && (

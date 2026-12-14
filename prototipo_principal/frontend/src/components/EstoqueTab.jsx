@@ -194,6 +194,7 @@ export function EstoqueTab({ showToast }) {
       </TableFilterPanel>
 
       <div className="tab-card">
+        <div className="tab-table-wrap">
         <table className="tab-table">
           <thead>
             <tr>
@@ -241,6 +242,7 @@ export function EstoqueTab({ showToast }) {
             )}
           </tbody>
         </table>
+        </div>
       </div>
 
       {showModal && (

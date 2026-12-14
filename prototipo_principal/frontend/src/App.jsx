@@ -74,11 +74,11 @@ function AppContent() {
   const showMain = user && currentScreen === 'main';
 
   return (
-    <div className="min-h-screen flex flex-col font-sans antialiased text-slate-800 bg-slate-50 dark:bg-slate-900 dark:text-slate-100">
+    <div className="min-h-dvh flex flex-col font-sans antialiased text-slate-800 bg-slate-50 dark:bg-slate-900 dark:text-slate-100">
       {/* Toast Notification Container */}
       {toast && (
-        <div className="fixed top-5 right-5 z-50 flex flex-col gap-2">
-          <div className={`p-4 rounded-xl text-xs font-bold text-white shadow-xl transition-all duration-300 ${
+        <div className="fixed inset-x-4 top-4 z-50 flex flex-col gap-2 sm:inset-x-auto sm:right-5 sm:top-5 sm:max-w-sm">
+          <div className={`break-words p-4 rounded-xl text-xs font-bold text-white shadow-xl transition-all duration-300 ${
             toast.type === 'success' ? 'bg-orange-600' : 'bg-red-600'
           }`}>
             <i className="fa-solid fa-circle-info mr-2"></i> {toast.message}

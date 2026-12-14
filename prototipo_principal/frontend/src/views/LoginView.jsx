@@ -22,8 +22,8 @@ export function LoginView({ onNavigate, showToast }) {
   };
 
   return (
-    <section className="flex-grow flex items-center justify-center p-6 bg-slate-100 min-h-screen">
-      <div className="bg-dorfic-card w-full max-w-md p-8">
+    <section className="flex-grow flex items-center justify-center p-4 sm:p-6 bg-slate-100">
+      <div className="bg-dorfic-card w-full max-w-md p-5 sm:p-8">
         <div className="text-center mb-6">
           <img className="w-16 h-16 rounded-2xl object-cover mx-auto mb-3 shadow-lg" src="/img/icon-192.png" alt="Logo Neural" />
           <h2 className="text-2xl font-bold text-slate-900">Acessar a Plataforma</h2>

@@ -2123,3 +2123,50 @@ img.landing-brand-mark {
   color: var(--accent-text);
   font-size: 0.95rem;
 }
+
+/* =============================================================================
+   RESPONSIVIDADE — correções de auditoria mobile/tablet (2026-12-14)
+   ============================================================================= */
+
+/* Nunca deixar a página rolar na horizontal; tabelas rolam no próprio wrapper */
+html, body { overflow-x: clip; }
+img, video, canvas, svg { max-width: 100%; }
+
+/* Nomes/e-mails longos quebram em vez de esticar a tabela */
+.td-name { overflow-wrap: anywhere; }
+.tab-table-wrap { max-width: 100%; }
+
+/* Alvos de toque confortáveis em telas de toque (ícones de linha, fechar modal) */
+@media (pointer: coarse) {
+  .btn-row-action, .modal-close { width: 2.75rem; height: 2.75rem; }
+  .switch-toggle { height: 1.75rem; }
+  .switch-thumb { width: 1.4rem; height: 1.4rem; }
+  .switch-on .switch-thumb { transform: translateX(1.05rem); }
+}
+
+@media (max-width: 640px) {
+  /* Fonte >= 16px nos campos evita o zoom automático do iOS ao focar */
+  input, select, textarea { font-size: 16px; }
+
+  /* Modais: menos respiro lateral, rodapé empilha sem espremer botões */
+  .modal-overlay { padding: 0.75rem; align-items: flex-start; }
+  .modal-box { max-height: calc(100dvh - 1.5rem); margin-top: auto; margin-bottom: auto; }
+  .modal-header, .modal-body { padding: 1rem; }
+  .modal-footer, .modal-footer-end {
+    flex-wrap: wrap;
+    padding: 0.85rem 1rem;
+  }
+  .modal-footer > div, .modal-footer-end > div { flex: 1 1 auto; }
+  .modal-footer button, .modal-footer-end button { min-height: 2.75rem; }
+
+  /* Cards de seção com padding menor no mobile */
+  .tab-card-padded, .metric-card { padding: 1rem; }
+  .settings-card-body { padding: 1rem; }
+  .settings-card-header { padding: 0.85rem 1rem 0.65rem; }
+
+  /* Linha de interruptor não espreme o texto */
+  .switch-row { gap: 0.75rem; }
+
+  /* Barra de estatísticas da listagem quebra em linhas */
+  .tab-stats-bar { justify-content: flex-start; }
+}

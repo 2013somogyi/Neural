@@ -86,7 +86,7 @@ export function MainLayout({ onNavigate, showToast }) {
       aria-label={item.label}
       aria-current={activeTab === item.id ? 'page' : undefined}
       onClick={() => selectTab(item.id)}
-      className={`sidebar-btn w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition flex items-center gap-3 ${
+      className={`sidebar-btn flex min-h-11 w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition flex items-center gap-3 ${
         activeTab === item.id
           ? 'bg-orange-500 text-white shadow-sm'
           : 'text-slate-700 hover:bg-orange-50 hover:text-orange-700'
@@ -98,7 +98,7 @@ export function MainLayout({ onNavigate, showToast }) {
   );
 
   return (
-    <div className="min-h-screen bg-[var(--app-bg)] text-[var(--text-primary)]">
+    <div className="min-h-dvh bg-[var(--app-bg)] text-[var(--text-primary)]">
       {mobileOpen && (
         <button
           type="button"
@@ -112,7 +112,7 @@ export function MainLayout({ onNavigate, showToast }) {
       <aside
         aria-hidden={collapsed && !mobileOpen}
         inert={collapsed && !mobileOpen}
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-[var(--border-subtle)] bg-[var(--surface)] transition-transform duration-200 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-[min(16rem,85vw)] flex-col border-r border-[var(--border-subtle)] bg-[var(--surface)] transition-transform duration-200 ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         } ${collapsed ? 'md:-translate-x-full' : 'md:translate-x-0'}`}
       >
@@ -128,7 +128,7 @@ export function MainLayout({ onNavigate, showToast }) {
             type="button"
             aria-label="Fechar menu"
             onClick={() => setMobileOpen(false)}
-            className="ml-auto rounded-lg p-2 text-[var(--text-secondary)] hover:bg-orange-50 md:hidden"
+            className="ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-orange-50 md:hidden"
           >
             <i className="fa-solid fa-xmark" />
           </button>
@@ -173,7 +173,7 @@ export function MainLayout({ onNavigate, showToast }) {
       </aside>
 
       {/* ── MAIN CONTENT ─────────────────────────────────────────────── */}
-      <div className={`min-h-screen flex flex-col transition-[padding] duration-200 ${collapsed ? 'md:pl-0' : 'md:pl-64'}`}>
+      <div className={`min-h-dvh flex min-w-0 flex-col transition-[padding] duration-200 ${collapsed ? 'md:pl-0' : 'md:pl-64'}`}>
 
         {/* Top header — no logout, no avatar, clean */}
         <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--surface)] px-4 shadow-sm sm:px-6">
@@ -189,7 +189,7 @@ export function MainLayout({ onNavigate, showToast }) {
                   setMobileOpen(true);
                 }
               }}
-              className="rounded-lg p-2 text-[var(--text-secondary)] hover:bg-orange-50 hover:text-orange-600"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-orange-50 hover:text-orange-600"
             >
               <i className="fa-solid fa-bars" />
             </button>
@@ -202,7 +202,7 @@ export function MainLayout({ onNavigate, showToast }) {
               onClick={toggleTheme}
               aria-label={`Tema ${isDarkMode ? 'escuro' : 'claro'} ativo. Alternar.`}
               title={`Alternar para tema ${isDarkMode ? 'claro' : 'escuro'}`}
-              className="theme-toggle-button"
+              className="theme-toggle-button flex h-11 w-11 items-center justify-center"
             >
               <i
                 className={isDarkMode ? 'fa-solid fa-sun theme-icon text-orange-400' : 'fa-solid fa-moon theme-icon text-[var(--text-secondary)]'}

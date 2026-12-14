@@ -67,9 +67,9 @@ export function CadEmpresaView({ onNavigate, showToast, onSaveTempEmpresa, plano
   };
 
   return (
-    <section className="flex-grow p-6 bg-slate-100 flex items-center justify-center min-h-screen">
-      <div className="bg-dorfic-card w-full max-w-2xl p-8">
-        <div className="flex items-center justify-between border-b border-orange-100 pb-4 mb-6">
+    <section className="flex-grow p-4 sm:p-6 bg-slate-100 flex items-center justify-center">
+      <div className="bg-dorfic-card w-full max-w-2xl p-5 sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-orange-100 pb-4 mb-6">
           <div>
             <h2 className="text-2xl font-bold text-slate-900">Dados da empresa:</h2>
             <p className="text-xs text-slate-500">Informe os dados da sua empresa para começar.</p>
@@ -261,11 +261,11 @@ export function CadEmpresaView({ onNavigate, showToast, onSaveTempEmpresa, plano
             </p>
           </div>
 
-          <div className="md:col-span-2 pt-4 flex justify-between">
-            <button type="button" onClick={() => onNavigate('checkout')} className="btn-dorfic-secondary px-6 py-2.5">
+          <div className="md:col-span-2 pt-4 flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
+            <button type="button" onClick={() => onNavigate('checkout')} className="btn-dorfic-secondary w-full px-6 py-2.5 sm:w-auto">
               Voltar ao pagamento
             </button>
-            <button type="submit" className="btn-dorfic px-8 py-2.5">
+            <button type="submit" className="btn-dorfic w-full px-8 py-2.5 sm:w-auto">
               Concluir & Próximo
             </button>
           </div>

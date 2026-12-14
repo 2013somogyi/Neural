@@ -29,8 +29,8 @@ export function CadAdmView({ onNavigate, showToast, tempEmpresa, planoId }) {
   };
 
   return (
-    <section className="flex-grow p-6 bg-slate-100 flex items-center justify-center min-h-screen">
-      <div className="bg-dorfic-card w-full max-w-md p-8">
+    <section className="flex-grow p-4 sm:p-6 bg-slate-100 flex items-center justify-center">
+      <div className="bg-dorfic-card w-full max-w-md p-5 sm:p-8">
         <div className="text-center mb-6">
           <img className="w-12 h-12 rounded-xl object-cover mx-auto mb-2" src="/img/icon-192.png" alt="Logo Neural" />
           <h2 className="text-2xl font-bold text-slate-900">Dados do gerente:</h2>
