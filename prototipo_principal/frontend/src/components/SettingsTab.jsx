@@ -894,7 +894,7 @@ function PreferenciasCategory({ showToast }) {
 const CATEGORIES = [
   { id: 'empresa',     label: 'Dados da empresa',          icon: 'fa-building',           Component: DadosEmpresaCategory },
   { id: 'os',            label: 'Ordens de serviço',         icon: 'fa-screwdriver-wrench', Component: OrdensServicoCategory },
-  { id: 'estoque',       label: 'Estoque e compras',         icon: 'fa-boxes-stacked',      Component: EstoqueComprasCategory },
+  { id: 'estoque',       label: 'Estoque e compras',         icon: 'fa-boxes-stacked',      Component: EstoqueComprasCategory, feature: 'estoque' },
   { id: 'financeiro',    label: 'Financeiro',                icon: 'fa-wallet',             Component: FinanceiroCategory },
   { id: 'notificacoes',  label: 'Notificações',              icon: 'fa-bell',               Component: NotificacoesCategory },
   { id: 'preferencias',  label: 'Preferências do sistema',   icon: 'fa-sliders',            Component: PreferenciasCategory },
@@ -903,11 +903,15 @@ const CATEGORIES = [
 // ─── ROOT COMPONENT ──────────────────────────────────────────────────────────
 
 export function SettingsTab({ showToast }) {
+  const { features } = useAuth();
+  // Estoque é do plano avançado: a categoria nem aparece no Básico
+  // (e o backend recusa a categoria para esse plano).
+  const categories = CATEGORIES.filter(c => !c.feature || features[c.feature]);
   const [activeId, setActiveId] = useState('empresa');
   const [navFade, setNavFade] = useState({ left: false, right: false });
   const navScrollRef = useRef(null);
   const bodyRef = useRef(null);
-  const active = CATEGORIES.find(c => c.id === activeId);
+  const active = categories.find(c => c.id === activeId) || categories[0];
   const ActiveComponent = active?.Component;
 
   // Indica visualmente que a faixa de categorias rola na horizontal
@@ -980,7 +984,7 @@ export function SettingsTab({ showToast }) {
             ref={navScrollRef}
             onScroll={updateNavFade}
           >
-            {CATEGORIES.map(cat => (
+            {categories.map(cat => (
               <button
                 key={cat.id}
                 type="button"

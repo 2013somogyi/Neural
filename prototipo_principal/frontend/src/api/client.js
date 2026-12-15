@@ -61,9 +61,9 @@ export async function apiRequest(endpoint, options = {}) {
       : null;
     const codeMessages = {
       SUBSCRIPTION_REQUIRED: 'Sua assinatura não está ativa. Regularize o plano para continuar usando o sistema.',
-      PLAN_FEATURE_REQUIRED: 'Este recurso está disponível apenas no plano PRO. Faça upgrade para utilizá-lo.',
+      PLAN_FEATURE_REQUIRED: 'Este recurso faz parte do plano avançado. O gerente pode fazer upgrade em Meu perfil > Plano da empresa.',
       STOCK_MODULE_DISABLED: 'O módulo de estoque está desativado para esta empresa (modelo \'Sem Estoque\').',
-      PLAN_LIMIT_REACHED: 'Você atingiu o limite do seu plano neste mês. Faça upgrade para o PRO para continuar.',
+      PLAN_LIMIT_REACHED: 'Você atingiu o limite de OS do plano básico neste mês. O gerente pode fazer upgrade para o plano avançado em Meu perfil > Plano da empresa.',
       MIGRATION_REQUIRED: 'Falta aplicar uma atualização no banco de dados (migration). Avise o responsável pelo sistema.',
       TENANT_REQUIRED: 'Selecione uma empresa na aba Empresas para continuar.',
     };

@@ -19,7 +19,10 @@ export function AuthProvider({ children }) {
   });
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [plano, setPlano] = useState(null);
-  const [features, setFeatures] = useState({ dashboard: false, estoque: false });
+  const [features, setFeatures] = useState({
+    dashboard: false, estoque: false, relatorios: false,
+    exportacao: false, importacao: false
+  });
   const [uso, setUso] = useState({ usado: 0, limite: null });
   const [preferencias, setPreferencias] = useState({
     densidade_tabela: 'normal', linhas_por_pagina: 20,

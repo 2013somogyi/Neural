@@ -1,15 +1,22 @@
+// Matriz conforme a documentação comercial: Básico é o essencial
+// (clientes, equipamentos/OS, fornecedores, equipe, controle
+// operacional); Avançado adiciona relatórios avançados,
+// importação/exportação, maior capacidade e ferramentas adicionais.
 const planFeatures = {
   BASICO: [
-    { text: 'Clientes, OS e fornecedores', locked: false },
+    { text: 'Clientes, equipamentos e ordens de serviço', locked: false },
+    { text: 'Fornecedores, equipe e controle operacional', locked: false },
     { text: 'Até 100 OS por mês', locked: false },
-    { text: 'Dashboard', locked: true },
-    { text: 'Estoque', locked: true }
+    { text: 'Visão geral e controle de estoque', locked: true },
+    { text: 'Relatórios avançados (PDF/Excel)', locked: true },
+    { text: 'Importação e exportação de dados', locked: true }
   ],
   PRO: [
-    { text: 'Clientes, OS e fornecedores', locked: false },
+    { text: 'Tudo do plano básico', locked: false },
     { text: 'OS ilimitadas', locked: false },
-    { text: 'Dashboard', locked: false },
-    { text: 'Estoque', locked: false }
+    { text: 'Visão geral e controle de estoque', locked: false },
+    { text: 'Relatórios avançados (PDF/Excel)', locked: false },
+    { text: 'Importação e exportação de dados', locked: false }
   ]
 };
 
@@ -24,8 +31,8 @@ function formatPlan(plan) {
     price,
     priceLabel: `R$ ${price.toFixed(2).replace('.', ',')}`,
     description: isBasic
-      ? 'Clientes, OS e fornecedores. Até 100 OS por mês.'
-      : 'Tudo do Básico, Dashboard e Estoque, sem limite de OS.',
+      ? 'O essencial para organizar clientes, equipamentos e atendimentos. Até 100 OS por mês.'
+      : 'Tudo do básico, com relatórios avançados, importação/exportação e OS ilimitadas.',
     features: planFeatures[plan.codigo],
     featured: plan.codigo === 'PRO'
   };

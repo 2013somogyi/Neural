@@ -38,4 +38,9 @@ A senha deve ter pelo menos 12 caracteres. A conta Master fica em uma empresa in
 
 ## Planos
 
-Os planos vigentes são BÁSICO (R$ 159,90) e PRO (R$ 259,90). Atualmente o pagamento é simulado no backend e o cadastro aceita o plano sem integração com gateway. A integração real deve confirmar o pagamento antes de ativar a assinatura.
+Os planos vigentes são o básico (R$ 159,00/mês) e o avançado (R$ 259,00/mês), conforme a documentação comercial:
+
+- **Plano básico:** recursos essenciais para assistências de pequeno porte — clientes, equipamentos, ordens de serviço, fornecedores, equipe e controle operacional, com até 100 OS por mês.
+- **Plano avançado:** tudo do básico, mais Visão geral, controle de estoque, relatórios avançados (PDF/Excel), importação e exportação de dados e OS ilimitadas.
+
+Os dois incluem acesso ao sistema, atualizações e suporte. As permissões são enforced no backend (`backend/src/config/plans.js` + `requireFeature`), não só na tela. Atualmente o pagamento é simulado e o cadastro aceita o plano sem integração com gateway. A integração real deve confirmar o pagamento antes de ativar a assinatura.

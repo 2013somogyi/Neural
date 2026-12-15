@@ -21,7 +21,7 @@ const STATUS_TRANSICOES = {
 const formatarNumeroOS = (n) => String(n ?? '').padStart(4, '0');
 
 export function OSTab({ showToast }) {
-  const { user } = useAuth();
+  const { user, features } = useAuth();
   const canEdit = ['Gerente', 'Tecnico', 'Master'].includes(user?.perfil);
   const canDelete = ['Gerente', 'Master'].includes(user?.perfil);
   const [osList, setOsList] = useState([]);
@@ -348,7 +348,7 @@ export function OSTab({ showToast }) {
         activeFilterCount={activeFilterCount}
         onApply={handleSearch}
         onClear={handleClearFilters}
-        exportAction={<ExcelExportButton onClick={exportOrders} disabled={loading} />}
+        exportAction={<ExcelExportButton onClick={exportOrders} disabled={loading} locked={!features.exportacao} onLocked={() => showToast('Exportação de dados é do plano avançado. O gerente pode fazer upgrade em Meu perfil > Plano da empresa.', 'error')} />}
         action={canEdit && (
           <button
             type="button"

@@ -239,8 +239,9 @@ function PlanoModal({ planoAtual, uso, onClose, onTrocado, showToast }) {
             <div className="checkout-simulation-notice" role="note">
               <i className="fa-solid fa-triangle-exclamation" aria-hidden="true" />
               <span>
-                Ao voltar ao {destino.name}, Dashboard e Estoque ficam bloqueados e o limite passa a
-                ser 100 OS por mês (você já registrou {usoMes} neste mês). Seus dados não são apagados.
+                Ao voltar ao {destino.name}, Visão geral, Estoque, Relatórios avançados e
+                importação/exportação ficam bloqueados e o limite passa a ser 100 OS por mês
+                (você já registrou {usoMes} neste mês). Seus dados não são apagados.
               </span>
             </div>
           )}

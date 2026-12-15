@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { isValidCNPJ, isValidBrazilianPhone, isValidEmail, maskBrazilianDocument, maskBrazilianPhone } from '../utils/validation';
 
 export function FornecedoresTab({ showToast }) {
-  const { user } = useAuth();
+  const { user, features } = useAuth();
   const canDelete = ['Gerente', 'Master'].includes(user?.perfil);
   const [fornecedores, setFornecedores] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -176,7 +176,7 @@ export function FornecedoresTab({ showToast }) {
         activeFilterCount={appliedSearch ? 1 : 0}
         onApply={handleApplyFilters}
         onClear={handleClearFilters}
-        exportAction={<ExcelExportButton onClick={exportFornecedores} disabled={loading} />}
+        exportAction={<ExcelExportButton onClick={exportFornecedores} disabled={loading} locked={!features.exportacao} onLocked={() => showToast('Exportação de dados é do plano avançado. O gerente pode fazer upgrade em Meu perfil > Plano da empresa.', 'error')} />}
         action={
           <button type="button" onClick={openNovo} className="btn-dorfic flex w-full items-center justify-center gap-2 px-4 py-2 text-xs sm:w-auto">
             <i className="fa-solid fa-truck-ramp-box" aria-hidden="true"></i> Novo Fornecedor

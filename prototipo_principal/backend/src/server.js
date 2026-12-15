@@ -15,6 +15,7 @@ const preferenciaRoutes = require('./routes/preferenciaRoutes');
 const configuracaoRoutes = require('./routes/configuracaoRoutes');
 const notificacaoRoutes = require('./routes/notificacaoRoutes');
 const contaRoutes = require('./routes/contaRoutes');
+const relatorioRoutes = require('./routes/relatorioRoutes');
 const db = require('./db/database');
 
 const app = express();
@@ -110,6 +111,7 @@ app.use('/api/preferencias', preferenciaRoutes);
 app.use('/api/configuracoes', configuracaoRoutes);
 app.use('/api/notificacoes', notificacaoRoutes);
 app.use('/api/conta', contaRoutes);
+app.use('/api/relatorios', relatorioRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {

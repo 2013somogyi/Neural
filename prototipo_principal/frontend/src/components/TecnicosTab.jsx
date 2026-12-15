@@ -5,9 +5,11 @@ import { TableFilterPanel } from './TableFilterPanel';
 import { formatMoney } from '../utils/format';
 import { matchesSearch } from '../utils/search';
 import { exportToExcel } from '../utils/exportExcel';
+import { useAuth } from '../context/AuthContext';
 import { formatCurrencyBRL, isValidBrazilianPhone, isValidEmail, maskBrazilianPhone, maskCurrencyBRL, parseCurrencyBRL } from '../utils/validation';
 
 export function TecnicosTab({ showToast }) {
+  const { features } = useAuth();
   const [tecnicos, setTecnicos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -186,7 +188,7 @@ export function TecnicosTab({ showToast }) {
         activeFilterCount={appliedSearch ? 1 : 0}
         onApply={handleApplyFilters}
         onClear={handleClearFilters}
-        exportAction={<ExcelExportButton onClick={exportTecnicos} disabled={loading} />}
+        exportAction={<ExcelExportButton onClick={exportTecnicos} disabled={loading} locked={!features.exportacao} onLocked={() => showToast('Exportação de dados é do plano avançado. O gerente pode fazer upgrade em Meu perfil > Plano da empresa.', 'error')} />}
         action={
           <button type="button" onClick={openNovo} className="btn-dorfic flex w-full items-center justify-center gap-2 px-4 py-2 text-xs sm:w-auto">
             <i className="fa-solid fa-user-plus" aria-hidden="true"></i> Novo Técnico

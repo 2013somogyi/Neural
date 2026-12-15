@@ -1,7 +1,7 @@
 const express = require('express');
 const db = require('../db/database');
 const { authMiddleware, requireRoles } = require('../middleware/auth');
-const { requireActiveSubscription } = require('../middleware/subscription');
+const { requireActiveSubscription, requireFeature } = require('../middleware/subscription');
 const { digitsOnly, isValidCpf, isValidCnpj } = require('../utils/validation');
 const { normalizeBrazilianPhone } = require('../utils/normalization');
 
@@ -98,6 +98,60 @@ router.get('/:id', requireRoles('Admin', 'Tecnico', 'Financeiro'), async (req, r
     [req.params.id, req.user.id_empresa]
   );
   res.json({ ...rows[0], os: orders });
+});
+
+// Importação de dados é do plano avançado (documentação comercial).
+// Recebe as linhas já lidas do CSV pela tela, valida uma a uma com as
+// mesmas regras do cadastro manual e devolve o resumo honesto: o que
+// entrou, o que foi ignorado e por quê. Duplicado não derruba o lote.
+router.post('/importar', requireRoles('Admin'), requireFeature('importacao'), async (req, res) => {
+  const linhas = req.body?.clientes;
+  if (!Array.isArray(linhas) || linhas.length === 0) {
+    return res.status(422).json({ message: 'Envie ao menos um cliente para importar.' });
+  }
+  if (linhas.length > 500) {
+    return res.status(422).json({ message: 'Importe no máximo 500 clientes por vez.' });
+  }
+  let importados = 0;
+  const erros = [];
+  for (let i = 0; i < linhas.length; i += 1) {
+    const linha = linhas[i] || {};
+    const numeroLinha = i + 2; // +1 do cabeçalho, +1 da base 1
+    const nome = String(linha.nome_completo || linha.nome || '').trim();
+    const document = normalizeDocument(linha.cpf_cnpj || linha.documento || '');
+    const phone = normalizeBrazilianPhone(linha.telefone || '');
+    if (!nome) { erros.push({ linha: numeroLinha, motivo: 'Nome vazio.' }); continue; }
+    if (!document) { erros.push({ linha: numeroLinha, motivo: 'CPF/CNPJ inválido.' }); continue; }
+    if (!phone) { erros.push({ linha: numeroLinha, motivo: 'Telefone sem DDD válido.' }); continue; }
+    const dados = { ...linha, nome_completo: nome };
+    const values = getClientValues(dados, editableFields);
+    values[editableFields.indexOf('cpf_cnpj')] = document;
+    values[editableFields.indexOf('telefone')] = phone;
+    try {
+      await db.query(
+        `INSERT INTO clientes
+          (id_empresa, nome, cpf_cnpj, rg, telefone_normalizado, email, logradouro,
+           numero, complemento, bairro, cidade, uf, cep, ponto_referencia, detalhes_geral)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [req.user.id_empresa, ...values]
+      );
+      importados += 1;
+    } catch (error) {
+      if (error.code === '23505') {
+        erros.push({ linha: numeroLinha, motivo: 'Já existe cliente com este CPF/CNPJ ou telefone.' });
+      } else {
+        throw error;
+      }
+    }
+  }
+  res.status(importados > 0 ? 201 : 422).json({
+    message: importados > 0
+      ? `${importados} cliente(s) importado(s)${erros.length ? `, ${erros.length} linha(s) ignorada(s)` : ''}.`
+      : 'Nenhum cliente foi importado. Confira as linhas do arquivo.',
+    importados,
+    ignorados: erros.length,
+    erros: erros.slice(0, 50)
+  });
 });
 
 router.post('/', requireRoles('Admin', 'Tecnico'), async (req, res) => {

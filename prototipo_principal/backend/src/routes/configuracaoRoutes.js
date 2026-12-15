@@ -3,6 +3,7 @@ const db = require('../db/database');
 const { authMiddleware } = require('../middleware/auth');
 const { requirePermission, getTenantId } = require('../auth/permissions');
 const { requireActiveSubscription } = require('../middleware/subscription');
+const { getPlan } = require('../config/plans');
 
 // Configurações por categoria (Ordens de serviço, Estoque e compras,
 // Financeiro, Notificações, Preferências) guardadas como JSONB em
@@ -27,7 +28,25 @@ function responderTabelaAusente(res) {
   });
 }
 
-router.get('/:categoria', requirePermission('configuracoes', 'read'), async (req, res) => {
+// Estoque é ferramenta do plano avançado: a categoria de configurações
+// dele segue a mesma trava do módulo (backend recusa, não só a tela).
+function requireFeatureDaCategoria(req, res, next) {
+  if (req.params.categoria !== 'estoque-compras') return next();
+  if (req.ctx?.perfil === 'MASTER') return next();
+  const plan = getPlan(req.ctx?.plano);
+  if (!plan?.features.estoque) {
+    return res.status(403).json({
+      code: 'PLAN_FEATURE_REQUIRED',
+      message: 'O controle de estoque faz parte do plano avançado. O gerente pode fazer upgrade em Meu perfil > Plano da empresa.',
+      feature: 'estoque',
+      plano_atual: plan?.codigo || 'SEM_PLANO',
+      plano_necessario: 'PRO'
+    });
+  }
+  return next();
+}
+
+router.get('/:categoria', requirePermission('configuracoes', 'read'), requireFeatureDaCategoria, async (req, res) => {
   const { categoria } = req.params;
   if (!CATEGORIAS.includes(categoria)) {
     return res.status(404).json({ message: 'Categoria de configuração não encontrada.' });
@@ -44,7 +63,7 @@ router.get('/:categoria', requirePermission('configuracoes', 'read'), async (req
   }
 });
 
-router.put('/:categoria', requirePermission('configuracoes', 'update'), async (req, res) => {
+router.put('/:categoria', requirePermission('configuracoes', 'update'), requireFeatureDaCategoria, async (req, res) => {
   const { categoria } = req.params;
   if (!CATEGORIAS.includes(categoria)) {
     return res.status(404).json({ message: 'Categoria de configuração não encontrada.' });

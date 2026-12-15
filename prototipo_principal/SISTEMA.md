@@ -4,7 +4,7 @@
 
 - Perfis autorizados finais: `MASTER`, `GERENTE` e `TECNICO`. Os perfis legados são convertidos pela migration `002_planos_perfis.sql`.
 - MASTER pertence à empresa interna reservada "Neural – Sistema" e usa `X-Empresa-Id` para operar uma empresa cliente.
-- Planos: `BASICO` custa R$ 159,90, permite até 100 OS por mês civil e não possui Dashboard/Estoque; `PRO` custa R$ 259,90 e libera Dashboard/Estoque sem limite de OS.
+- Planos (documentação comercial): `BASICO` (plano básico) custa R$ 159,00/mês, com os recursos essenciais — clientes, equipamentos, ordens de serviço, fornecedores, equipe e controle operacional — até 100 OS por mês; `PRO` (plano avançado) custa R$ 259,00/mês e adiciona Visão geral, controle de estoque, relatórios avançados (PDF/Excel), importação/exportação de dados e OS ilimitadas. A matriz vive em `backend/src/config/plans.js` e é enforced no backend via `requireFeature` (dashboard, estoque, relatorios, exportacao, importacao); a tela apenas reflete. Troca de plano é do gerente (Meu perfil), pelo checkout simulado rotulado; downgrade não apaga dados e é bloqueado se o mês já passou de 100 OS.
 - Assinaturas das empresas existentes foram migradas para `PRO/ACTIVE` pelo backfill `MIGRACAO`.
 - O pagamento atual é simulado. Qualquer chamada HTTP ao cadastro público pode criar uma assinatura simulada; o gateway real deve substituir esse fluxo por confirmação de pagamento antes de ativar `ACTIVE`.
 

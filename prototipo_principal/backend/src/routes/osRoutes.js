@@ -377,7 +377,7 @@ router.post('/', requireRoles('Admin', 'Tecnico'), async (req, res) => {
   if (created.error === 'numero-duplicado') return res.status(409).json({ message: 'Já existe uma OS com este número nesta empresa.' });
   if (created.error === 'plan-limit') return res.status(403).json({
     code: 'PLAN_LIMIT_REACHED',
-    message: 'Você atingiu o limite de 100 OS do plano BÁSICO neste mês. Faça upgrade para o PRO para continuar.',
+    message: 'Você atingiu o limite de 100 OS do plano básico neste mês. O gerente pode fazer upgrade para o plano avançado (OS ilimitadas) em Meu perfil > Plano da empresa.',
     limite: 100,
     usado: 100
   });

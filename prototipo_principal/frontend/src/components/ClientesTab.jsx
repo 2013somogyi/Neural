@@ -7,6 +7,7 @@ import { formatMoney } from '../utils/format';
 import { useAuth } from '../context/AuthContext';
 import { useVisibleRows } from '../hooks/useVisibleRows';
 import { isValidBrazilianDocument, isValidBrazilianPhone, isValidEmail, maskBrazilianDocument, maskBrazilianPhone } from '../utils/validation';
+import { parseClientesCsv } from '../utils/importClientesCsv';
 
 const clientFields = [
   'nome_completo', 'cpf_cnpj', 'rg', 'telefone', 'email', 'logradouro',
@@ -14,7 +15,7 @@ const clientFields = [
 ];
 
 export function ClientesTab({ showToast }) {
-  const { user } = useAuth();
+  const { user, features } = useAuth();
   const canEdit = ['Gerente', 'Tecnico', 'Master'].includes(user?.perfil);
   const canDelete = ['Gerente', 'Master'].includes(user?.perfil);
   const [clientes, setClientes] = useState([]);
@@ -86,6 +87,33 @@ export function ClientesTab({ showToast }) {
     setFiltroTipo('nome');
     loadClientes('', 'nome');
     setFiltersOpen(false);
+  };
+
+  // Importação de dados é do plano avançado; o backend recusa o Básico
+  // mesmo se chamarem a rota direto.
+  const [importando, setImportando] = useState(false);
+  const importarClientes = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!features.importacao) {
+      showToast('Importação de dados é do plano avançado. O gerente pode fazer upgrade em Meu perfil > Plano da empresa.', 'error');
+      return;
+    }
+    try {
+      setImportando(true);
+      const clientes = parseClientesCsv(await file.text());
+      const result = await apiRequest('/clientes/importar', {
+        method: 'POST',
+        body: JSON.stringify({ clientes })
+      });
+      showToast(result.message || 'Clientes importados.');
+      loadClientes(buscaAplicada, filtroTipo);
+    } catch (err) {
+      showToast(err.message || 'Não foi possível importar os clientes.', 'error');
+    } finally {
+      setImportando(false);
+    }
   };
 
   const exportClientes = () => {
@@ -246,15 +274,35 @@ export function ClientesTab({ showToast }) {
         activeFilterCount={buscaAplicada ? 1 : 0}
         onApply={handleSearch}
         onClear={resetSearch}
-        exportAction={<ExcelExportButton onClick={exportClientes} disabled={loading} />}
+        exportAction={<ExcelExportButton onClick={exportClientes} disabled={loading} locked={!features.exportacao} onLocked={() => showToast('Exportação de dados é do plano avançado. O gerente pode fazer upgrade em Meu perfil > Plano da empresa.', 'error')} />}
         action={canEdit && (
-          <button
-            type="button"
-            onClick={() => { resetNovoForm(); setShowNovoModal(true); }}
-            className="btn-dorfic flex w-full items-center justify-center gap-2 px-4 py-2 text-xs sm:w-auto"
-          >
-            <i className="fa-solid fa-plus" aria-hidden="true"></i> Novo Cliente
-          </button>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+            {canDelete && (
+              <label
+                className="btn-dorfic-secondary flex min-h-11 cursor-pointer items-center justify-center gap-2 px-4 py-2 text-xs"
+                title={features.importacao
+                  ? 'Importar clientes de um arquivo CSV (nome;cpf_cnpj;telefone;email)'
+                  : 'Importação de dados — recurso do plano avançado'}
+              >
+                <i className={`fa-solid ${features.importacao ? 'fa-file-import' : 'fa-lock'}`} aria-hidden="true"></i>
+                {importando ? 'Importando…' : 'Importar CSV'}
+                <input
+                  type="file"
+                  accept=".csv,text/csv"
+                  className="sr-only"
+                  disabled={importando}
+                  onChange={importarClientes}
+                />
+              </label>
+            )}
+            <button
+              type="button"
+              onClick={() => { resetNovoForm(); setShowNovoModal(true); }}
+              className="btn-dorfic flex w-full items-center justify-center gap-2 px-4 py-2 text-xs sm:w-auto"
+            >
+              <i className="fa-solid fa-plus" aria-hidden="true"></i> Novo Cliente
+            </button>
+          </div>
         )}
       >
         <label className="min-w-0 sm:col-span-2 xl:col-span-2">

@@ -72,8 +72,11 @@ router.get('/me', authMiddleware, async (req, res) => {
     },
     plano: plan,
     features: req.ctx.perfil === 'MASTER'
-      ? { dashboard: true, estoque: true }
-      : (plan?.features || { dashboard: false, estoque: false }),
+      ? { dashboard: true, estoque: true, relatorios: true, exportacao: true, importacao: true }
+      : (plan?.features || {
+          dashboard: false, estoque: false, relatorios: false,
+          exportacao: false, importacao: false
+        }),
     uso: {
       usado: Number(usageRows[0]?.total || 0),
       limite: plan?.limite_os_mes || null

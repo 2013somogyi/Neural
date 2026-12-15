@@ -201,12 +201,13 @@ router.post('/assinatura/plano', requirePermission('empresa', 'update'), async (
       [plan.codigo, idEmpresa]
     );
     if (!result.affectedRows) return false;
-    if (plan.codigo === 'BASICO') {
-      await connection.execute(
-        `UPDATE empresas SET modelo_estoque='Sem Estoque' WHERE id_empresa=?`,
-        [idEmpresa]
-      );
-    }
+    // O modelo de estoque acompanha o plano: sem isto, quem fazia
+    // upgrade continuava com 'Sem Estoque' e o módulo pago seguia
+    // bloqueado; no downgrade ele desliga sem apagar peça nenhuma.
+    await connection.execute(
+      `UPDATE empresas SET modelo_estoque=? WHERE id_empresa=?`,
+      [plan.features.estoque ? 'Com Estoque' : 'Sem Estoque', idEmpresa]
+    );
     return true;
   });
   if (!changed) {

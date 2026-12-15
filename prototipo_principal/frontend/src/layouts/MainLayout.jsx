@@ -21,7 +21,7 @@ const modules = [
   { id: 'tab-os', label: 'Ordens de serviço', icon: 'fa-screwdriver-wrench', resource: 'os' },
   { id: 'tab-estoque', label: 'Peças e estoque', icon: 'fa-boxes-stacked', resource: 'estoque', feature: 'estoque' },
   { id: 'tab-fornecedor', label: 'Fornecedores', icon: 'fa-truck-field', resource: 'fornecedores' },
-  { id: 'tab-relatorio', label: 'Relatórios', icon: 'fa-chart-line', resource: 'relatorios' },
+  { id: 'tab-relatorio', label: 'Relatórios', icon: 'fa-chart-line', resource: 'relatorios', feature: 'relatorios' },
   { id: 'tab-tecnicos', label: 'Equipe', icon: 'fa-user-gear', resource: 'equipe' },
   { id: 'tab-empresas', label: 'Empresas', icon: 'fa-building', resource: 'empresas' }
 ];
@@ -158,7 +158,7 @@ export function MainLayout({ onNavigate, showToast }) {
           <p className="font-bold">Este módulo não está disponível no seu plano/perfil atual.</p>
           <p className="mt-1 text-[var(--text-secondary)]">
             {plano?.codigo === 'BASICO'
-              ? 'Dashboard e Estoque fazem parte do plano PRO. Fale com o suporte para fazer upgrade.'
+              ? 'Visão geral, Estoque, Relatórios avançados e importação/exportação fazem parte do plano avançado. O gerente pode fazer upgrade em Meu perfil > Plano da empresa.'
               : 'Fale com o gerente da empresa se precisar de acesso.'}
           </p>
         </div>
@@ -326,10 +326,10 @@ export function MainLayout({ onNavigate, showToast }) {
         <main className="min-w-0 flex-1 p-4 sm:p-6">
           {plano?.codigo === 'BASICO' && uso?.limite && uso.usado >= uso.limite * 0.8 && (
             <div className="mb-4 rounded-2xl border border-orange-300 bg-orange-50 p-3 text-sm text-orange-900" role="status">
-              <strong>Plano BÁSICO:</strong> {uso.usado} de {uso.limite} OS usadas neste mês.
+              <strong>Plano básico:</strong> {uso.usado} de {uso.limite} OS usadas neste mês.
               {uso.usado >= uso.limite
-                ? ' O limite foi atingido — novas OS ficam bloqueadas até o próximo mês ou upgrade para o PRO (fale com o suporte).'
-                : ' Ao atingir o limite, novas OS ficam bloqueadas até o próximo mês ou upgrade para o PRO.'}
+                ? ' O limite foi atingido — novas OS ficam bloqueadas até o próximo mês ou até o gerente fazer upgrade para o plano avançado em Meu perfil > Plano da empresa.'
+                : ' Ao atingir o limite, novas OS ficam bloqueadas até o próximo mês ou até o gerente fazer upgrade para o plano avançado.'}
             </div>
           )}
           {renderActiveView()}

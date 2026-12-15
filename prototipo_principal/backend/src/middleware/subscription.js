@@ -14,6 +14,14 @@ function requireActiveSubscription(req, res, next) {
   return next();
 }
 
+const FEATURE_LABELS = {
+  dashboard: 'A Visão geral',
+  estoque: 'O controle de estoque',
+  relatorios: 'Os relatórios avançados',
+  exportacao: 'A exportação de dados',
+  importacao: 'A importação de dados'
+};
+
 function requireFeature(feature) {
   return (req, res, next) => {
     if (req.ctx?.perfil === 'MASTER') return next();
@@ -21,7 +29,7 @@ function requireFeature(feature) {
     if (!plan?.features[feature]) {
       return res.status(403).json({
         code: 'PLAN_FEATURE_REQUIRED',
-        message: 'Este recurso está disponível apenas no plano PRO. Faça upgrade para utilizá-lo.',
+        message: `${FEATURE_LABELS[feature] || 'Este recurso'} faz parte do plano avançado. O gerente pode fazer upgrade em Meu perfil > Plano da empresa.`,
         feature,
         plano_atual: plan?.codigo || 'SEM_PLANO',
         plano_necessario: 'PRO'
@@ -34,4 +42,4 @@ function requireFeature(feature) {
   };
 }
 
-module.exports = { requireActiveSubscription, requireFeature };
+module.exports = { requireActiveSubscription, requireFeature, FEATURE_LABELS };

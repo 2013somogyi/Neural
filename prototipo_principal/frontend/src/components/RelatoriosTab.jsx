@@ -20,11 +20,12 @@ async function getReportData(tipo, periodo = {}, perfil = '') {
     if (periodo.inicio) params.set('data_inicio', periodo.inicio);
     if (periodo.fim) params.set('data_fim', periodo.fim);
     const query = params.toString();
-    const [osList, clients, osCfg] = await Promise.all([
-      apiRequest(query ? `/os?${query}` : '/os'),
-      apiRequest('/clientes'),
+    const [relatorio, osCfg] = await Promise.all([
+      apiRequest(query ? `/relatorios/os?${query}` : '/relatorios/os'),
       apiRequest('/configuracoes/ordens-servico').then(r => r?.dados || {}).catch(() => ({}))
     ]);
+    const osList = relatorio.ordens || [];
+    const clients = relatorio.clientes || [];
     const total = osList.reduce((acc, os) => acc + Number(os.valor_liquido || 0), 0);
     return {
       titulo: 'Relatório Analítico de Ordens de Serviço'
@@ -51,10 +52,9 @@ async function getReportData(tipo, periodo = {}, perfil = '') {
   }
 
   if (tipo === 'estoque') {
-    const [pecas, giro] = await Promise.all([
-      apiRequest('/pecas'),
-      apiRequest('/pecas/giro').catch(() => [])
-    ]);
+    const relatorio = await apiRequest('/relatorios/estoque');
+    const pecas = relatorio.pecas || [];
+    const giro = relatorio.giro || [];
     const giroPorPeca = new Map(giro.map(g => [String(g.id_peca), g]));
     const valorEstoque = pecas.reduce(
       (acc, p) => acc + Number(p.quantidade_estoque || 0) * Number(p.preco_custo_atual || 0), 0);
@@ -96,35 +96,22 @@ async function getReportData(tipo, periodo = {}, perfil = '') {
   }
 
   if (tipo === 'tecnicos') {
-    const [tecnicos, osList] = await Promise.all([
-      apiRequest('/tecnicos/opcoes'),
-      apiRequest('/os')
-    ]);
-    const produtividade = new Map();
-    osList.forEach(os => {
-      if (!os.id_tecnico_responsavel) return;
-      const id = String(os.id_tecnico_responsavel);
-      const contagem = produtividade.get(id) || { atribuidas: 0, concluidas: 0 };
-      contagem.atribuidas += 1;
-      if (os.status === 'Concluída') contagem.concluidas += 1;
-      produtividade.set(id, contagem);
-    });
-
-    const visiveis = perfil === 'Tecnico'
-      ? tecnicos.filter(t => osList.some(os => String(os.id_tecnico_responsavel) === String(t.id)))
-      : tecnicos;
+    // Agregado no servidor, já respeitando a visibilidade do técnico.
+    const relatorio = await apiRequest('/relatorios/tecnicos');
+    const tecnicos = relatorio.tecnicos || [];
     return {
       titulo: 'Relatório de Produtividade dos Técnicos'
         + (perfil === 'Tecnico' ? ' (somente suas OS)' : ''),
-      totalRow: ['', 'Total', [...produtividade.values()].reduce((a, c) => a + c.atribuidas, 0),
-        [...produtividade.values()].reduce((a, c) => a + c.concluidas, 0)],
+      totalRow: ['', 'Total',
+        tecnicos.reduce((a, t) => a + Number(t.atribuidas || 0), 0),
+        tecnicos.reduce((a, t) => a + Number(t.concluidas || 0), 0)],
       sheetName: 'Produtividade',
       headers: ['ID Técnico', 'Nome', 'OS Atribuídas', 'OS Concluídas'],
       currencyColumns: [],
-      rows: visiveis.map(tecnico => {
-        const contagem = produtividade.get(String(tecnico.id)) || { atribuidas: 0, concluidas: 0 };
-        return [tecnico.id, tecnico.nome, contagem.atribuidas, contagem.concluidas];
-      })
+      rows: tecnicos.map(tecnico => [
+        tecnico.id, tecnico.nome,
+        Number(tecnico.atribuidas || 0), Number(tecnico.concluidas || 0)
+      ])
     };
   }
 
