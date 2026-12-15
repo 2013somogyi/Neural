@@ -155,18 +155,46 @@ router.put('/', requirePermission('empresa', 'update'), async (req, res) => {
 });
 
 router.post('/assinatura/plano', requirePermission('empresa', 'update'), async (req, res) => {
-  // Trocar de plano sem pagamento confirmado seria upgrade gratuito:
-  // só o Master altera plano por aqui (checkout real ainda é simulado
-  // no cadastro e rotulado como simulação na tela).
-  if (req.ctx.perfil !== 'MASTER') {
-    return res.status(403).json({
-      code: 'PLAN_CHANGE_REQUIRES_PAYMENT',
-      message: 'A troca de plano precisa de pagamento confirmado. Fale com o suporte para fazer upgrade.'
-    });
-  }
+  // Troca de plano pelo Meu perfil: só gerente (e Master, como antes);
+  // técnico nem chega aqui (requirePermission empresa/update) e a API
+  // recusa. O checkout do sistema ainda é SIMULADO (rotulado na tela,
+  // sem cobrança real) — por isso a troca exige a confirmação explícita
+  // desse checkout simulado, nunca acontece em silêncio. Quando a
+  // cobrança real existir, este é o ponto que passa a exigir o
+  // pagamento confirmado (webhook) antes de aplicar o plano.
   const idEmpresa = getTenantId(req);
   const plan = getPlan(req.body.plano);
   if (!plan) return res.status(400).json({ code: 'INVALID_PLAN', message: 'Plano inválido.' });
+  const atual = getPlan(req.ctx.plano);
+  if (atual && atual.codigo === plan.codigo) {
+    return res.status(400).json({ code: 'SAME_PLAN', message: 'Sua empresa já está neste plano.' });
+  }
+  const upgrade = !atual || plan.preco_centavos > atual.preco_centavos;
+  if (upgrade && req.ctx.perfil !== 'MASTER' && req.body.pagamento_simulado !== true) {
+    return res.status(402).json({
+      code: 'PLAN_CHANGE_REQUIRES_CHECKOUT',
+      message: 'Confirme a troca no checkout (simulado) para mudar de plano.'
+    });
+  }
+  // Downgrade que estoura o limite do plano menor é bloqueado sem
+  // apagar nada: a empresa já usou mais OS neste mês do que o Básico
+  // permite.
+  if (plan.limite_os_mes) {
+    const { startUtc: start, endUtc: end } = saoPauloMonthBounds();
+    const rows = await db.query(
+      'SELECT COUNT(*) total FROM ordens_servico WHERE id_empresa=? AND aberta_em>=? AND aberta_em<?',
+      [idEmpresa, start, end]
+    );
+    const usado = Number(rows[0].total);
+    if (usado > plan.limite_os_mes) {
+      return res.status(409).json({
+        code: 'PLAN_DOWNGRADE_LIMIT',
+        message: `Não dá para voltar ao ${plan.nome} agora: sua empresa já registrou ${usado} OS neste mês e o limite dele é ${plan.limite_os_mes} OS/mês. Nada foi alterado.`,
+        usado,
+        limite: plan.limite_os_mes
+      });
+    }
+  }
   const changed = await db.withTransaction(async connection => {
     const [result] = await connection.execute(
       `UPDATE assinaturas SET plano=? WHERE id_empresa=? AND status='ACTIVE'`,
@@ -184,7 +212,7 @@ router.post('/assinatura/plano', requirePermission('empresa', 'update'), async (
   if (!changed) {
     return res.status(409).json({ code: 'NO_ACTIVE_SUBSCRIPTION', message: 'Empresa sem assinatura ativa para trocar de plano.' });
   }
-  res.json({ message: 'Plano atualizado.', plano: plan });
+  res.json({ message: `Plano alterado para ${plan.nome}.`, plano: plan });
 });
 
 router.get('/assinatura/uso', requirePermission('empresa', 'read'), async (req, res) => {

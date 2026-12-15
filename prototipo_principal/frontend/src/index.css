@@ -2771,6 +2771,7 @@ html[data-table-density="comfortable"] .tab-table td { padding-top: 1.1rem; padd
 }
 .perfil-pill {
   padding: 0.15rem 0.6rem; border-radius: 9999px; font-size: 0.72rem; font-weight: 800;
+  white-space: nowrap; flex-shrink: 0;
   background: rgba(249, 115, 22, 0.14); color: var(--accent-text);
 }
 .perfil-hero-empresa {
@@ -2785,24 +2786,72 @@ html[data-table-density="comfortable"] .tab-table td { padding-top: 1.1rem; padd
   .perfil-hero-cargo, .perfil-hero-empresa, .perfil-hero-acoes { justify-content: center; }
 }
 
-/* Informações somente leitura */
+/* Meus dados: lista uniforme de linhas; editável clica e abre modal */
 .perfil-info-lista {
   display: grid; grid-template-columns: 1fr; gap: 0.25rem;
-  margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border-subtle);
 }
-@media (min-width: 768px) { .perfil-info-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.perfil-info-row { display: flex; align-items: center; gap: 0.7rem; min-width: 0; padding: 0.45rem 0; }
+@media (min-width: 768px) { .perfil-info-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5rem; } }
+.perfil-info-row {
+  display: flex; align-items: center; gap: 0.7rem; min-width: 0;
+  min-height: 44px; padding: 0.45rem 0.4rem; border-radius: 0.7rem;
+  width: 100%; text-align: left;
+}
+button.perfil-info-row--editavel {
+  border: 1px solid transparent; background: transparent; cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+button.perfil-info-row--editavel:hover,
+button.perfil-info-row--editavel:focus-visible {
+  border-color: rgba(249, 115, 22, 0.45); background: rgba(249, 115, 22, 0.05);
+  outline: none;
+}
+.perfil-info-editar {
+  flex-shrink: 0; margin-left: auto; padding-left: 0.5rem;
+  font-size: 0.78rem; color: var(--text-secondary); opacity: 0.75;
+}
+button.perfil-info-row--editavel:hover .perfil-info-editar { color: var(--accent-text); opacity: 1; }
+.perfil-info-value--vazio { color: var(--text-secondary); font-weight: 500; }
+
+/* Seleção de planos no modal do Meu perfil */
+.perfil-planos { display: grid; grid-template-columns: 1fr; gap: 0.7rem; }
+@media (min-width: 640px) { .perfil-planos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.perfil-plano {
+  display: flex; flex-direction: column; gap: 0.45rem; min-width: 0; min-height: 44px;
+  padding: 1rem; text-align: left; cursor: pointer;
+  background: var(--surface); border: 1.5px solid var(--border-subtle);
+  border-radius: 1rem; transition: border-color 0.15s ease, background 0.15s ease;
+}
+.perfil-plano:hover:not(:disabled), .perfil-plano:focus-visible {
+  border-color: rgba(249, 115, 22, 0.55); outline: none;
+}
+.perfil-plano--escolhido {
+  border-color: #f97316; background: rgba(249, 115, 22, 0.06);
+  box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.12);
+}
+.perfil-plano--atual { cursor: default; opacity: 0.85; }
+.perfil-plano-topo {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; min-width: 0;
+}
+.perfil-plano-nome { font-size: 0.98rem; font-weight: 800; color: var(--text-primary); }
+.perfil-plano-preco { font-size: 1.05rem; font-weight: 900; color: var(--accent-text); white-space: nowrap; }
+.perfil-plano-preco small { font-size: 0.72rem; font-weight: 600; color: var(--text-secondary); }
+.perfil-plano-desc { font-size: 0.82rem; line-height: 1.45; color: var(--text-secondary); }
+.perfil-plano-features { display: flex; flex-direction: column; gap: 0.3rem; margin-top: 0.2rem; }
+.perfil-plano-features > span {
+  display: flex; align-items: center; gap: 0.5rem;
+  font-size: 0.82rem; font-weight: 600; color: var(--text-primary);
+}
+.perfil-plano-features i { width: 1rem; text-align: center; color: var(--accent-text); font-size: 0.75rem; }
+.perfil-plano-features > span.perfil-plano-feature--off { color: var(--text-secondary); font-weight: 500; }
+.perfil-plano-features > span.perfil-plano-feature--off i { color: var(--text-secondary); }
 .perfil-info-icon {
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
   width: 2.3rem; height: 2.3rem; border-radius: 0.65rem;
   background: var(--surface-muted); color: var(--accent-text); font-size: 0.9rem;
 }
-.perfil-info-text { display: flex; flex-direction: column; min-width: 0; }
+.perfil-info-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .perfil-info-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); }
 .perfil-info-value { font-size: 0.9rem; font-weight: 600; color: var(--text-primary); overflow-wrap: anywhere; }
-.perfil-salvar { display: flex; justify-content: flex-end; margin-top: 1rem; }
-.perfil-salvar button { min-height: 44px; }
-.perfil-salvar button:disabled { opacity: 0.55; }
 
 /* Seção da empresa */
 .perfil-empresa { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
