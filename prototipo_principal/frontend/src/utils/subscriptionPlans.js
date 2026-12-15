@@ -2,10 +2,13 @@
 // (clientes, equipamentos/OS, fornecedores, equipe, controle
 // operacional); Avançado adiciona relatórios avançados,
 // importação/exportação, maior capacidade e ferramentas adicionais.
+// Decisão do Lucas (2026-12-15): equipe (administradores e técnicos)
+// ilimitada nos dois planos — acesso de equipe não é diferencial.
 const planFeatures = {
   BASICO: [
     { text: 'Clientes, equipamentos e ordens de serviço', locked: false },
-    { text: 'Fornecedores, equipe e controle operacional', locked: false },
+    { text: 'Fornecedores e controle operacional', locked: false },
+    { text: 'Equipe ilimitada (administradores e técnicos)', locked: false },
     { text: 'Até 100 OS por mês', locked: false },
     { text: 'Visão geral e controle de estoque', locked: true },
     { text: 'Relatórios avançados (PDF/Excel)', locked: true },
@@ -13,6 +16,7 @@ const planFeatures = {
   ],
   PRO: [
     { text: 'Tudo do plano básico', locked: false },
+    { text: 'Equipe ilimitada (administradores e técnicos)', locked: false },
     { text: 'OS ilimitadas', locked: false },
     { text: 'Visão geral e controle de estoque', locked: false },
     { text: 'Relatórios avançados (PDF/Excel)', locked: false },

@@ -3,6 +3,8 @@
 // controle operacional), até 100 OS/mês. Avançado = tudo do Básico +
 // relatórios avançados, importação/exportação, maior capacidade
 // (OS ilimitadas) e ferramentas adicionais (Visão geral e Estoque).
+// Equipe (administradores e técnicos) ilimitada nos dois planos
+// (decisão do Lucas, 2026-12-15): nenhum limite de usuários aqui.
 const PLANS = Object.freeze({
   BASICO: Object.freeze({
     codigo: 'BASICO',
