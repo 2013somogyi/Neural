@@ -8,7 +8,7 @@ import { EstoqueTab } from '../components/EstoqueTab';
 import { FornecedoresTab } from '../components/FornecedoresTab';
 import { RelatoriosTab } from '../components/RelatoriosTab';
 import { TecnicosTab } from '../components/TecnicosTab';
-import { SettingsTab, PerfilEmpresaTab } from '../components/SettingsTab';
+import { SettingsTab } from '../components/SettingsTab';
 import { SuporteTab } from '../components/ConfigAndSuporteTabs';
 import { canAccess } from '../auth/access';
 import { EmpresasTab } from '../components/EmpresasTab';
@@ -136,7 +136,6 @@ export function MainLayout({ onNavigate, showToast }) {
   }), [features, user?.perfil]);
   const availableSecondary = secondaryModules.filter(item => canAccess(user?.perfil, item.resource));
   const activeLabel = activeTab === 'tab-perfil' ? 'Meu perfil'
-    : activeTab === 'tab-perfil-empresa' ? 'Perfil da empresa'
     : [...availableModules, ...availableSecondary].find(item => item.id === activeTab)?.label || 'Início';
 
   const handleLogout = () => {
@@ -175,8 +174,7 @@ export function MainLayout({ onNavigate, showToast }) {
       case 'tab-tecnicos': return <TecnicosTab showToast={showToast} />;
       case 'tab-empresas': return <EmpresasTab showToast={showToast} />;
       case 'tab-config': return <SettingsTab showToast={showToast} />;
-      case 'tab-perfil': return <PerfilUsuarioTab showToast={showToast} onOpenEmpresa={() => selectTab('tab-perfil-empresa')} />;
-      case 'tab-perfil-empresa': return <PerfilEmpresaTab showToast={showToast} onBack={() => selectTab('tab-perfil')} />;
+      case 'tab-perfil': return <PerfilUsuarioTab showToast={showToast} />;
       case 'tab-suporte': return <SuporteTab />;
       default: return null;
     }

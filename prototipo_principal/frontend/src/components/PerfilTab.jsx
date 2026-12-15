@@ -3,13 +3,12 @@
  * Mostra o próprio usuário (foto, nome, cargo, login, empresa, plano),
  * permite editar nome/telefone/foto salvando de verdade no backend
  * (PUT /api/conta/perfil), concentra Conta e segurança (trocar
- * login/senha com código por e-mail) e traz a seção para acessar o
- * Perfil da empresa (gerente/Master editam; técnico só visualiza).
+ * login/senha com código por e-mail). Dados da empresa ficam nas
+ * Configurações (categoria "Dados da empresa"), não aqui.
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest, setAuthToken } from '../api/client';
-import EmpresaLogo from './EmpresaLogo';
 import UsuarioAvatar from './UsuarioAvatar';
 import { SettingCard, FieldRow, FeedbackBanner } from './SettingsTab';
 import { maskBrazilianPhone } from '../utils/validation';
@@ -197,7 +196,7 @@ function ContaSeguranca({ showToast }) {
   );
 }
 
-export function PerfilUsuarioTab({ showToast, onOpenEmpresa }) {
+export function PerfilUsuarioTab({ showToast }) {
   const { user, setUser, empresa, plano } = useAuth();
   const [nome, setNome] = useState('');
   const [telefone, setTelefone] = useState('');
@@ -217,7 +216,6 @@ export function PerfilUsuarioTab({ showToast, onOpenEmpresa }) {
 
   const ehGerente = user.perfil === 'Gerente';
   const ehMaster = user.perfil === 'Master';
-  const podeEditarEmpresa = ehGerente || ehMaster;
   const nomeEmpresa = empresa?.nome || empresa?.nome_juridico || 'Sua empresa';
   const membroDesde = user.criado_em
     ? new Date(user.criado_em).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
@@ -371,30 +369,6 @@ export function PerfilUsuarioTab({ showToast, onOpenEmpresa }) {
       {/* Conta e segurança do usuário */}
       <ContaSeguranca showToast={showToast} />
 
-      {/* Seção da empresa */}
-      <section className="perfil-empresa" aria-label="Perfil da empresa">
-        <h2 className="perfil-empresa-titulo">Empresa</h2>
-        {podeEditarEmpresa ? (
-          <button type="button" className="perfil-empresa-card" onClick={onOpenEmpresa}>
-            <EmpresaLogo src={empresa?.logo_url} nomeEmpresa={nomeEmpresa} variant="drawer" />
-            <span className="perfil-empresa-texto">
-              <span className="perfil-empresa-nome">Perfil da empresa</span>
-              <span className="perfil-empresa-desc">{nomeEmpresa} — dados, logotipo e identidade</span>
-            </span>
-            <i className="fa-solid fa-chevron-right perfil-empresa-seta" aria-hidden="true" />
-          </button>
-        ) : (
-          <div className="perfil-empresa-card perfil-empresa-card--leitura">
-            <EmpresaLogo src={empresa?.logo_url} nomeEmpresa={nomeEmpresa} variant="drawer" />
-            <span className="perfil-empresa-texto">
-              <span className="perfil-empresa-nome">{nomeEmpresa}</span>
-              <span className="perfil-empresa-desc">
-                Você faz parte desta empresa. Apenas o gerente edita os dados e o logotipo dela.
-              </span>
-            </span>
-          </div>
-        )}
-      </section>
     </div>
   );
 }

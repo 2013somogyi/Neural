@@ -267,8 +267,8 @@ function DadosEmpresaCategory({ showToast }) {
       setLogoPreview(saved.logo_url || null);
       setLogoError(false);
       setDirty(false);
-      setFeedback({ type: 'success', message: 'Perfil da empresa atualizado.' });
-      showToast('Perfil da empresa salvo!');
+      setFeedback({ type: 'success', message: 'Dados da empresa atualizados.' });
+      showToast('Dados da empresa salvos!');
     } catch (err) {
       setFeedback({ type: 'error', message: err.message || 'Não foi possível salvar os dados da empresa.' });
       showToast('Erro ao salvar os dados da empresa.', 'error');
@@ -889,42 +889,10 @@ function PreferenciasCategory({ showToast }) {
   );
 }
 
-// ─── Perfil da empresa (acesso pela seção no Meu perfil) ───────────────────
-// Dados + logotipo da empresa. Conta e segurança (login/senha do
-// usuário) mora no Meu perfil (PerfilTab.jsx), não aqui.
-export function PerfilEmpresaTab({ showToast, onBack }) {
-  const { user } = useAuth();
-  const podeEditar = ['Gerente', 'Master'].includes(user?.perfil);
-  return (
-    <div className="space-y-4">
-      <div className="settings-page-header">
-        {onBack && (
-          <button type="button" onClick={onBack} className="perfil-voltar">
-            <i className="fa-solid fa-arrow-left" aria-hidden="true" /> Meu perfil
-          </button>
-        )}
-        <h1 className="settings-page-title">Perfil da empresa</h1>
-        <p className="settings-page-subtitle">
-          Dados e logotipo da sua empresa.
-        </p>
-      </div>
-      {podeEditar ? (
-        <DadosEmpresaCategory showToast={showToast} />
-      ) : (
-        <SettingCard title="Perfil da empresa"
-          description="Apenas o gerente pode editar os dados da empresa.">
-          <p className="text-sm text-[var(--text-secondary)]">
-            Fale com o gerente da empresa para atualizar cadastro e logotipo.
-          </p>
-        </SettingCard>
-      )}
-    </div>
-  );
-}
-
 // ─── CATEGORIES CONFIG ───────────────────────────────────────────────────────
 
 const CATEGORIES = [
+  { id: 'empresa',     label: 'Dados da empresa',          icon: 'fa-building',           Component: DadosEmpresaCategory },
   { id: 'os',            label: 'Ordens de serviço',         icon: 'fa-screwdriver-wrench', Component: OrdensServicoCategory },
   { id: 'estoque',       label: 'Estoque e compras',         icon: 'fa-boxes-stacked',      Component: EstoqueComprasCategory },
   { id: 'financeiro',    label: 'Financeiro',                icon: 'fa-wallet',             Component: FinanceiroCategory },
@@ -935,7 +903,7 @@ const CATEGORIES = [
 // ─── ROOT COMPONENT ──────────────────────────────────────────────────────────
 
 export function SettingsTab({ showToast }) {
-  const [activeId, setActiveId] = useState('os');
+  const [activeId, setActiveId] = useState('empresa');
   const [navFade, setNavFade] = useState({ left: false, right: false });
   const navScrollRef = useRef(null);
   const bodyRef = useRef(null);
