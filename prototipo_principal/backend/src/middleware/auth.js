@@ -24,7 +24,7 @@ async function authMiddleware(req, res, next) {
     }
     const rows = await db.query(
       `SELECT u.id_usuario, u.id_empresa, u.nome AS usuario_nome, u.email, u.login_normalizado,
-              u.perfil, (u.ativo::text IN ('1', 'true')) AS usuario_ativo,
+              u.perfil, u.criado_em, (u.ativo::text IN ('1', 'true')) AS usuario_ativo,
               e.nome, e.nome_juridico, e.cnpj_normalizado, e.email AS empresa_email,
               e.telefone_normalizado, e.logradouro, e.numero, e.complemento,
               e.bairro, e.cidade, e.uf, e.cep, e.horario_funcionamento,
@@ -60,7 +60,10 @@ async function authMiddleware(req, res, next) {
       // (/auth/me) e a lista de empresas — antes ele nem conseguia logar,
       // porque /auth/me exigia o header que a tela nunca gravava.
       const semTenant = req.originalUrl.startsWith('/api/auth/me')
-        || req.originalUrl.startsWith('/api/master/empresas');
+        || req.originalUrl.startsWith('/api/master/empresas')
+        // Meu perfil é do próprio usuário: Master edita nome/foto sem
+        // precisar selecionar uma empresa antes.
+        || req.originalUrl.startsWith('/api/conta/perfil');
       if (!header && !semTenant) {
         return res.status(400).json({ code: 'TENANT_REQUIRED', message: 'Selecione uma empresa na aba Empresas para continuar.' });
       }

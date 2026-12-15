@@ -6,6 +6,9 @@ const db = require('../db/database');
 const { authMiddleware } = require('../middleware/auth');
 const { isValidEmail } = require('../utils/validation');
 const { sendEmail, emailConfigured } = require('../utils/mailer');
+const { normalizeBrazilianPhone } = require('../utils/normalization');
+const { validateFotoUrl } = require('../utils/fotoUsuario');
+const { getUsuarioPerfilExtras, toApiUsuario } = require('../utils/usuarioPerfil');
 
 // Conta e segurança (Perfil da empresa): trocar login (e-mail de acesso)
 // e senha somente após validação por e-mail.
@@ -74,6 +77,94 @@ function issueToken(user) {
     { expiresIn: '24h' }
   );
 }
+
+// Meu perfil: o próprio usuário (gerente, técnico ou Master) edita
+// nome, telefone e foto. Salva de verdade e devolve o usuário como
+// ficou gravado — sucesso só com confirmação do banco. Login/e-mail e
+// senha NÃO mudam por aqui (só com código por e-mail, rotas abaixo).
+// Foto/telefone dependem da migration 005: sem ela, 503 honesto.
+router.put('/perfil', async (req, res) => {
+  const idEmpresa = req.ctx.usuario.id_empresa;
+  const idUsuario = req.ctx.id_usuario;
+  const updates = [];
+  const values = [];
+
+  if (req.body?.nome !== undefined) {
+    const nome = String(req.body.nome || '').trim();
+    if (nome.length < 2 || nome.length > 255) {
+      return res.status(422).json({ message: 'Informe seu nome (mínimo 2 caracteres).' });
+    }
+    updates.push('nome = ?');
+    values.push(nome);
+  }
+  let telefone;
+  if (req.body?.telefone !== undefined) {
+    const raw = String(req.body.telefone || '').trim();
+    telefone = raw ? normalizeBrazilianPhone(raw) : null;
+    if (raw && !telefone) {
+      return res.status(422).json({ message: 'Informe um telefone com DDD válido.' });
+    }
+    updates.push('telefone_normalizado = ?');
+    values.push(telefone);
+  }
+  if (req.body?.foto_url !== undefined) {
+    const foto = validateFotoUrl(req.body.foto_url);
+    if (!foto.ok) return res.status(422).json({ message: foto.message });
+    updates.push('foto_url = ?');
+    values.push(foto.value);
+  }
+  if (!updates.length) {
+    return res.status(400).json({ message: 'Nada para salvar.' });
+  }
+
+  try {
+    await db.withTransaction(async connection => {
+      await connection.execute(
+        `UPDATE usuarios SET ${updates.join(', ')}
+          WHERE id_usuario = ? AND id_empresa = ?`,
+        [...values, idUsuario, idEmpresa]
+      );
+      // Técnico também tem cadastro em funcionarios: mantém nome e
+      // telefone iguais nos dois lugares.
+      if (req.body?.nome !== undefined || req.body?.telefone !== undefined) {
+        const sets = [];
+        const vals = [];
+        if (req.body?.nome !== undefined) { sets.push('nome = ?'); vals.push(String(req.body.nome).trim()); }
+        if (req.body?.telefone !== undefined) { sets.push('telefone_normalizado = ?'); vals.push(telefone); }
+        await connection.execute(
+          `UPDATE funcionarios SET ${sets.join(', ')}
+            WHERE id_empresa = ? AND id_usuario = ?`,
+          [...vals, idEmpresa, idUsuario]
+        );
+      }
+    });
+  } catch (error) {
+    if (error && error.code === '42703') {
+      return res.status(503).json({
+        code: 'MIGRATION_REQUIRED',
+        message: 'Foto e telefone ainda não ativados no banco: rode a migration 005_foto_usuario.sql no Supabase.',
+      });
+    }
+    throw error;
+  }
+
+  // Relê do banco para responder exatamente o que ficou gravado.
+  const rows = await db.query(
+    `SELECT id_usuario, id_empresa, nome AS usuario_nome, email,
+            login_normalizado, perfil, criado_em
+       FROM usuarios WHERE id_usuario = ? AND id_empresa = ?`,
+    [idUsuario, idEmpresa]
+  );
+  if (!rows[0]) return res.status(404).json({ message: 'Usuário não encontrado.' });
+  const extras = await getUsuarioPerfilExtras(idEmpresa, idUsuario);
+  res.json({
+    message: 'Perfil atualizado.',
+    user: toApiUsuario(
+      { id_usuario: idUsuario, perfil: rows[0].perfil, usuario: rows[0] },
+      extras
+    ),
+  });
+});
 
 router.post('/codigo', async (req, res) => {
   if (!requireAdmin(req, res)) return;

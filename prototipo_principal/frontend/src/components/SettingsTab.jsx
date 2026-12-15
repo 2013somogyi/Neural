@@ -10,7 +10,7 @@
  */
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { apiRequest, setAuthToken } from '../api/client';
+import { apiRequest } from '../api/client';
 import EmpresaLogo, { isUsableLogoSrc } from './EmpresaLogo';
 import {
   maskBrazilianDocument,
@@ -92,7 +92,7 @@ function empresaToForm(empresa) {
 
 // ─── tiny primitives ────────────────────────────────────────────────────────
 
-function SettingCard({ title, description, children }) {
+export function SettingCard({ title, description, children }) {
   return (
     <div className="settings-card">
       <div className="settings-card-header">
@@ -104,7 +104,7 @@ function SettingCard({ title, description, children }) {
   );
 }
 
-function FieldRow({ label, htmlFor, required, error, children, hint }) {
+export function FieldRow({ label, htmlFor, required, error, children, hint }) {
   return (
     <div className="field-row">
       <label htmlFor={htmlFor} className="field-label">
@@ -139,7 +139,7 @@ function SwitchRow({ id, label, description, checked, onChange, disabled }) {
   );
 }
 
-function FeedbackBanner({ type, message, onClose }) {
+export function FeedbackBanner({ type, message, onClose }) {
   if (!message) return null;
   const styles = {
     success: 'feedback-success',
@@ -889,156 +889,23 @@ function PreferenciasCategory({ showToast }) {
   );
 }
 
-// ─── Perfil da empresa (acesso pelo rodapé do drawer) ──────────────────────
-// Antes era a categoria "Dados da empresa" das Configurações. Agora é o
-// perfil da empresa: dados + logotipo e, para o gerente, conta e
-// segurança (trocar login/senha com validação por e-mail).
-function ContaSeguranca({ showToast }) {
-  const { user, refreshSession } = useAuth();
-  const [mode, setMode] = useState(null); // 'senha' | 'login'
-  const [step, setStep] = useState('solicitar');
-  const [senhaAtual, setSenhaAtual] = useState('');
-  const [novaSenha, setNovaSenha] = useState('');
-  const [novoEmail, setNovoEmail] = useState('');
-  const [codigo, setCodigo] = useState('');
-  const [codigoNovo, setCodigoNovo] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState(null);
-
-  if (user?.perfil !== 'Gerente') {
-    return (
-      <SettingCard title="Conta e segurança"
-        description="Troca de login e senha com validação por e-mail.">
-        <p className="text-sm text-[var(--text-secondary)]">
-          {user?.perfil === 'Master'
-            ? 'A conta Master não troca login/senha por aqui.'
-            : 'Apenas o gerente da empresa pode alterar login e senha.'}
-        </p>
-      </SettingCard>
-    );
-  }
-
-  const reset = () => {
-    setMode(null); setStep('solicitar');
-    setSenhaAtual(''); setNovaSenha(''); setNovoEmail('');
-    setCodigo(''); setCodigoNovo(''); setFeedback(null);
-  };
-
-  const solicitar = async () => {
-    setBusy(true); setFeedback(null);
-    try {
-      const result = await apiRequest('/conta/codigo', {
-        method: 'POST',
-        body: JSON.stringify({
-          finalidade: mode === 'senha' ? 'trocar_senha' : 'trocar_login',
-          senha_atual: senhaAtual,
-          ...(mode === 'login' ? { novo_email: novoEmail.trim() } : {}),
-        }),
-      });
-      setStep('confirmar');
-      setFeedback({ type: 'success', message: result.message });
-    } catch (err) {
-      setFeedback({ type: 'error', message: err.message || 'Não foi possível enviar o código.' });
-    } finally { setBusy(false); }
-  };
-
-  const confirmar = async () => {
-    setBusy(true); setFeedback(null);
-    try {
-      const result = await apiRequest(mode === 'senha' ? '/conta/senha' : '/conta/login', {
-        method: 'POST',
-        body: JSON.stringify(mode === 'senha'
-          ? { codigo: codigo.trim(), nova_senha: novaSenha }
-          : { codigo: codigo.trim(), codigo_novo_email: codigoNovo.trim() }),
-      });
-      if (result.token) setAuthToken(result.token);
-      await refreshSession().catch(() => {});
-      showToast(result.message);
-      reset();
-    } catch (err) {
-      setFeedback({ type: 'error', message: err.message || 'Não foi possível concluir.' });
-    } finally { setBusy(false); }
-  };
-
-  return (
-    <SettingCard title="Conta e segurança"
-      description="Troque seu login (e-mail de acesso) e sua senha. Antes, enviamos um código de verificação para o seu e-mail.">
-      <FeedbackBanner {...feedback} onClose={() => setFeedback(null)} />
-      {!mode && (
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn-dorfic px-4 py-2 text-sm"
-            onClick={() => setMode('senha')}>Trocar senha</button>
-          <button type="button" className="btn-dorfic-secondary px-4 py-2 text-sm"
-            onClick={() => setMode('login')}>Trocar login (e-mail)</button>
-        </div>
-      )}
-      {mode && step === 'solicitar' && (
-        <div className="space-y-3">
-          <FieldRow label="Senha atual" htmlFor="conta-senha-atual">
-            <input id="conta-senha-atual" type="password" autoComplete="current-password"
-              className="input-dorfic w-full text-sm" value={senhaAtual}
-              onChange={e => setSenhaAtual(e.target.value)} />
-          </FieldRow>
-          {mode === 'login' && (
-            <FieldRow label="Novo e-mail de acesso" htmlFor="conta-novo-email"
-              hint="Enviaremos um código para o e-mail atual e outro para o novo.">
-              <input id="conta-novo-email" type="email" autoComplete="email"
-                className="input-dorfic w-full text-sm" value={novoEmail}
-                onChange={e => setNovoEmail(e.target.value)} />
-            </FieldRow>
-          )}
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn-dorfic px-4 py-2 text-sm" disabled={busy}
-              onClick={solicitar}>{busy ? 'Enviando…' : 'Enviar código por e-mail'}</button>
-            <button type="button" className="btn-dorfic-secondary px-4 py-2 text-sm"
-              onClick={reset}>Cancelar</button>
-          </div>
-        </div>
-      )}
-      {mode && step === 'confirmar' && (
-        <div className="space-y-3">
-          <FieldRow label="Código recebido no e-mail atual" htmlFor="conta-codigo">
-            <input id="conta-codigo" type="text" inputMode="numeric" autoComplete="one-time-code"
-              className="input-dorfic w-full text-sm" value={codigo}
-              onChange={e => setCodigo(e.target.value)} />
-          </FieldRow>
-          {mode === 'login' && (
-            <FieldRow label="Código recebido no novo e-mail" htmlFor="conta-codigo-novo">
-              <input id="conta-codigo-novo" type="text" inputMode="numeric" autoComplete="one-time-code"
-                className="input-dorfic w-full text-sm" value={codigoNovo}
-                onChange={e => setCodigoNovo(e.target.value)} />
-            </FieldRow>
-          )}
-          {mode === 'senha' && (
-            <FieldRow label="Nova senha (mínimo 8 caracteres)" htmlFor="conta-nova-senha">
-              <input id="conta-nova-senha" type="password" autoComplete="new-password"
-                className="input-dorfic w-full text-sm" value={novaSenha}
-                onChange={e => setNovaSenha(e.target.value)} />
-            </FieldRow>
-          )}
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn-dorfic px-4 py-2 text-sm" disabled={busy}
-              onClick={confirmar}>
-              {busy ? 'Confirmando…' : mode === 'senha' ? 'Confirmar nova senha' : 'Confirmar novo login'}
-            </button>
-            <button type="button" className="btn-dorfic-secondary px-4 py-2 text-sm"
-              onClick={reset}>Cancelar</button>
-          </div>
-        </div>
-      )}
-    </SettingCard>
-  );
-}
-
-export function PerfilEmpresaTab({ showToast }) {
+// ─── Perfil da empresa (acesso pela seção no Meu perfil) ───────────────────
+// Dados + logotipo da empresa. Conta e segurança (login/senha do
+// usuário) mora no Meu perfil (PerfilTab.jsx), não aqui.
+export function PerfilEmpresaTab({ showToast, onBack }) {
   const { user } = useAuth();
   const podeEditar = ['Gerente', 'Master'].includes(user?.perfil);
   return (
     <div className="space-y-4">
       <div className="settings-page-header">
+        {onBack && (
+          <button type="button" onClick={onBack} className="perfil-voltar">
+            <i className="fa-solid fa-arrow-left" aria-hidden="true" /> Meu perfil
+          </button>
+        )}
         <h1 className="settings-page-title">Perfil da empresa</h1>
         <p className="settings-page-subtitle">
-          Dados, logotipo e conta de acesso da sua empresa.
+          Dados e logotipo da sua empresa.
         </p>
       </div>
       {podeEditar ? (
@@ -1051,7 +918,6 @@ export function PerfilEmpresaTab({ showToast }) {
           </p>
         </SettingCard>
       )}
-      <ContaSeguranca showToast={showToast} />
     </div>
   );
 }

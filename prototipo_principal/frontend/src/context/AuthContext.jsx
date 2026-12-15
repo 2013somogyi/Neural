@@ -191,6 +191,7 @@ export function AuthProvider({ children }) {
   return (
     <AuthContext.Provider value={{
       user,
+      setUser,
       empresa,
       setEmpresa,
       loading,

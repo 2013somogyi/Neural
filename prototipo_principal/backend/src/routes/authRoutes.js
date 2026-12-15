@@ -9,6 +9,7 @@ const { normalizeBrazilianPhone } = require('../utils/normalization');
 const { toApiRole } = require('../utils/roles');
 const { authMiddleware } = require('../middleware/auth');
 const { PLANS, getPlan } = require('../config/plans');
+const { getUsuarioPerfilExtras, toApiUsuario } = require('../utils/usuarioPerfil');
 const { saoPauloMonthBounds } = require('../utils/monthlyUsage');
 
 const router = express.Router();
@@ -37,14 +38,14 @@ router.get('/me', authMiddleware, async (req, res) => {
     [req.ctx.id_empresa, startUtc, endUtc]
   );
   const plan = req.ctx.perfil === 'MASTER' ? getPlan('PRO') : getPlan(req.ctx.plano);
+  // Foto/telefone/cargo do próprio usuário (Meu perfil e rodapé do
+  // drawer). Consulta separada: sem a migration 005, foto vem null e
+  // foto_migration_pendente avisa a tela — nada quebra.
+  const extras = await getUsuarioPerfilExtras(
+    req.ctx.usuario.id_empresa, req.ctx.id_usuario
+  );
   res.json({
-    user: {
-      id_usuario: req.ctx.id_usuario,
-      id_empresa: req.ctx.id_empresa,
-      nome: req.ctx.usuario.usuario_nome,
-      email: req.ctx.usuario.email,
-      perfil: toApiRole(req.ctx.perfil)
-    },
+    user: toApiUsuario(req.ctx, extras),
     // Empresa no formato que o frontend usa. Antes ia a linha crua do
     // JOIN: sem logo_url, com o e-mail do usuário no lugar do da
     // empresa e CNPJ/telefone só nos nomes *_normalizado — por isso o

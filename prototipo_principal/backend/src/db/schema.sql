@@ -40,6 +40,8 @@ CREATE TABLE usuarios (
   login_normalizado VARCHAR(100) NOT NULL,
   senha_hash VARCHAR(255) NOT NULL,
   perfil TEXT NOT NULL,
+  foto_url TEXT NULL,
+  telefone_normalizado VARCHAR(11) NULL,
   ativo SMALLINT NOT NULL DEFAULT 1,
   criado_em TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   atualizado_em TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),

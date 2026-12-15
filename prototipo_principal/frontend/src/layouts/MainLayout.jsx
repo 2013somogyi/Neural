@@ -12,7 +12,8 @@ import { SettingsTab, PerfilEmpresaTab } from '../components/SettingsTab';
 import { SuporteTab } from '../components/ConfigAndSuporteTabs';
 import { canAccess } from '../auth/access';
 import { EmpresasTab } from '../components/EmpresasTab';
-import EmpresaLogo from '../components/EmpresaLogo';
+import UsuarioAvatar from '../components/UsuarioAvatar';
+import { PerfilUsuarioTab } from '../components/PerfilTab';
 
 const modules = [
   { id: 'tab-inicio', label: 'Visão geral', icon: 'fa-chart-pie', resource: 'dashboard', feature: 'dashboard' },
@@ -134,7 +135,8 @@ export function MainLayout({ onNavigate, showToast }) {
     return true;
   }), [features, user?.perfil]);
   const availableSecondary = secondaryModules.filter(item => canAccess(user?.perfil, item.resource));
-  const activeLabel = activeTab === 'tab-perfil' ? 'Perfil da empresa'
+  const activeLabel = activeTab === 'tab-perfil' ? 'Meu perfil'
+    : activeTab === 'tab-perfil-empresa' ? 'Perfil da empresa'
     : [...availableModules, ...availableSecondary].find(item => item.id === activeTab)?.label || 'Início';
 
   const handleLogout = () => {
@@ -173,7 +175,8 @@ export function MainLayout({ onNavigate, showToast }) {
       case 'tab-tecnicos': return <TecnicosTab showToast={showToast} />;
       case 'tab-empresas': return <EmpresasTab showToast={showToast} />;
       case 'tab-config': return <SettingsTab showToast={showToast} />;
-      case 'tab-perfil': return <PerfilEmpresaTab showToast={showToast} />;
+      case 'tab-perfil': return <PerfilUsuarioTab showToast={showToast} onOpenEmpresa={() => selectTab('tab-perfil-empresa')} />;
+      case 'tab-perfil-empresa': return <PerfilEmpresaTab showToast={showToast} onBack={() => selectTab('tab-perfil')} />;
       case 'tab-suporte': return <SuporteTab />;
       default: return null;
     }
@@ -247,23 +250,21 @@ export function MainLayout({ onNavigate, showToast }) {
           <button
             type="button"
             onClick={() => selectTab('tab-perfil')}
-            className={`w-full flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-orange-50 transition group ${sidebarCollapsed ? 'justify-center' : ''} ${activeTab === 'tab-perfil' ? 'bg-orange-50' : ''}`}
-            title={sidebarCollapsed ? 'Perfil da empresa' : undefined}
-            aria-label="Perfil da empresa"
-            aria-current={activeTab === 'tab-perfil' ? 'page' : undefined}
+            className={`w-full flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-orange-50 transition group ${sidebarCollapsed ? 'justify-center' : ''} ${activeTab.startsWith('tab-perfil') ? 'bg-orange-50' : ''}`}
+            title={sidebarCollapsed ? 'Meu perfil' : undefined}
+            aria-label="Meu perfil"
+            aria-current={activeTab.startsWith('tab-perfil') ? 'page' : undefined}
           >
-            <EmpresaLogo
-              src={empresa?.logo_url}
-              nomeEmpresa={empresa?.nome || empresa?.nome_juridico || user?.nome}
-              variant="drawer"
-            />
+            <UsuarioAvatar fotoUrl={user?.foto_url} nome={user?.nome} size="md" />
             {!sidebarCollapsed && (
               <div className="min-w-0 flex-1 text-left">
                 <div className="truncate text-sm font-semibold text-[var(--text-primary)]">
-                  {empresa?.nome || empresa?.nome_juridico || 'Perfil da empresa'}
+                  {user?.nome || 'Meu perfil'}
                 </div>
                 <div className="truncate text-xs text-[var(--text-secondary)]">
-                  {user?.nome} · {user?.perfil}
+                  {user?.cargo || user?.perfil}
+                  {empresa?.nome || empresa?.nome_juridico
+                    ? ` · ${empresa?.nome || empresa?.nome_juridico}` : ''}
                 </div>
               </div>
             )}
