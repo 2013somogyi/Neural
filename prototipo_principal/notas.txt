@@ -1,21 +1,21 @@
 -TODO-
 
-Políticas de Privacidade
-Termos de uso
-Emissão de nota fiscal
-Implementação de módulo de pagamentos
-Ajustes de responsividade
-Limitação de acesso por dispositivo
-Verificação de duas etapas
-Prevenção de invasões (medidas de segurança)
+1. FUNCIONALIDADES E DOCUMENTOS
+[ ] Criar Políticas de Privacidade
+[ ] Criar Termos de Uso
+[ ] Implementar emissão de notas fiscais
+[ ] Implementar módulo de pagamentos
+
+2. MELHORIAS DO SISTEMA
+[ ] Realizar ajustes de responsividade
+[ ] Implementar limitação de acesso por dispositivo
+[ ] Implementar verificação em duas etapas
+[ ] Implementar medidas de prevenção contra invasões e reforçar a segurança
+
+3. TESTES E VALIDAÇÕES
+[ ] Realizar testes de estresse de requisições (sistema de filas)
+[ ] Realizar validações de segurança do módulo de pagamentos
 
 
--Testes-
-Estresse de requisições (sistema de fila de requisições)
-Validações de segurança de pagamentos
-
-
-
-
-
-
+-IMPLEMENTADO-
+[✓] JWT para manter o login
