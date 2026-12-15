@@ -269,7 +269,14 @@ export function EstoqueTab({ showToast }) {
                   <td>{p.categoria}</td>
                   <td className="td-money-cost">R$ {formatMoney(p.preco_custo_atual)}</td>
                   <td className="td-money-positive">R$ {formatMoney(p.preco_venda)}</td>
-                  <td className="font-black text-lg text-[var(--text-primary)]">{p.quantidade_estoque}</td>
+                  <td>
+                    <span className="font-black text-lg text-[var(--text-primary)]">{p.quantidade_estoque}</span>
+                    {Number(p.saldo_reservado ?? 0) > 0 && (
+                      <span className="block text-xs font-semibold text-[var(--text-secondary)]">
+                        disponível {p.quantidade_estoque} · reservado {p.saldo_reservado}
+                      </span>
+                    )}
+                  </td>
                   <td className="td-actions">
                     {canEdit && (
                       <button onClick={() => openEdicao(p)} className="btn-row-action" title="Editar">

@@ -56,7 +56,7 @@ Após a análise das respostas, das notas e dos comentários apresentados pelos 
 
 ## 1.1 Definição do tema
 
-O projeto consiste no desenvolvimento do sistema, uma aplicação web que permitirá aos estabelecimentos de assistência técnica cadastrar clientes, equipamentos, gerenciar o estoque de peças e acompanhar o fluxo das Ordens de Serviço (OS). O sistema também buscará permitir que o responsável pelo estabelecimento cadastre técnicos e acompanhe os agendamentos e as garantias dos serviços executados. Inicialmente, o projeto terá como público-alvo prestadores de serviço de pequeno porte e assistências de bairro, que frequentemente ainda organizam seus atendimentos por meio de agendas de papel, planilhas simples ou mensagens.
+O projeto consiste no desenvolvimento do sistema, uma aplicação web que permitirá aos estabelecimentos de assistência técnica cadastrar clientes, equipamentos, gerenciar o estoque de peças e acompanhar o fluxo das Ordens de Serviço (OS). O sistema também buscará permitir que o responsável pelo estabelecimento cadastre técnicos e acompanhe as garantias dos serviços executados. Inicialmente, o projeto terá como público-alvo prestadores de serviço de pequeno porte e assistências de bairro, que frequentemente ainda organizam seus atendimentos por meio de agendas de papel, planilhas simples ou mensagens.
 
 ## 1.2 Resultados das três pesquisas
 
@@ -120,7 +120,11 @@ Emissão de relatórios operacionais em PDF e Excel (plano Avançado).
 
 Planos de assinatura (Básico e Avançado) com verificação de acesso por plano.
 
-A integração complexa com sistemas fiscais (SEFAZ ou prefeituras) para emissão de Nota Fiscal, a automação de envio de mensagens via WhatsApp, módulos completos de controle e gestão financeira profunda do estabelecimento, agenda de atendimentos, classificação automática de retrabalho/garantia, reserva e baixa automática de peças vinculadas à OS, trilha de auditoria completa e integração com gateway de pagamento não integram a versão inicial e são propostas para expansões futuras. O desenvolvimento utiliza tecnologias como Node.js, React e o banco de dados relacional PostgreSQL (Supabase), ferramentas adequadas à proposta web e familiares ao grupo.
+Garantia automática nos planos Básico e Avançado: ao abrir uma OS, o sistema identifica retorno em garantia do mesmo cliente e equipamento dentro do prazo registrado, vincula a OS à de origem e zera a mão de obra (peças cobradas normalmente).
+
+Peças vinculadas à OS com reserva e baixa automática de estoque (plano Avançado, módulo de estoque): reserva ao entrar em "Em Atendimento" e baixa definitiva na conclusão.
+
+A integração complexa com sistemas fiscais (SEFAZ ou prefeituras) para emissão de Nota Fiscal, a automação de envio de mensagens via WhatsApp, módulos completos de controle e gestão financeira profunda do estabelecimento, agenda de atendimentos, minuta automática de pedido de compra, trilha de auditoria completa e integração com gateway de pagamento não integram a versão inicial e são propostas para expansões futuras. O desenvolvimento utiliza tecnologias como Node.js, React e o banco de dados relacional PostgreSQL (Supabase), ferramentas adequadas à proposta web e familiares ao grupo.
 
 ## 1.10 Meio ambiente e sustentabilidade
 
@@ -184,7 +188,7 @@ Sente necessidade de acompanhar qual técnico executou cada serviço?
 
 ![Gráfico da pesquisa de campo](imagens/imagem-6.png)
 
-Na sexta pergunta, os participantes foram questionados sobre a necessidade de vincular o técnico responsável à execução de cada serviço para fins de produtividade ou comissionamento. A maioria, correspondente a 60%, afirmou sentir essa necessidade, enquanto 40% indicaram que o controle atual é suficiente ou atuam de forma individual. Os dados justificam a inclusão do cadastro de técnicos e da trilha de auditoria nas Ordens de Serviço, atendendo tanto oficinas com equipes quanto profissionais autônomos em expansão.
+Na sexta pergunta, os participantes foram questionados sobre a necessidade de vincular o técnico responsável à execução de cada serviço para fins de produtividade ou comissionamento. A maioria, correspondente a 60%, afirmou sentir essa necessidade, enquanto 40% indicaram que o controle atual é suficiente ou atuam de forma individual. Os dados justificam a inclusão do cadastro de técnicos e do histórico registrado nas Ordens de Serviço, atendendo tanto oficinas com equipes quanto profissionais autônomos em expansão.
 
 ### 1.13.7 Pergunta 7
 
@@ -474,7 +478,7 @@ Regras de negócio
 
 8. Os descontos devem ser incluídos ao emitir a OS.
 
-9. A disponibilidade em estoque deve ser validada antes de emitir o fechamento de OS.
+9. A reserva das peças vinculadas à OS deve ser feita ao entrar em "Em Atendimento", bloqueando a transição sem saldo disponível, e a baixa definitiva deve ocorrer na conclusão da OS.
 
 10. O Sistema deve organizar a fila de OS com filtros por período e status.
 
@@ -510,17 +514,17 @@ Unicidade de dados
 
 # 7 REGRAS DE NEGÓCIO
 
-Controle de Garantia: cada OS registra o prazo de garantia do serviço (configurável pela empresa) e a data de término da garantia, permitindo consultar o histórico do cliente e do equipamento para identificar retornos dentro do prazo. A classificação automática de uma nova OS como "Retrabalho/Garantia", com zeramento da mão de obra, é proposta de expansão futura.
+Controle de Garantia (planos Básico e Avançado): cada OS registra o prazo de garantia do serviço (configurável pela empresa nas Configurações) e, ao ser concluída, a data de término da garantia. Ao abrir uma nova OS, o sistema procura automaticamente uma OS concluída do mesmo cliente com o mesmo identificador de equipamento (número de série/IMEI/placa, normalizado) dentro do prazo de garantia registrado; encontrando, classifica a nova OS como retorno em garantia, vincula-a à OS de origem, zera automaticamente a mão de obra (as peças continuam cobradas normalmente), notifica o gerente e exibe selo/banner na tela. Sem identificador válido, não há classificação automática. A OS de garantia preserva a data de término original, sem reiniciar o prazo. O gerente pode remover ou marcar a classificação manualmente, com motivo registrado; o técnico não altera essa classificação.
 
 Alerta de Estoque Mínimo: quando o saldo de uma peça atinge o nível mínimo cadastrado, o sistema gera uma notificação interna para a empresa, sinalizando a necessidade de reposição. A geração automática de minuta de Pedido de Compra é proposta de expansão futura.
 
-Movimentação de Estoque: entradas, saídas e ajustes de peças são registrados como movimentações, com histórico consultável, e o saldo não pode ficar negativo nem abaixo da quantidade reservada. A reserva e a baixa automática de peças vinculadas à OS, ao entrar em "Em Atendimento", são propostas de expansão futura.
+Movimentação de Estoque e Peças da OS (plano Avançado): na edição da OS, peças do estoque podem ser vinculadas e removidas, com quantidade e preço unitário (padrão: preço de venda, editável), e o total é transparente — mão de obra + peças − desconto = valor líquido — recalculado no servidor; OS antiga sem peças mantém os valores, com a mão de obra igual ao total anterior. As peças ficam reservadas enquanto a OS está "Em Atendimento": entrar nesse status reserva todas atomicamente, sem reserva parcial, e saldo insuficiente bloqueia a transição com erro claro indicando a peça e o disponível; vincular ou aumentar a quantidade durante o atendimento reserva apenas a diferença. O saldo disponível é o físico menos o reservado, e reservar não baixa o físico. Ir para "Aguardando Peças" ou "Cancelada", remover a peça ou excluir a OS libera a reserva; concluir a OS consome a reserva com baixa definitiva do saldo físico e movimentação de saída vinculada à OS, sem dupla baixa. Saída ou ajuste manual de estoque não consome saldo reservado. Entradas, saídas e ajustes manuais também são registrados como movimentações, com histórico consultável.
 
 Histórico da OS: as mudanças de status e os comentários de cada OS ficam registrados com autor e data, permitindo acompanhar a evolução do atendimento. Uma trilha de auditoria completa e imutável de todas as alterações é proposta de expansão futura.
 
-Gerenciamento de Acesso e Assinatura: o acesso aos recursos e funcionalidades do sistema é condicionado à existência de um plano de assinatura ativo e às permissões do plano contratado (Básico ou Avançado), verificadas no servidor. Embora módulos complexos de gestão financeira da assistência técnica não constem na versão inicial, o sistema implementa a estrutura de planos e a verificação de acesso; a integração com gateway de pagamento para cobrança real é etapa posterior de implantação, e enquanto ela não ocorre o fluxo de pagamento é apresentado de forma identificada como simulação.
+Gerenciamento de Acesso e Assinatura: o acesso aos recursos e funcionalidades do sistema é condicionado à existência de um plano de assinatura ativo e às permissões do plano contratado (Básico ou Avançado), verificadas no servidor. Embora módulos complexos de gestão financeira da assistência técnica não constem na versão inicial, o sistema implementa a estrutura de planos e a verificação de acesso; a integração com gateway de pagamento para cobrança real é etapa posterior de implantação, e enquanto ela não ocorre o fluxo de pagamento é apresentado de forma identificada como simulação. A garantia automática vale nos dois planos; o vínculo de peças, a reserva e a baixa acompanham o módulo de estoque do plano Avançado — no Básico, a seção de peças aparece travada, com caminho de upgrade, e vínculos/reservas existentes antes de um downgrade são honrados até a conclusão ou o cancelamento, sem apagar dados.
 
-Exclusão de OS: a exclusão de uma OS só pode ser realizada por usuário com perfil administrador, e o registro é excluído de forma lógica, preservando o histórico.
+Exclusão de OS: a exclusão de uma OS só pode ser realizada por usuário com perfil gerente, e o registro é excluído de forma lógica, preservando o histórico e liberando eventuais reservas de peças.
 
 Ciclo de Vida e Status da OS (Progressão Lógica de Status): uma OS não pode transitar de "Aberta" diretamente para "Concluída". O fluxo de status é Aberta, Em Orçamento, Aprovada, Em Atendimento, Aguardando Peças, Concluída e Cancelada, e o servidor valida as transições permitidas, registrando o histórico de cada mudança.
 
@@ -566,7 +570,7 @@ Estoque
 
 17. Definir e controlar estoque mínimo (alerta de reposição).
 
-18. Consultar histórico de movimentação de estoque.
+18. Consultar histórico de movimentação de estoque, incluindo a baixa de peças vinculada à OS.
 
 Atendimento e orçamento
 
@@ -590,11 +594,11 @@ Ordem de Serviço (OS)
 
 27. Adicionar comentários/histórico na OS.
 
-28. Registrar a saída de peças do estoque por movimentação.
+28. Vincular e remover peças na OS, com quantidade e preço unitário, reservar o estoque em "Em Atendimento", liberar a reserva ao sair desse status e baixar definitivamente na conclusão (plano Avançado).
 
-29. Registrar garantia.
+29. Registrar garantia e classificar automaticamente o retorno em garantia na abertura da OS, zerando a mão de obra e vinculando à OS de origem (planos Básico e Avançado).
 
-30. Consultar garantia.
+30. Consultar garantia (selo/banner e OS de origem) e permitir ao gerente remover ou marcar a classificação com motivo registrado.
 
 31. Emitir fechamento de OS.
 
@@ -768,9 +772,9 @@ O modelo comercial do sistema será baseado em assinaturas mensais, permitindo q
 
 Os valores definidos para a comercialização do sistema serão:
 
-● Plano Básico (R$ 159,00 por mês): destinado principalmente a assistências técnicas de pequeno porte ou empresas que estão iniciando suas atividades e precisam organizar seus processos operacionais. Disponibiliza os recursos essenciais para o gerenciamento de clientes, equipamentos, ordens de serviço e controle operacional, com equipe ilimitada de administradores e técnicos e capacidade de até 100 ordens de serviço por mês.
+● Plano Básico (R$ 159,00 por mês): destinado principalmente a assistências técnicas de pequeno porte ou empresas que estão iniciando suas atividades e precisam organizar seus processos operacionais. Disponibiliza os recursos essenciais para o gerenciamento de clientes, equipamentos, ordens de serviço e controle operacional, com equipe ilimitada de administradores e técnicos, garantia automática e capacidade de até 100 ordens de serviço por mês.
 
-● Plano Avançado (R$ 259,00 por mês): destinado a assistências técnicas com maior volume de atendimentos ou que necessitam de ferramentas adicionais para administrar suas atividades. Além dos recursos do Plano Básico, também com equipe ilimitada, oferece ordens de serviço ilimitadas, visão geral, controle de estoque, relatórios avançados e importação e exportação de dados.
+● Plano Avançado (R$ 259,00 por mês): destinado a assistências técnicas com maior volume de atendimentos ou que necessitam de ferramentas adicionais para administrar suas atividades. Além dos recursos do Plano Básico, também com equipe ilimitada, oferece ordens de serviço ilimitadas, visão geral, controle de estoque com peças vinculadas à OS (reserva em "Em Atendimento" e baixa automática na conclusão), relatórios avançados e importação e exportação de dados.
 
 Os dois planos incluem acesso ao sistema, atualizações e suporte dentro das condições estabelecidas pela empresa responsável pela plataforma. A diferenciação entre eles permite atender diferentes necessidades operacionais, mantendo uma estrutura comercial simples e previsível.
 
@@ -886,11 +890,11 @@ A fundamentação aplicada deste trabalho conecta os problemas operacionais das 
 
 13.2. Integridade Relacional e Rastreabilidade Operacional O controle de peças e custos é essencial para a saúde da empresa. Para garantir isso no código, o projeto utiliza o banco de dados relacional PostgreSQL, hospedado no Supabase. Esse modelo foi escolhido porque cria vínculos seguros entre os dados; ou seja, ele não permite que as informações de Clientes, Equipamentos, Estoque e Ordens de Serviço fiquem desconectadas ou perdidas. Na prática, essa estrutura sustenta regras de negócio importantes:
 
-Movimentações de Estoque Registradas: entradas, saídas e ajustes de peças são registrados com histórico, e o sistema alerta quando o saldo atinge o estoque mínimo. Isso evita a falta de materiais na bancada e ajuda a saber quando é hora de comprar mais peças. A reserva e a baixa automática de peças vinculadas à OS são propostas de expansão futura.
+Movimentações de Estoque Registradas: entradas, saídas e ajustes de peças são registrados com histórico, e o sistema alerta quando o saldo atinge o estoque mínimo. Isso evita a falta de materiais na bancada e ajuda a saber quando é hora de comprar mais peças. As peças vinculadas à OS (plano Avançado) são reservadas enquanto ela está "Em Atendimento" — saldo disponível é o físico menos o reservado, sem baixar o físico — e a conclusão consome a reserva com baixa definitiva e movimentação de saída vinculada à OS, rastreável no histórico e sem dupla baixa.
 
 Andamento Correto da OS: o servidor valida as transições de status e bloqueia que uma OS seja marcada como "Concluída" sem antes passar pelas etapas de orçamento, aprovação e atendimento. Isso garante um controle real do fluxo e do tempo de conserto, com o histórico de cada mudança registrado.
 
-Controle de Garantia: cada OS registra o prazo e o término da garantia do serviço, e o histórico do cliente e do equipamento pode ser consultado para identificar retornos dentro do prazo. A classificação automática como "Retrabalho/Garantia", com zeramento da mão de obra, é proposta de expansão futura.
+Controle de Garantia: cada OS registra o prazo e o término da garantia do serviço. Ao abrir uma nova OS, o sistema procura automaticamente OS concluída do mesmo cliente com o mesmo identificador de equipamento normalizado dentro do prazo registrado e, encontrando, classifica o retorno como garantia nos dois planos, vinculando à OS de origem, zerando a mão de obra (peças cobradas normalmente), notificando o gerente e exibindo selo/banner; sem identificador válido, não há classificação automática, e a OS de garantia preserva o término original, sem reiniciar o prazo.
 
 13.3. Arquitetura de Servidor, Padrões e Segurança da Informação Para que vários técnicos e administradores usem o sistema ao mesmo tempo sem travamentos, o servidor (back-end) foi construído em Node.js com o framework Express.js, organizado em camadas (rotas, middlewares, serviços e utilitários), com as regras de negócio e as permissões de cada plano verificadas no servidor. Como o Node.js processa tarefas de forma assíncrona, atividades mais pesadas, como gerar relatórios e exportar tabelas, não deixam o uso diário do sistema lento. A segurança dos dados de cada empresa é feita por meio de autenticação com tokens JWT (JSON Web Tokens), com sessão válida por 24 horas e isolamento dos dados por empresa, garantindo que apenas usuários permitidos acessem o painel. A troca de login e de senha exige código de verificação enviado por e-mail, e as mudanças de status e os comentários de cada OS ficam registrados com autor e data.
 
@@ -902,15 +906,15 @@ Este capítulo registra o estado atual do Neural e a forma como a documentação
 
 ## 14.1 Funcionalidades atuais
 
-Na versão atual, o sistema reúne: cadastro de clientes, fornecedores e equipe (administradores e técnicos, sem limite de quantidade nos dois planos); ordens de serviço com fluxo de status validado, comentários, histórico de mudanças, prazo de garantia e valores de serviços, peças, desconto e total; orçamentos registrados e aprovados dentro do fluxo da OS; controle de estoque com movimentações de entrada, saída e ajuste, histórico e alerta de estoque mínimo (plano Avançado); visão geral gerencial com indicadores e gráficos (plano Avançado); relatórios avançados em PDF e Excel, com o logo e os dados da empresa emissora (plano Avançado); importação de clientes por arquivo CSV e exportação de dados (plano Avançado); configurações da empresa e das regras de operação; perfil do usuário com foto e dados próprios; troca de login e de senha com código de verificação por e-mail; notificações internas; e suporte. As permissões de cada plano são verificadas no servidor, e não apenas escondidas na tela.
+Na versão atual, o sistema reúne: cadastro de clientes, fornecedores e equipe (administradores e técnicos, sem limite de quantidade nos dois planos); ordens de serviço com fluxo de status validado, comentários, histórico de mudanças e total transparente (mão de obra + peças − desconto = valor líquido, recalculado no servidor); garantia automática nos dois planos, com classificação do retorno na abertura, vínculo à OS de origem, mão de obra zerada, notificação ao gerente e selo/banner, preservando o término original; peças vinculadas à OS com quantidade e preço unitário, reserva atômica em "Em Atendimento", liberação ao sair desse status e baixa definitiva na conclusão com movimentação rastreável (plano Avançado; no Básico a seção de peças aparece travada com caminho de upgrade, e vínculos/reservas anteriores a um downgrade são honrados até concluir ou cancelar); orçamentos registrados e aprovados dentro do fluxo da OS; controle de estoque com movimentações de entrada, saída e ajuste, histórico e alerta de estoque mínimo (plano Avançado); visão geral gerencial com indicadores e gráficos (plano Avançado); relatórios avançados em PDF e Excel, com o logo e os dados da empresa emissora (plano Avançado); importação de clientes por arquivo CSV e exportação de dados (plano Avançado); configurações da empresa e das regras de operação; perfil do usuário com foto e dados próprios; troca de login e de senha com código de verificação por e-mail; notificações internas; e suporte. As permissões de cada plano são verificadas no servidor, e não apenas escondidas na tela.
 
 ## 14.2 Planos e implantação comercial
 
-Os planos vigentes são o Básico, de R$ 159,00 por mês, com os recursos essenciais e capacidade de até 100 ordens de serviço por mês, e o Avançado, de R$ 259,00 por mês, com ordens de serviço ilimitadas, visão geral, controle de estoque, relatórios avançados e importação e exportação de dados. A equipe é ilimitada nos dois planos. A estrutura de planos, a troca de plano pelo gerente e a verificação de acesso já estão implementadas; a integração com gateway de pagamento para cobrança real é etapa posterior de implantação e, até lá, o fluxo de pagamento é identificado na tela como simulação, sem cobrança real.
+Os planos vigentes são o Básico, de R$ 159,00 por mês, com os recursos essenciais, garantia automática e capacidade de até 100 ordens de serviço por mês, e o Avançado, de R$ 259,00 por mês, com ordens de serviço ilimitadas, visão geral, controle de estoque (incluindo peças vinculadas à OS, com reserva e baixa automática), relatórios avançados e importação e exportação de dados. A equipe é ilimitada nos dois planos. A estrutura de planos, a troca de plano pelo gerente e a verificação de acesso já estão implementadas; a integração com gateway de pagamento para cobrança real é etapa posterior de implantação e, até lá, o fluxo de pagamento é identificado na tela como simulação, sem cobrança real.
 
 ## 14.3 Evoluções futuras
 
-São propostas de expansão futura, ainda não presentes na versão atual: agenda de atendimentos; classificação automática de retrabalho/garantia com zeramento da mão de obra; reserva e baixa automática de peças vinculadas à OS e minuta automática de pedido de compra; trilha de auditoria completa e imutável; recuperação de senha pelo fluxo "esqueci minha senha"; catálogo próprio de serviços e de equipamentos; integração fiscal para emissão de nota fiscal; automação de mensagens via WhatsApp; e módulos completos de gestão financeira. Cada evolução, quando implementada, deve ser registrada nesta documentação.
+São propostas de expansão futura, ainda não presentes na versão atual: agenda de atendimentos; minuta automática de pedido de compra; trilha de auditoria completa e imutável; recuperação de senha pelo fluxo "esqueci minha senha"; catálogo próprio de serviços e de equipamentos; integração fiscal para emissão de nota fiscal; automação de mensagens via WhatsApp; e módulos completos de gestão financeira. Cada evolução, quando implementada, deve ser registrada nesta documentação.
 
 ## 14.4 Documentação versionada junto ao sistema
 

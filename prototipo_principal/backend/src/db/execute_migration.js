@@ -8,12 +8,25 @@ function splitStatements(sql) {
   const statements = [];
   let statement = '';
   let quote = null;
+  let dollarQuote = null;
   let lineComment = false;
   let blockComment = false;
 
   for (let index = 0; index < source.length; index += 1) {
     const character = source[index];
     const next = source[index + 1];
+    if (dollarQuote) {
+      // Bloco DO $$ ... $$ (migration 006): ponto e vírgula interno
+      // não separa comandos.
+      if (source.startsWith(dollarQuote, index)) {
+        statement += dollarQuote;
+        index += dollarQuote.length - 1;
+        dollarQuote = null;
+      } else {
+        statement += character;
+      }
+      continue;
+    }
     if (lineComment) {
       if (character === '\n') lineComment = false;
       continue;
@@ -48,6 +61,11 @@ function splitStatements(sql) {
     } else if (character === '\'' || character === '"' || character === '`') {
       quote = character;
       statement += character;
+    } else if (character === '$'
+      && /^\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/.test(source.slice(index))) {
+      dollarQuote = source.slice(index).match(/^\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/)[0];
+      statement += dollarQuote;
+      index += dollarQuote.length - 1;
     } else if (character === ';') {
       if (statement.trim()) statements.push(statement.trim());
       statement = '';

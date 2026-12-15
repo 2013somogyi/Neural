@@ -2869,3 +2869,337 @@ button.perfil-empresa-card:hover { border-color: rgba(249, 115, 22, 0.55); backg
 .perfil-empresa-nome { font-size: 0.98rem; font-weight: 800; color: var(--text-primary); overflow-wrap: anywhere; }
 .perfil-empresa-desc { margin-top: 0.15rem; font-size: 0.82rem; line-height: 1.45; color: var(--text-secondary); overflow-wrap: anywhere; }
 .perfil-empresa-seta { flex-shrink: 0; color: var(--accent-text); }
+
+/* =============================================================================
+   OS — garantia automática + peças vinculadas (tokens existentes, claro/escuro)
+   ============================================================================= */
+
+/* Selo de garantia ao lado do status na lista */
+.os-status-cell {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+.garantia-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 0.4rem;
+  background: var(--surface-muted);
+  color: var(--accent-text);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.35;
+  white-space: normal;
+}
+
+/* Banner de retorno em garantia (criação e edição) */
+.os-garantia-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border: 1.5px solid var(--accent-action);
+  border-radius: 0.85rem;
+  background: var(--surface-muted);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+.os-garantia-banner > i {
+  margin-top: 0.15rem;
+  color: var(--accent-text);
+  font-size: 1.05rem;
+  flex-shrink: 0;
+}
+.os-garantia-banner strong { color: var(--accent-text); }
+.os-garantia-banner p { margin: 0.15rem 0 0; color: var(--text-secondary); }
+.os-garantia-remover-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 0.35rem;
+  padding: 0.4rem 0.2rem;
+  border: none;
+  background: transparent;
+  color: var(--accent-text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.os-touch-btn { min-height: 44px; }
+
+/* Aviso de reserva/baixa/liberação sob o select de status */
+.os-status-aviso {
+  margin-top: 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--accent-text);
+}
+
+/* Breakdown de valores: mão de obra + peças − desconto = líquido */
+.os-valores-box { display: grid; gap: 0.3rem; font-weight: 600; }
+.os-valores-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.os-valores-liquido {
+  margin-top: 0.35rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--border-subtle);
+  font-weight: 900;
+}
+
+/* Seção de peças no modal de edição */
+.os-pecas-section {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: 0.9rem;
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 0.85rem;
+  background: color-mix(in srgb, var(--surface-muted) 55%, var(--surface));
+}
+.os-pecas-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.7rem;
+  font-size: 0.85rem;
+  font-weight: 900;
+  color: var(--text-primary);
+}
+.os-pecas-title i { color: var(--accent-action); }
+.os-pecas-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4rem;
+  height: 1.4rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border-subtle);
+  color: var(--accent-text);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+.os-pecas-note {
+  margin-top: 0.6rem;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.os-pecas-locked {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.8rem 0.9rem;
+  border: 1.5px dashed var(--border-subtle);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+.os-pecas-locked i { margin-top: 0.2rem; color: var(--accent-text); flex-shrink: 0; }
+.os-pecas-locked p { margin: 0; }
+.os-pecas-busca { margin-bottom: 0.25rem; }
+.os-pecas-busca .input-dorfic { min-height: 44px; }
+
+/* Resultados da busca inline de peças */
+.os-peca-results {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.os-peca-result {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.6rem 0.8rem;
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+.os-peca-result:hover:not(:disabled) { border-color: var(--accent-action); }
+.os-peca-result > i { color: var(--accent-text); flex-shrink: 0; }
+.os-peca-result-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  gap: 0.1rem;
+}
+.os-peca-result-main strong { overflow-wrap: anywhere; }
+.os-peca-result-main small,
+.os-peca-result-meta small { color: var(--text-secondary); font-size: 0.72rem; }
+.os-peca-result-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.1rem;
+  max-width: 48%;
+  min-width: 0;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.os-peca-result-meta strong { color: var(--text-primary); font-size: 0.82rem; }
+
+/* Linhas de peças vinculadas: empilham no celular, grade no computador */
+.os-itens-list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.7rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.os-item-row {
+  display: grid;
+  gap: 0.65rem;
+  min-width: 0;
+  padding: 0.8rem;
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 0.75rem;
+  background: var(--surface);
+}
+.os-item-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.55rem;
+  min-width: 0;
+  color: var(--text-primary);
+  font-size: 0.83rem;
+}
+.os-item-main strong { overflow-wrap: anywhere; }
+.os-item-main small { width: 100%; color: var(--text-secondary); font-size: 0.72rem; }
+.os-item-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.18rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.os-item-badge-reservada {
+  border-color: var(--accent-action);
+  background: color-mix(in srgb, var(--accent-action) 16%, var(--surface));
+  color: var(--accent-text);
+}
+.os-item-badge-baixada {
+  border-color: var(--accent-action);
+  background: var(--accent-action);
+  color: var(--surface);
+}
+.os-item-badge-liberada { opacity: 0.75; }
+.os-item-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+.os-item-label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+}
+.os-stepper { display: inline-flex; align-items: stretch; }
+.os-stepper-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-height: 44px;
+  border: 2px solid var(--border-subtle);
+  background: var(--surface-muted);
+  color: var(--accent-text);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.os-stepper-btn:first-child { border-radius: 0.75rem 0 0 0.75rem; border-right: none; }
+.os-stepper-btn:last-child { border-radius: 0 0.75rem 0.75rem 0; border-left: none; }
+.os-qty-input {
+  width: 4.25rem;
+  min-height: 44px;
+  padding: 0.4rem 0.25rem;
+  border-radius: 0;
+  text-align: center;
+}
+.os-price-input {
+  width: 8.5rem;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0.4rem 0.7rem;
+}
+.os-item-subtotal strong {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+}
+.os-item-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 0.75rem;
+  background: var(--surface-muted);
+  color: var(--accent-text);
+  cursor: pointer;
+}
+.os-item-remove:hover:not(:disabled) { border-color: var(--accent-action); }
+.os-item-readonly {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+}
+.os-item-readonly strong { color: var(--text-primary); }
+
+@media (max-width: 639px) {
+  .os-item-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .os-item-main, .os-item-readonly { grid-column: 1 / -1; }
+  .os-qty-input { width: 3.25rem; }
+  .os-price-input { width: 6.75rem; }
+  .os-item-remove { align-self: end; }
+}
+
+@media (min-width: 640px) {
+  .os-item-row {
+    grid-template-columns: minmax(0, 1fr) auto auto auto auto;
+    align-items: end;
+  }
+  .os-item-main { align-self: center; }
+  .os-item-readonly { grid-column: 2 / -1; justify-content: flex-end; }
+}

@@ -211,6 +211,8 @@ CREATE TABLE ordens_servico (
   assinatura_cliente_url TEXT NULL,
   data_assinatura TIMESTAMP(6) NULL,
   subtotal DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+  valor_mao_de_obra DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+  valor_pecas DECIMAL(12,2) NOT NULL DEFAULT 0.00,
   desconto_percentual DECIMAL(5,2) NOT NULL DEFAULT 0.00,
   valor_desconto DECIMAL(12,2) NOT NULL DEFAULT 0.00,
   valor_liquido DECIMAL(12,2) NOT NULL DEFAULT 0.00,
@@ -229,6 +231,7 @@ CREATE TABLE ordens_servico (
   CONSTRAINT fk_os_garantia_origem FOREIGN KEY (id_empresa, os_garantia_origem_id) REFERENCES ordens_servico(id_empresa, id_os),
   CONSTRAINT fk_os_tecnico FOREIGN KEY (id_empresa, id_tecnico_responsavel) REFERENCES funcionarios(id_empresa, id_funcionario),
   CONSTRAINT chk_os_valores CHECK (subtotal >= 0 AND valor_desconto >= 0 AND valor_liquido >= 0),
+  CONSTRAINT chk_os_valores_pecas CHECK (valor_mao_de_obra >= 0 AND valor_pecas >= 0),
   CONSTRAINT chk_os_desconto CHECK (desconto_percentual BETWEEN 0 AND 100),
   CONSTRAINT chk_os_liquido CHECK (valor_liquido = subtotal - valor_desconto),
   CONSTRAINT chk_os_conclusao CHECK ((status = 'Concluída' AND concluida_em IS NOT NULL) OR status <> 'Concluída')
@@ -288,7 +291,8 @@ CREATE TABLE reservas_estoque (
   CONSTRAINT uq_reserva_item_os UNIQUE (id_empresa, id_item_os),
   CONSTRAINT fk_reserva_item_os FOREIGN KEY (id_empresa, id_item_os) REFERENCES itens_os(id_empresa, id_item_os),
   CONSTRAINT fk_reserva_peca FOREIGN KEY (id_empresa, id_peca) REFERENCES itens_estoque(id_empresa, id_peca),
-  CONSTRAINT chk_reserva_qtd CHECK (quantidade > 0)
+  CONSTRAINT chk_reserva_qtd CHECK (quantidade > 0),
+  CONSTRAINT chk_reservas_status CHECK (status IN ('ATIVA', 'LIBERADA', 'BAIXADA'))
 
 );
 
@@ -485,6 +489,11 @@ CREATE INDEX idx_os_garantia ON ordens_servico (id_empresa, id_cliente, equipame
 CREATE INDEX idx_os_tecnico ON ordens_servico (id_empresa, id_tecnico_responsavel);
 CREATE INDEX idx_os_historico ON os_historico_status (id_empresa, id_os, criado_em);
 CREATE INDEX idx_itens_os_os ON itens_os (id_empresa, id_os);
+-- Migration 006_garantia_reserva_pecas.sql incorporada:
+-- uma linha por peça em cada OS + índices de reserva/baixa.
+CREATE UNIQUE INDEX uq_itens_os_peca ON itens_os (id_empresa, id_os, id_peca) WHERE tipo = 'PECA';
+CREATE INDEX idx_reservas_peca_status ON reservas_estoque (id_empresa, id_peca, status);
+CREATE INDEX idx_movimentacoes_os ON movimentacoes_estoque (id_empresa, id_os);
 CREATE INDEX idx_movimentacao_item_data ON movimentacoes_estoque (id_empresa, id_peca, criada_em);
 CREATE INDEX idx_audit_entity ON audit_logs (id_empresa, entity_name, entity_id, "timestamp");
 CREATE INDEX idx_audit_user_time ON audit_logs (id_empresa, user_id, "timestamp");
