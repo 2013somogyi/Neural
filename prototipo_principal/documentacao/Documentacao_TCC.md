@@ -460,7 +460,7 @@ Interface
 
 3. O Sistema deve ter o modo escuro.
 
-4. Os campos de endereço dos cadastros devem ter o ViaCEP integrado.
+4. O cadastro da empresa deve ter o ViaCEP integrado para preenchimento do endereço.
 
 5. Gerar relatórios em PDF com o logo e os dados da empresa cadastrada.
 
@@ -658,7 +658,7 @@ Git e GitHub: O Git atua como o sistema de controle de versão principal para o 
 
 ## 10.5 APIs e Integrações Externas
 
-API ViaCEP: Web service gratuito e de alto desempenho integrado aos formulários de cadastro do sistema. Ele permite o preenchimento automático dos dados de endereço a partir da digitação do CEP, otimizando o tempo de atendimento e evitando erros de digitação nos cadastros. Para o envio dos códigos de verificação da troca de login e senha, o back-end utiliza um serviço de e-mail transacional (Resend), configurado por variáveis de ambiente.
+API ViaCEP: Web service gratuito e de alto desempenho integrado ao cadastro da empresa. Ele permite o preenchimento automático dos dados de endereço a partir da digitação do CEP, otimizando o tempo de atendimento e evitando erros de digitação; a extensão para os demais cadastros é proposta de expansão futura. Para o envio dos códigos de verificação da troca de login e senha, o back-end utiliza um serviço de e-mail transacional (Resend), configurado por variáveis de ambiente.
 
 # 11 ESTUDO DE CONCORRENTES
 
