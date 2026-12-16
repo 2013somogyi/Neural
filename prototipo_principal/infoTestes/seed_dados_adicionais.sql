@@ -168,7 +168,7 @@ VALUES
 (1620,1001,1514,'Flex power Motorola Moto G60','Flex','FLX-MOT-G60',4,0,2,49.00,99.90,1),
 (1621,1001,1515,'Camera frontal Xiaomi Redmi Note 11','Cameras','CAM-XIA-RN11',4,0,2,61.00,119.90,1),
 (1622,1001,1516,'Microfone inferior Apple iPhone 11','Audio','MIC-APL-IP11',4,0,2,35.00,74.90,1),
-(1623,1001,1517,'Display Samsung Galaxy A34','Telas','TEL-SAM-A34',4,0,2,210.00,379.90,1),
+(1623,1001,1517,'Display Samsung Galaxy A34','Telas','TEL-SAM-A34-D2',4,0,2,210.00,379.90,1),
 (1624,1001,1518,'Teclado ABNT2 Lenovo IdeaPad 3','Teclados','TEC-LEN-IP3',5,1,2,96.00,189.90,1),
 (1625,1001,1519,'Bateria interna Dell Inspiron 15 3000','Baterias','BAT-DEL-I15',5,1,2,168.00,299.90,1),
 (1626,1001,1520,'Cooler de refrigeracao Acer Aspire 5','Refrigeracao','COL-ACE-A5',5,1,2,74.00,139.90,1),
