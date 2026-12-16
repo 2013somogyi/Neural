@@ -3203,3 +3203,151 @@ button.perfil-empresa-card:hover { border-color: rgba(249, 115, 22, 0.55); backg
   .os-item-main { align-self: center; }
   .os-item-readonly { grid-column: 2 / -1; justify-content: flex-end; }
 }
+
+/* =============================================================================
+   AJUSTES GERAIS DE RESPONSIVIDADE — NEURAL
+   Camada complementar: preserva os estilos existentes e evita overflow
+   em telas pequenas, tablets e resoluções intermediárias.
+   ============================================================================= */
+
+:root {
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+html, body, #root {
+  width: 100%;
+  min-width: 320px;
+  max-width: 100%;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+#root, main, section, article, form,
+[class*="container"], [class*="content"], [class*="panel"] {
+  min-width: 0;
+}
+
+img, video, canvas, svg {
+  max-width: 100%;
+}
+
+input, select, textarea {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.table-scroll-wrapper {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+table {
+  max-width: 100%;
+}
+
+[role="dialog"], dialog,
+.modal, [class*="modal-content"] {
+  box-sizing: border-box;
+  max-width: min(100vw - 1.5rem, 64rem);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 1023px) {
+  main {
+    max-width: 100%;
+  }
+
+  .overview-main,
+  .overview-bottom {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .overview-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .overview-base {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  body {
+    font-size: 0.875rem;
+  }
+
+  main, section, article {
+    max-width: 100%;
+  }
+
+  .overview-kpis,
+  .overview-base {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .overview-chart {
+    min-height: 220px;
+    height: 260px;
+  }
+
+  .table-scroll-wrapper table {
+    min-width: 38rem;
+  }
+
+  :where(button, a, input, select, textarea) {
+    scroll-margin: 5rem;
+  }
+
+  input, select, textarea {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  :where(.flex, [class*="flex"]) > :where(input, select, textarea) {
+    min-width: 0;
+  }
+
+  [role="dialog"], dialog, .modal, [class*="modal-content"] {
+    width: calc(100vw - 1.25rem);
+    max-width: calc(100vw - 1.25rem);
+    max-height: calc(100dvh - 1.25rem);
+    margin: auto;
+    border-radius: 1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .table-scroll-wrapper table {
+    min-width: 34rem;
+  }
+
+  :where(button, .btn-dorfic, .btn-dorfic-secondary) {
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  :where(h1, h2, h3, p, label, span) {
+    overflow-wrap: anywhere;
+  }
+
+  .overview-chart {
+    height: 220px;
+  }
+}
+
+@media (max-width: 359px) {
+  html, body, #root {
+    min-width: 320px;
+  }
+
+  .table-scroll-wrapper table {
+    min-width: 32rem;
+  }
+}
