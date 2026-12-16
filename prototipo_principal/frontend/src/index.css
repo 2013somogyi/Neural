@@ -3351,3 +3351,237 @@ table {
     min-width: 32rem;
   }
 }
+
+/* =============================================================================
+   NEURAL — PADRONIZAÇÃO DE ALINHAMENTO E RESPONSIVIDADE
+   Conteúdo centralizado, larguras consistentes e componentes adaptáveis.
+   ============================================================================= */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  width: 100%;
+  min-width: 320px;
+  scroll-padding-top: 5rem;
+}
+
+body, #root {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+}
+
+#root > * {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Área principal: mesmo eixo e largura máxima em todos os módulos. */
+main.min-w-0.flex-1 {
+  width: 100%;
+  max-width: 100%;
+  margin-inline: auto;
+  padding-inline: clamp(0.75rem, 2.2vw, 2rem);
+  padding-block: clamp(1rem, 2vw, 1.75rem);
+}
+
+main.min-w-0.flex-1 > :not(.modal-overlay):not([role="dialog"]) {
+  width: 100%;
+  max-width: 1560px;
+  min-width: 0;
+  margin-inline: auto;
+}
+
+/* Mantém os cartões e áreas de conteúdo no mesmo alinhamento. */
+.tab-card,
+.tab-card-padded,
+.overview-root,
+.overview-header,
+.overview-kpis,
+.overview-main,
+.overview-bottom,
+.report-card,
+.perfil-empresa {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.tab-card-padded {
+  width: 100%;
+}
+
+.tab-table-wrap,
+.table-scroll-wrapper {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tab-table {
+  width: 100%;
+}
+
+/* Padroniza o alinhamento dos modais independentemente da tela. */
+.modal-overlay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(0.5rem, 2vw, 1.5rem);
+  overflow-y: auto;
+}
+
+.modal-box {
+  width: min(100%, 56rem);
+  max-width: 100%;
+  max-height: calc(100dvh - 2 * clamp(0.5rem, 2vw, 1.5rem));
+  margin: auto;
+  overscroll-behavior: contain;
+}
+
+.modal-header,
+.modal-body,
+.modal-footer,
+.modal-footer-end {
+  min-width: 0;
+}
+
+.modal-body {
+  overflow-wrap: anywhere;
+}
+
+.form-grid,
+.form-grid-2 {
+  width: 100%;
+  min-width: 0;
+  align-items: start;
+}
+
+.form-field,
+.form-field > *,
+.form-grid > *,
+.form-grid-2 > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.form-field input,
+.form-field select,
+.form-field textarea,
+.form-grid input,
+.form-grid select,
+.form-grid textarea,
+.form-grid-2 input,
+.form-grid-2 select,
+.form-grid-2 textarea {
+  width: 100%;
+  max-width: 100%;
+}
+
+/* Gráficos e imagens respeitam a largura real do cartão. */
+.overview-chart,
+canvas,
+svg {
+  max-width: 100%;
+}
+
+@media (min-width: 768px) {
+  main.min-w-0.flex-1 {
+    padding-inline: clamp(1.25rem, 2.5vw, 2.5rem);
+  }
+
+  .modal-box {
+    width: min(100%, 64rem);
+  }
+}
+
+@media (max-width: 767px) {
+  main.min-w-0.flex-1 {
+    padding-inline: 0.875rem;
+    padding-block: 1rem;
+  }
+
+  .overview-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .overview-main,
+  .overview-bottom {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .modal-overlay {
+    align-items: flex-start;
+    padding: 0.625rem;
+  }
+
+  .modal-box {
+    width: 100%;
+    max-height: calc(100dvh - 1.25rem);
+    border-radius: 0.875rem;
+  }
+
+  .modal-header {
+    padding: 0.875rem 1rem;
+  }
+
+  .modal-body {
+    padding: 1rem;
+  }
+
+  .modal-footer,
+  .modal-footer-end {
+    flex-wrap: wrap;
+    padding: 0.875rem 1rem;
+  }
+
+  .modal-footer > button,
+  .modal-footer-end > button {
+    flex: 1 1 9rem;
+  }
+
+  .form-grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 420px) {
+  main.min-w-0.flex-1 {
+    padding-inline: 0.625rem;
+  }
+
+  .overview-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tab-card-padded {
+    padding: 0.875rem;
+  }
+
+  .modal-overlay {
+    padding: 0.375rem;
+  }
+
+  .modal-box {
+    max-height: calc(100dvh - 0.75rem);
+  }
+
+  .modal-body {
+    padding: 0.75rem;
+  }
+
+  .modal-footer,
+  .modal-footer-end {
+    gap: 0.5rem;
+  }
+}
+
+/* Telas muito largas: evita que blocos fiquem visualmente deslocados. */
+@media (min-width: 1600px) {
+  main.min-w-0.flex-1 > :not(.modal-overlay):not([role="dialog"]) {
+    max-width: 1560px;
+  }
+}
