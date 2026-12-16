@@ -1,15 +1,31 @@
 -- =============================================================================
--- SEED DE DEMONSTRAÇÃO — Schema Supabase PostgreSQL
--- Senha de todos os usuários: Teste@123
--- Hash gerado com bcryptjs (Node.js) — prefixo $2b$12$
--- Aplique com: npm run seed (na pasta backend)
+-- SEED DE DEMONSTRAÇÃO — NEURAL / SUPABASE POSTGRESQL
+-- Arquivo preparado para execução direta no SQL Editor do Supabase.
+-- Pré-requisito: schema_banco_1.5.txt já aplicado em uma base nova.
+-- Execute este arquivo UMA ÚNICA VEZ. Os IDs de demonstração são fixos.
+-- Não apaga dados. Se a empresa de demonstração já existir, aborta antes
+-- de inserir qualquer registro para evitar duplicidade.
+--
+-- Usuários de demonstração: senha Teste@123 (hash bcrypt armazenado).
 -- =============================================================================
 
-USE NEURAL;
-SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
-SET FOREIGN_KEY_CHECKS = 0;
+BEGIN;
 
-START TRANSACTION;
+SET LOCAL search_path TO public;
+
+DO $seed_preflight$
+BEGIN
+    IF EXISTS (
+        SELECT 1
+          FROM public.empresas
+         WHERE id_empresa = 1001
+            OR cnpj_normalizado = '10000000000145'
+    ) THEN
+        RAISE EXCEPTION
+            'Seed cancelado: a empresa/IDs de demonstração já existem. Não execute novamente em uma base já populada.';
+    END IF;
+END;
+$seed_preflight$;
 
 -- ---------------------------------------------------------------------------
 -- 1. EMPRESA
@@ -388,7 +404,7 @@ INSERT INTO itens_os (
 INSERT INTO reservas_estoque (
     id_reserva, id_empresa, id_item_os, id_peca, quantidade, status
 ) VALUES (
-    1, 1001, 1805, 1603, 1, 'ACTIVE'
+    1, 1001, 1805, 1603, 1, 'ATIVA'
 );
 
 INSERT INTO movimentacoes_estoque (
@@ -430,19 +446,71 @@ INSERT INTO os_historico_status (
 (1001, 1703, 'Aprovada', 'Em Atendimento', 1101),
 (1001, 1704, 'Em Atendimento', 'Concluída', 1101);
 
-INSERT IGNORE INTO empresa_horarios (id_empresa,dia_semana,aberto,abre,fecha) VALUES
+INSERT INTO empresa_horarios (id_empresa,dia_semana,aberto,abre,fecha) VALUES
 (1001,1,1,'08:00','18:00'),(1001,2,1,'08:00','18:00'),(1001,3,1,'08:00','18:00'),
 (1001,4,1,'08:00','18:00'),(1001,5,1,'08:00','18:00'),(1001,6,1,'08:00','12:00'),(1001,0,0,NULL,NULL);
 
-INSERT IGNORE INTO os_status_config (id_empresa,status_base,rotulo,cor) VALUES
+INSERT INTO os_status_config (id_empresa,status_base,rotulo,cor) VALUES
 (1001,'Aberta','Aberta','#64748B'),(1001,'Em Orçamento','Em Orçamento','#F59E0B'),
 (1001,'Aprovada','Aprovada','#3B82F6'),(1001,'Em Atendimento','Em Atendimento','#8B5CF6'),
 (1001,'Aguardando Peças','Aguardando Peças','#EF4444'),(1001,'Concluída','Concluída','#10B981'),
 (1001,'Cancelada','Cancelada','#6B7280');
 
-COMMIT;
+-- ---------------------------------------------------------------------------
+-- AJUSTE DAS SEQUÊNCIAS IDENTITY
+-- Como os IDs de demonstração são explícitos, alinha as sequências para que
+-- os próximos cadastros automáticos não tentem reutilizar esses identificadores.
+-- ---------------------------------------------------------------------------
+DO $seed_sequences$
+DECLARE
+    item RECORD;
+    max_id BIGINT;
+    sequence_name TEXT;
+BEGIN
+    FOR item IN
+        SELECT *
+          FROM (VALUES
+            ('empresas', 'id_empresa'),
+            ('usuarios', 'id_usuario'),
+            ('assinaturas', 'id_assinatura'),
+            ('clientes', 'id_cliente'),
+            ('fornecedores', 'id_fornecedor'),
+            ('funcionarios', 'id_funcionario'),
+            ('servicos', 'id_servico'),
+            ('itens_estoque', 'id_peca'),
+            ('ordens_servico', 'id_os'),
+            ('orcamentos', 'id_orcamento'),
+            ('itens_os', 'id_item_os'),
+            ('reservas_estoque', 'id_reserva'),
+            ('movimentacoes_estoque', 'id_movimentacao'),
+            ('alertas_estoque', 'id_alerta'),
+            ('minutas_compra', 'id_minuta'),
+            ('audit_logs', 'id'),
+            ('notification_outbox', 'id'),
+            ('comentarios_os', 'id_comentario'),
+            ('notificacoes', 'id_notificacao'),
+            ('os_historico_status', 'id_historico')
+          ) AS sequences(table_name, column_name)
+    LOOP
+        EXECUTE format(
+            'SELECT MAX(%I) FROM public.%I',
+            item.column_name,
+            item.table_name
+        ) INTO max_id;
 
-SET FOREIGN_KEY_CHECKS = 1;
+        sequence_name := pg_get_serial_sequence(
+            format('public.%I', item.table_name),
+            item.column_name
+        );
+
+        IF sequence_name IS NOT NULL AND max_id IS NOT NULL THEN
+            PERFORM setval(sequence_name, max_id, TRUE);
+        END IF;
+    END LOOP;
+END;
+$seed_sequences$;
+
+COMMIT;
 
 -- ---------------------------------------------------------------------------
 -- VERIFICAÇÃO
