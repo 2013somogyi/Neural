@@ -125,8 +125,14 @@ app.use((err, req, res, next) => {
   }
 
   const isProd = process.env.NODE_ENV === 'production';
-  res.status(err.status || 500).json({
-    message: 'Erro interno no servidor.',
+  // Banco indisponível (ex.: Supabase pausado) não é erro de credencial
+  // nem erro interno genérico: responde 503 com a causa honesta.
+  const dbUnavailable = err.code === 'DB_UNAVAILABLE';
+  res.status(dbUnavailable ? 503 : (err.status || 500)).json({
+    message: dbUnavailable
+      ? 'Banco de dados indisponível no momento. Tente novamente em alguns minutos.'
+      : 'Erro interno no servidor.',
+    ...(dbUnavailable ? { code: 'DB_UNAVAILABLE' } : {}),
     ...(isProd ? {} : { error: err.message })
   });
 });

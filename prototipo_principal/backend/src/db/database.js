@@ -87,6 +87,8 @@ async function initialize() {
       ? `${error.message} Configure DB_SSL_CA com o certificado raiz do projeto Supabase.`
       : error.message || error.code || error.name;
     const wrapped = new Error(`Falha ao conectar ou validar o schema do PostgreSQL: ${details}`, { cause: error });
+    wrapped.code = 'DB_UNAVAILABLE';
+    wrapped.status = 503;
     console.error(wrapped.message);
     throw wrapped;
   }
@@ -95,7 +97,16 @@ async function initialize() {
 let _ready = null;
 
 function getReady() {
-  if (!_ready) _ready = initialize();
+  if (!_ready) {
+    // Não cacheia a falha: se o banco estiver pausado/indisponível na
+    // subida do servidor, a próxima requisição tenta inicializar de
+    // novo — sem isso, o login ficava em erro até reiniciar o processo,
+    // mesmo depois de o banco voltar.
+    _ready = initialize().catch(error => {
+      _ready = null;
+      throw error;
+    });
+  }
   return _ready;
 }
 

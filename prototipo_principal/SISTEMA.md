@@ -121,6 +121,7 @@ A documentação do TCC vive em `documentacao/` neste repositório. Regra do pro
 - Disponibilidade mensal mínima: `99,9%`, medida por mês civil, por sondas externas a cada minuto no endpoint de saúde que valida processo e conectividade com o banco.
 - Fórmula: `(minutos do mês - minutos de indisponibilidade não planejada) / minutos do mês * 100`. Manutenções planejadas só são excluídas se anunciadas com pelo menos 24 horas de antecedência e registradas.
 - Critério de aceite: relatório mensal >= 99,9%; `/api/health` retorna HTTP `200` e `database: "connected"` quando API e banco estão prontos, e HTTP `503` quando a API não pode atender.
+- Banco indisponível na subida do processo (ex.: Supabase pausado por inatividade) não condena o servidor: a inicialização é tentada de novo a cada requisição até o banco voltar, sem precisar reiniciar o processo; enquanto indisponível, as rotas que dependem do banco (inclusive login) respondem HTTP `503` com código `DB_UNAVAILABLE` e mensagem honesta, nunca erro interno genérico nem erro de credencial.
 
 ### RNF03 — Tema escuro
 
