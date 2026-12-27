@@ -1950,6 +1950,17 @@ img.landing-brand-mark {
   border-color: #9a3412;
 }
 
+/* Ações da OS encostadas na lateral direita da tabela: o lápis de editar
+   fica sempre na mesma coluna, alinhado em todas as linhas, inclusive
+   nas OS sem próxima ação (concluída/cancelada). */
+.os-table th:last-child { text-align: right; }
+
+.os-table td.td-actions { text-align: right; }
+
+.os-table .os-next-action { margin-right: 0; }
+
+.os-table .os-edit-action { margin-left: 0.5rem; }
+
 /* No celular cada OS vira um cartão: nada de tabela achatada nem rolagem
    de lado. Número e status na primeira linha, cliente e equipamento com
    espaço para respirar, valor ao lado do equipamento e as ações numa
@@ -2042,6 +2053,7 @@ img.landing-brand-mark {
 
   .os-table .os-edit-action {
     flex: 0 0 auto;
+    margin-left: 0;
     min-width: 2.75rem;
     min-height: 2.75rem;
     padding: 0.5rem 0.9rem;
