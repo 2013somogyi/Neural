@@ -21,6 +21,20 @@ const STATUS_TRANSICOES = {
 };
 const formatarNumeroOS = (n) => String(n ?? '').padStart(4, '0');
 
+// Próxima ação do fluxo exibida direto na lista, para avançar a OS sem
+// abrir a edição. Só transições permitidas; cancelar continua na edição.
+const PROXIMA_ACAO_OS = {
+  'Aberta': { destino: 'Em Orçamento', rotulo: 'Orçar', icone: 'fa-calculator' },
+  'Em Orçamento': { destino: 'Aprovada', rotulo: 'Aprovar', icone: 'fa-thumbs-up' },
+  'Aprovada': { destino: 'Em Atendimento', rotulo: 'Iniciar', icone: 'fa-screwdriver-wrench' },
+  'Em Atendimento': { destino: 'Concluída', rotulo: 'Concluir', icone: 'fa-check' },
+  'Aguardando Peças': { destino: 'Em Atendimento', rotulo: 'Retomar', icone: 'fa-play' }
+};
+const CONFIRMACAO_AVANCO_OS = {
+  'Em Atendimento': 'As peças vinculadas serão reservadas no estoque.',
+  'Concluída': 'As peças vinculadas serão baixadas do estoque e a OS não poderá ser reaberta.'
+};
+
 const RESERVA_SELOS = {
   RESERVADA: { rotulo: 'Reservada', icone: 'fa-lock', classe: 'os-item-badge-reservada' },
   AGUARDANDO_ATENDIMENTO: { rotulo: 'Aguardando atendimento', icone: 'fa-clock', classe: 'os-item-badge-aguardando' },
@@ -62,6 +76,7 @@ export function OSTab({ showToast }) {
   const [osConfig, setOsConfig] = useState({});
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [advancingId, setAdvancingId] = useState(null);
   const [loadError, setLoadError] = useState('');
 
   // Modal states
@@ -440,6 +455,28 @@ export function OSTab({ showToast }) {
     }
   };
 
+  const avancarStatus = async (osItem) => {
+    const acao = PROXIMA_ACAO_OS[osItem.status];
+    if (!acao || advancingId) return;
+    const consequencia = CONFIRMACAO_AVANCO_OS[acao.destino];
+    const pergunta = `Mover a OS nº ${formatarNumeroOS(osItem.numero_os)} para "${acao.destino}"?`
+      + (consequencia ? `\n${consequencia}` : '');
+    if (!window.confirm(pergunta)) return;
+    setAdvancingId(osItem.id_os);
+    try {
+      await apiRequest(`/os/${osItem.id_os}`, {
+        method: 'PUT',
+        body: JSON.stringify({ status: acao.destino })
+      });
+      showToast(`OS nº ${formatarNumeroOS(osItem.numero_os)} agora está "${acao.destino}".`);
+      await loadOS();
+    } catch (err) {
+      showToast(err.message || 'Não foi possível avançar o status da OS.', 'error');
+    } finally {
+      setAdvancingId(null);
+    }
+  };
+
   const openEdicao = (osItem) => {
     selectedOsIdRef.current = osItem.id_os;
     setSelectedOS(osItem);
@@ -754,7 +791,7 @@ export function OSTab({ showToast }) {
       {/* Table */}
       <div className="tab-card">
         <div className="tab-table-wrap">
-          <table className="tab-table">
+          <table className="tab-table os-table">
             <thead>
               <tr>
                 <th>Nº OS</th>
@@ -825,7 +862,20 @@ export function OSTab({ showToast }) {
                       </td>
                       <td className="td-money-positive">R$ {formatMoney(o.valor_liquido)}</td>
                       <td className="td-actions">
-                        <button onClick={() => openEdicao(o)} className="btn-row-action" title="Editar">
+                        {canEdit && PROXIMA_ACAO_OS[o.status] && (
+                          <button
+                            type="button"
+                            onClick={() => avancarStatus(o)}
+                            disabled={advancingId !== null}
+                            className="os-next-action"
+                            title={`Mover para ${PROXIMA_ACAO_OS[o.status].destino}`}
+                            aria-label={`${PROXIMA_ACAO_OS[o.status].rotulo} a OS nº ${formatarNumeroOS(o.numero_os)} (mover para ${PROXIMA_ACAO_OS[o.status].destino})`}
+                          >
+                            <i className={`fa-solid ${advancingId === o.id_os ? 'fa-spinner fa-spin' : PROXIMA_ACAO_OS[o.status].icone}`} aria-hidden="true"></i>
+                            {PROXIMA_ACAO_OS[o.status].rotulo}
+                          </button>
+                        )}
+                        <button onClick={() => openEdicao(o)} className="btn-row-action" title="Editar" aria-label={`Editar a OS nº ${formatarNumeroOS(o.numero_os)}`}>
                           <i className="fa-solid fa-pen"></i>
                         </button>
                       </td>

@@ -967,7 +967,6 @@ export function SettingsTab({ showToast }) {
       {/* Page header */}
       <div className="settings-page-header">
         <h1 className="settings-page-title">Configurações</h1>
-        <p className="settings-page-subtitle">Gerencie as preferências e regras de funcionamento da sua empresa.</p>
       </div>
 
       <div className="settings-body" ref={bodyRef}>
