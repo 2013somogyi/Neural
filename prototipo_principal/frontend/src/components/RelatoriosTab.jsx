@@ -204,7 +204,6 @@ export function RelatoriosTab({ showToast }) {
     <div className="tab-card-padded space-y-4">
       <div className="tab-header">
         <h2 className="tab-title">Relatórios do Sistema</h2>
-        <p className="tab-subtitle">Exporte dados operacionais em PDF ou Excel.</p>
       </div>
       <div className="grid gap-4 md:grid-cols-3">
         <div className="report-card">

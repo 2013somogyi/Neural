@@ -511,7 +511,6 @@ export function PerfilUsuarioTab({ showToast }) {
     <div className="perfil">
       <div className="settings-page-header">
         <h1 className="settings-page-title">Meu perfil</h1>
-        <p className="settings-page-subtitle">Suas informações, sua foto e a segurança da sua conta.</p>
       </div>
 
       <FeedbackBanner {...feedback} onClose={() => setFeedback(null)} />
