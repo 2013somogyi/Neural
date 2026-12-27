@@ -838,11 +838,11 @@ export function OSTab({ showToast }) {
 
                   return (
                     <tr key={o.id_os}>
-                      <td className="font-mono font-bold text-[var(--text-primary)]">{formatarNumeroOS(o.numero_os)}</td>
-                      <td>{o.tipo_documento}</td>
-                      <td className="td-name">{o.cliente ? o.cliente.nome_completo : 'N/A'}</td>
-                      <td>{o.marca} {o.modelo}</td>
-                      <td>
+                      <td className="td-os-numero font-mono font-bold text-[var(--text-primary)]">{formatarNumeroOS(o.numero_os)}</td>
+                      <td className="td-os-tipo">{o.tipo_documento}</td>
+                      <td className="td-os-cliente td-name">{o.cliente ? o.cliente.nome_completo : 'N/A'}</td>
+                      <td className="td-os-equipamento">{o.marca} {o.modelo}</td>
+                      <td className="td-os-status">
                         <span className="os-status-cell">
                           <span className={`status-badge ${statusClass}`}>{o.status}</span>
                           {Number(o.garantia) === 1 ? (
@@ -860,7 +860,7 @@ export function OSTab({ showToast }) {
                           ) : null}
                         </span>
                       </td>
-                      <td className="td-money-positive">R$ {formatMoney(o.valor_liquido)}</td>
+                      <td className="td-os-valor td-money-positive">R$ {formatMoney(o.valor_liquido)}</td>
                       <td className="td-actions">
                         {canEdit && PROXIMA_ACAO_OS[o.status] && (
                           <button
@@ -875,8 +875,9 @@ export function OSTab({ showToast }) {
                             {PROXIMA_ACAO_OS[o.status].rotulo}
                           </button>
                         )}
-                        <button onClick={() => openEdicao(o)} className="btn-row-action" title="Editar" aria-label={`Editar a OS nº ${formatarNumeroOS(o.numero_os)}`}>
-                          <i className="fa-solid fa-pen"></i>
+                        <button onClick={() => openEdicao(o)} className="btn-row-action os-edit-action" title="Editar" aria-label={`Editar a OS nº ${formatarNumeroOS(o.numero_os)}`}>
+                          <i className="fa-solid fa-pen" aria-hidden="true"></i>
+                          <span className="os-edit-label">Editar</span>
                         </button>
                       </td>
                     </tr>
