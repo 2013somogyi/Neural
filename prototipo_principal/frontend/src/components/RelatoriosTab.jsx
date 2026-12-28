@@ -208,7 +208,7 @@ export function RelatoriosTab({ showToast }) {
       <div className="grid gap-4 md:grid-cols-3">
         <div className="report-card">
           <h3 className="report-card-title">Relatório de OS por Período</h3>
-          <p className="report-card-desc">Exporte as ordens de serviço e seus valores. Sem datas, exporta todas.</p>
+          <p className="report-card-desc">Sem datas, exporta todas.</p>
           <div className="grid grid-cols-2 gap-2">
             <label className="text-xs font-semibold">De
               <input type="date" className="input-dorfic w-full py-2 text-sm" value={periodo.inicio}
@@ -246,7 +246,6 @@ export function RelatoriosTab({ showToast }) {
 
         <div className="report-card">
           <h3 className="report-card-title">Produtividade de Técnicos</h3>
-          <p className="report-card-desc">Veja as OS atribuídas e concluídas por técnico.</p>
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={() => gerarRelatorioPDF('tecnicos')} className="btn-dorfic flex items-center justify-center gap-1 px-2 py-2 text-xs">
               <i className="fa-solid fa-file-pdf" aria-hidden="true"></i> PDF

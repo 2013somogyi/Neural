@@ -10,30 +10,44 @@ export function TableFilterPanel({
   onClear,
   exportAction,
   action,
+  search,
   children
 }) {
+  const actions = (
+    <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+      <div className="flex w-full items-center gap-2 sm:w-auto">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={onToggle}
+          className="btn-dorfic-secondary flex min-w-0 flex-1 items-center justify-center gap-2 px-4 py-2 text-sm sm:flex-none"
+        >
+          <i className="fa-solid fa-filter" aria-hidden="true"></i>
+          {activeFilterCount ? `Filtros (${activeFilterCount})` : 'Filtros'}
+          <i className={`fa-solid ${open ? 'fa-chevron-up' : 'fa-chevron-down'} text-xs`} aria-hidden="true"></i>
+        </button>
+        {exportAction}
+      </div>
+      {action}
+    </div>
+  );
+
   return (
     <div className="tab-card-padded">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="tab-title">{title}</h2>
-        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-          <div className="flex w-full items-center gap-2 sm:w-auto">
-            <button
-              type="button"
-              aria-expanded={open}
-              aria-controls={id}
-              onClick={onToggle}
-              className="btn-dorfic-secondary flex min-w-0 flex-1 items-center justify-center gap-2 px-4 py-2 text-sm sm:flex-none"
-            >
-              <i className="fa-solid fa-filter" aria-hidden="true"></i>
-              {activeFilterCount ? `Filtros (${activeFilterCount})` : 'Filtros'}
-              <i className={`fa-solid ${open ? 'fa-chevron-up' : 'fa-chevron-down'} text-xs`} aria-hidden="true"></i>
-            </button>
-            {exportAction}
-          </div>
-          {action}
+      {search ? (
+        /* Com busca visível: título, barra de pesquisa e só depois os botões */
+        <div className="flex flex-col gap-3">
+          <h2 className="tab-title">{title}</h2>
+          {search}
+          <div className="flex sm:justify-end">{actions}</div>
         </div>
-      </div>
+      ) : (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="tab-title">{title}</h2>
+          {actions}
+        </div>
+      )}
 
       <form
         id={id}

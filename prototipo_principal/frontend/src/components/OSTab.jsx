@@ -30,6 +30,18 @@ const PROXIMA_ACAO_OS = {
   'Em Atendimento': { destino: 'Concluída', rotulo: 'Concluir', icone: 'fa-check' },
   'Aguardando Peças': { destino: 'Em Atendimento', rotulo: 'Retomar', icone: 'fa-play' }
 };
+// Filtros rápidos de status acima da lista: um toque, sem abrir o painel
+// de filtros. Usam o mesmo filtro de status do painel (sincronizados).
+const FILTROS_RAPIDOS_OS = [
+  { valor: '', rotulo: 'Todas' },
+  { valor: 'Aberta', rotulo: 'Abertas' },
+  { valor: 'Em Orçamento', rotulo: 'Em orçamento' },
+  { valor: 'Aprovada', rotulo: 'Aprovadas' },
+  { valor: 'Em Atendimento', rotulo: 'Em atendimento' },
+  { valor: 'Aguardando Peças', rotulo: 'Aguardando peças' },
+  { valor: 'Concluída', rotulo: 'Concluídas' },
+  { valor: 'Cancelada', rotulo: 'Canceladas' }
+];
 const CONFIRMACAO_AVANCO_OS = {
   'Em Atendimento': 'As peças vinculadas serão reservadas no estoque.',
   'Concluída': 'As peças vinculadas serão baixadas do estoque e a OS não poderá ser reaberta.'
@@ -182,6 +194,21 @@ export function OSTab({ showToast }) {
     setAppliedFilters(applied);
     loadOS(applied);
     setFiltersOpen(false);
+  };
+
+  /* Busca visível acima dos filtros: Enter aplica só a busca, mantendo os
+     demais filtros já aplicados (status rápido, tipo e datas). */
+  const handleApplyBusca = () => {
+    const applied = { ...appliedFilters, busca: busca.trim() };
+    setAppliedFilters(applied);
+    loadOS(applied);
+  };
+
+  const handleQuickStatus = (status) => {
+    setFiltroStatus(status);
+    const applied = { ...appliedFilters, status };
+    setAppliedFilters(applied);
+    loadOS(applied);
   };
 
   const handleClearFilters = () => {
@@ -717,20 +744,24 @@ export function OSTab({ showToast }) {
             <i className="fa-solid fa-file-circle-plus"></i> Nova O.S.
           </button>
         )}
+        search={(
+          <label className="min-w-0">
+            <span className="sr-only">Buscar</span>
+            <span className="relative block">
+              <i className="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true"></i>
+              <input
+                type="search"
+                placeholder="Buscar por nº da OS ou cliente"
+                aria-label="Buscar por número da OS ou cliente"
+                value={busca}
+                onChange={e => setBusca(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleApplyBusca(); } }}
+                className="input-dorfic table-filter-search w-full py-2 text-sm"
+              />
+            </span>
+          </label>
+        )}
       >
-        <label className="min-w-0 sm:col-span-2 xl:col-span-2">
-          <span className="mb-1 block text-xs font-semibold text-slate-600">Buscar</span>
-          <span className="relative block">
-            <i className="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true"></i>
-            <input
-              type="search"
-              placeholder="Nº da OS ou cliente"
-              value={busca}
-              onChange={e => setBusca(e.target.value)}
-              className="input-dorfic table-filter-search w-full py-2 text-sm"
-            />
-          </span>
-        </label>
 
         <label className="min-w-0">
           <span className="mb-1 block text-xs font-semibold text-slate-600">Status</span>
@@ -787,6 +818,20 @@ export function OSTab({ showToast }) {
           />
         </label>
       </TableFilterPanel>
+
+      <div className="os-quick-filters" role="group" aria-label="Filtrar OS por status">
+        {FILTROS_RAPIDOS_OS.map(filtro => (
+          <button
+            key={filtro.rotulo}
+            type="button"
+            onClick={() => handleQuickStatus(filtro.valor)}
+            aria-pressed={appliedFilters.status === filtro.valor}
+            className={`os-quick-filter${appliedFilters.status === filtro.valor ? ' os-quick-filter-active' : ''}`}
+          >
+            {filtro.rotulo}
+          </button>
+        ))}
+      </div>
 
       {/* Table */}
       <div className="tab-card">
