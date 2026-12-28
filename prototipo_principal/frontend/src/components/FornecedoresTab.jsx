@@ -16,6 +16,8 @@ export function FornecedoresTab({ showToast }) {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
+  const [columnFilters, setColumnFilters] = useState({ nome: '', cnpj: '', produtos: '', contato: '' });
+  const [appliedColumnFilters, setAppliedColumnFilters] = useState({ nome: '', cnpj: '', produtos: '', contato: '' });
   const [showModal, setShowModal] = useState(false);
   const [selectedForn, setSelectedForn] = useState(null);
   const [formErrors, setFormErrors] = useState({});
@@ -48,12 +50,15 @@ export function FornecedoresTab({ showToast }) {
   const handleApplyFilters = (event) => {
     event.preventDefault();
     setAppliedSearch(searchTerm.trim());
+    setAppliedColumnFilters(Object.fromEntries(Object.entries(columnFilters).map(([k, v]) => [k, v.trim()])));
     setFiltersOpen(false);
   };
 
   const handleClearFilters = () => {
     setSearchTerm('');
     setAppliedSearch('');
+    setColumnFilters({ nome: '', cnpj: '', produtos: '', contato: '' });
+    setAppliedColumnFilters({ nome: '', cnpj: '', produtos: '', contato: '' });
     setFiltersOpen(false);
   };
 
@@ -64,7 +69,11 @@ export function FornecedoresTab({ showToast }) {
     fornecedor.produtos,
     fornecedor.telefone,
     fornecedor.email
-  ], appliedSearch));
+  ], appliedSearch)
+    && matchesSearch([fornecedor.nome_juridico], appliedColumnFilters.nome)
+    && matchesSearch([fornecedor.cnpj], appliedColumnFilters.cnpj)
+    && matchesSearch([fornecedor.produtos], appliedColumnFilters.produtos)
+    && matchesSearch([fornecedor.telefone, fornecedor.email], appliedColumnFilters.contato));
 
   const exportFornecedores = () => {
     try {
@@ -173,7 +182,7 @@ export function FornecedoresTab({ showToast }) {
         title="Fornecedores"
         open={filtersOpen}
         onToggle={() => setFiltersOpen(open => !open)}
-        activeFilterCount={appliedSearch ? 1 : 0}
+        activeFilterCount={(appliedSearch ? 1 : 0) + Object.values(appliedColumnFilters).filter(v => v.trim()).length}
         onApply={handleApplyFilters}
         onClear={handleClearFilters}
         exportAction={<ExcelExportButton onClick={exportFornecedores} disabled={loading} locked={!features.exportacao} onLocked={() => showToast('Exportação de dados é do plano avançado. O gerente pode fazer upgrade em Meu perfil > Plano da empresa.', 'error')} />}
@@ -200,7 +209,48 @@ export function FornecedoresTab({ showToast }) {
             </span>
           </label>
         )}
-      />
+      >
+        <label className="min-w-0">
+          <span className="mb-1 block text-xs font-semibold text-slate-600">Nome jurídico</span>
+          <input
+            type="text"
+            placeholder="Nome jurídico"
+            value={columnFilters.nome}
+            onChange={e => setColumnFilters(f => ({ ...f, nome: e.target.value }))}
+            className="input-dorfic w-full py-2 text-sm"
+          />
+        </label>
+        <label className="min-w-0">
+          <span className="mb-1 block text-xs font-semibold text-slate-600">CNPJ</span>
+          <input
+            type="text"
+            placeholder="CNPJ"
+            value={columnFilters.cnpj}
+            onChange={e => setColumnFilters(f => ({ ...f, cnpj: e.target.value }))}
+            className="input-dorfic w-full py-2 text-sm"
+          />
+        </label>
+        <label className="min-w-0">
+          <span className="mb-1 block text-xs font-semibold text-slate-600">Produtos fornecidos</span>
+          <input
+            type="text"
+            placeholder="Produto"
+            value={columnFilters.produtos}
+            onChange={e => setColumnFilters(f => ({ ...f, produtos: e.target.value }))}
+            className="input-dorfic w-full py-2 text-sm"
+          />
+        </label>
+        <label className="min-w-0">
+          <span className="mb-1 block text-xs font-semibold text-slate-600">Contato</span>
+          <input
+            type="text"
+            placeholder="Telefone ou e-mail"
+            value={columnFilters.contato}
+            onChange={e => setColumnFilters(f => ({ ...f, contato: e.target.value }))}
+            className="input-dorfic w-full py-2 text-sm"
+          />
+        </label>
+      </TableFilterPanel>
 
       <div className="tab-card">
         <div className="tab-table-wrap">
