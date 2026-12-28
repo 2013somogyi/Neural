@@ -30,6 +30,18 @@ const PROXIMA_ACAO_OS = {
   'Em Atendimento': { destino: 'Concluída', rotulo: 'Concluir', icone: 'fa-check' },
   'Aguardando Peças': { destino: 'Em Atendimento', rotulo: 'Retomar', icone: 'fa-play' }
 };
+// Filtros rápidos de status acima da lista: um toque, sem abrir o painel
+// de filtros. Usam o mesmo filtro de status do painel (sincronizados).
+const FILTROS_RAPIDOS_OS = [
+  { valor: '', rotulo: 'Todas' },
+  { valor: 'Aberta', rotulo: 'Abertas' },
+  { valor: 'Em Orçamento', rotulo: 'Em orçamento' },
+  { valor: 'Aprovada', rotulo: 'Aprovadas' },
+  { valor: 'Em Atendimento', rotulo: 'Em atendimento' },
+  { valor: 'Aguardando Peças', rotulo: 'Aguardando peças' },
+  { valor: 'Concluída', rotulo: 'Concluídas' },
+  { valor: 'Cancelada', rotulo: 'Canceladas' }
+];
 const CONFIRMACAO_AVANCO_OS = {
   'Em Atendimento': 'As peças vinculadas serão reservadas no estoque.',
   'Concluída': 'As peças vinculadas serão baixadas do estoque e a OS não poderá ser reaberta.'
@@ -182,6 +194,13 @@ export function OSTab({ showToast }) {
     setAppliedFilters(applied);
     loadOS(applied);
     setFiltersOpen(false);
+  };
+
+  const handleQuickStatus = (status) => {
+    setFiltroStatus(status);
+    const applied = { ...appliedFilters, status };
+    setAppliedFilters(applied);
+    loadOS(applied);
   };
 
   const handleClearFilters = () => {
@@ -787,6 +806,20 @@ export function OSTab({ showToast }) {
           />
         </label>
       </TableFilterPanel>
+
+      <div className="os-quick-filters" role="group" aria-label="Filtrar OS por status">
+        {FILTROS_RAPIDOS_OS.map(filtro => (
+          <button
+            key={filtro.rotulo}
+            type="button"
+            onClick={() => handleQuickStatus(filtro.valor)}
+            aria-pressed={appliedFilters.status === filtro.valor}
+            className={`os-quick-filter${appliedFilters.status === filtro.valor ? ' os-quick-filter-active' : ''}`}
+          >
+            {filtro.rotulo}
+          </button>
+        ))}
+      </div>
 
       {/* Table */}
       <div className="tab-card">

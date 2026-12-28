@@ -1950,6 +1950,56 @@ img.landing-brand-mark {
   border-color: #9a3412;
 }
 
+/* Filtros rápidos de status da OS: faixa visível acima da lista, um toque
+   por status. Rola só dentro da própria faixa no celular, sem empurrar a
+   página; cada chip tem alvo de toque de pelo menos 44px. */
+.os-quick-filters {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.os-quick-filters::-webkit-scrollbar { display: none; }
+
+.os-quick-filter {
+  flex: 0 0 auto;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface, #fff);
+  color: var(--text-secondary, #475569);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.os-quick-filter:hover { border-color: #fdba74; color: #c2410c; }
+
+.os-quick-filter:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+.os-quick-filter-active {
+  background: #fff7ed;
+  border-color: #fb923c;
+  color: #c2410c;
+}
+
+.dark .os-quick-filter:hover { color: #fdba74; }
+
+.dark .os-quick-filter-active {
+  background: #431407;
+  border-color: #ea580c;
+  color: #fdba74;
+}
+
 /* Ações da OS encostadas na lateral direita da tabela: o lápis de editar
    fica sempre na mesma coluna, alinhado em todas as linhas, inclusive
    nas OS sem próxima ação (concluída/cancelada). */
