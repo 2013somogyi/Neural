@@ -196,6 +196,14 @@ export function OSTab({ showToast }) {
     setFiltersOpen(false);
   };
 
+  /* Busca visível acima dos filtros: Enter aplica só a busca, mantendo os
+     demais filtros já aplicados (status rápido, tipo e datas). */
+  const handleApplyBusca = () => {
+    const applied = { ...appliedFilters, busca: busca.trim() };
+    setAppliedFilters(applied);
+    loadOS(applied);
+  };
+
   const handleQuickStatus = (status) => {
     setFiltroStatus(status);
     const applied = { ...appliedFilters, status };
@@ -736,20 +744,24 @@ export function OSTab({ showToast }) {
             <i className="fa-solid fa-file-circle-plus"></i> Nova O.S.
           </button>
         )}
+        search={(
+          <label className="min-w-0">
+            <span className="sr-only">Buscar</span>
+            <span className="relative block">
+              <i className="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true"></i>
+              <input
+                type="search"
+                placeholder="Buscar por nº da OS ou cliente"
+                aria-label="Buscar por número da OS ou cliente"
+                value={busca}
+                onChange={e => setBusca(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleApplyBusca(); } }}
+                className="input-dorfic table-filter-search w-full py-2 text-sm"
+              />
+            </span>
+          </label>
+        )}
       >
-        <label className="min-w-0 sm:col-span-2 xl:col-span-2">
-          <span className="mb-1 block text-xs font-semibold text-slate-600">Buscar</span>
-          <span className="relative block">
-            <i className="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true"></i>
-            <input
-              type="search"
-              placeholder="Nº da OS ou cliente"
-              value={busca}
-              onChange={e => setBusca(e.target.value)}
-              className="input-dorfic table-filter-search w-full py-2 text-sm"
-            />
-          </span>
-        </label>
 
         <label className="min-w-0">
           <span className="mb-1 block text-xs font-semibold text-slate-600">Status</span>

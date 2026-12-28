@@ -2103,6 +2103,7 @@ img.landing-brand-mark {
 
   .os-table .os-edit-action {
     flex: 0 0 auto;
+    width: auto;
     margin-left: 0;
     min-width: 2.75rem;
     min-height: 2.75rem;
@@ -2362,7 +2363,9 @@ img, video, canvas, svg { max-width: 100%; }
 
 /* Alvos de toque confortáveis em telas de toque (ícones de linha, fechar modal) */
 @media (pointer: coarse) {
-  .btn-row-action, .modal-close { width: 2.75rem; height: 2.75rem; }
+  /* min-width/min-height, nunca width fixo: botão com rótulo (Editar no
+     celular) precisa crescer com o texto, senão a escrita vaza do elemento */
+  .btn-row-action, .modal-close { min-width: 2.75rem; min-height: 2.75rem; }
   .switch-toggle { height: 1.75rem; }
   .switch-thumb { width: 1.4rem; height: 1.4rem; }
   .switch-on .switch-thumb { transform: translateX(1.05rem); }
