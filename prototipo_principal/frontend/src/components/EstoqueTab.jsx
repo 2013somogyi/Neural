@@ -217,21 +217,25 @@ export function EstoqueTab({ showToast }) {
             <i className="fa-solid fa-box-archive" aria-hidden="true"></i> Cadastrar Nova Peça
           </button>
         )}
-      >
-        <label className="min-w-0 sm:col-span-2 xl:col-span-3">
-          <span className="mb-1 block text-xs font-semibold text-slate-600">Buscar peça</span>
-          <span className="relative block">
-            <i className="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true"></i>
-            <input
-              type="search"
-              placeholder="Nome, categoria ou fornecedor"
-              value={searchTerm}
-              onChange={event => setSearchTerm(event.target.value)}
-              className="input-dorfic table-filter-search w-full py-2 text-sm"
-            />
-          </span>
-        </label>
-      </TableFilterPanel>
+
+        search={(
+          <label className="min-w-0">
+            <span className="sr-only">Buscar peça</span>
+            <span className="relative block">
+              <i className="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true"></i>
+              <input
+                type="search"
+                placeholder="Buscar peça por nome, categoria ou fornecedor"
+                aria-label="Buscar peça por nome, categoria ou fornecedor"
+                value={searchTerm}
+                onChange={event => setSearchTerm(event.target.value)}
+                onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); setAppliedSearch(searchTerm.trim()); } }}
+                className="input-dorfic table-filter-search w-full py-2 text-sm"
+              />
+            </span>
+          </label>
+        )}
+      />
 
       <div className="tab-card">
         <div className="tab-table-wrap">

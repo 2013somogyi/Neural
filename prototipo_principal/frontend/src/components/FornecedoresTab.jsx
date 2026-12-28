@@ -182,21 +182,25 @@ export function FornecedoresTab({ showToast }) {
             <i className="fa-solid fa-truck-ramp-box" aria-hidden="true"></i> Novo Fornecedor
           </button>
         }
-      >
-        <label className="min-w-0 sm:col-span-2 xl:col-span-3">
-          <span className="mb-1 block text-xs font-semibold text-slate-600">Buscar fornecedor</span>
-          <span className="relative block">
-            <i className="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true"></i>
-            <input
-              type="search"
-              placeholder="Nome, CNPJ, produto ou contato"
-              value={searchTerm}
-              onChange={event => setSearchTerm(event.target.value)}
-              className="input-dorfic table-filter-search w-full py-2 text-sm"
-            />
-          </span>
-        </label>
-      </TableFilterPanel>
+
+        search={(
+          <label className="min-w-0">
+            <span className="sr-only">Buscar fornecedor</span>
+            <span className="relative block">
+              <i className="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true"></i>
+              <input
+                type="search"
+                placeholder="Buscar fornecedor por nome, CNPJ, produto ou contato"
+                aria-label="Buscar fornecedor por nome, CNPJ, produto ou contato"
+                value={searchTerm}
+                onChange={event => setSearchTerm(event.target.value)}
+                onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); setAppliedSearch(searchTerm.trim()); } }}
+                className="input-dorfic table-filter-search w-full py-2 text-sm"
+              />
+            </span>
+          </label>
+        )}
+      />
 
       <div className="tab-card">
         <div className="tab-table-wrap">

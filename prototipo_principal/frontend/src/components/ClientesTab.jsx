@@ -304,20 +304,24 @@ export function ClientesTab({ showToast }) {
             </button>
           </div>
         )}
+        search={(
+          <label className="min-w-0">
+            <span className="sr-only">Buscar</span>
+            <span className="relative block">
+              <i className="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true"></i>
+              <input
+                type="search"
+                placeholder="Buscar por nome, código ou telefone"
+                aria-label="Buscar cliente por nome, código ou telefone"
+                value={busca}
+                onChange={e => setBusca(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); setBuscaAplicada(busca.trim()); loadClientes(busca, filtroTipo); } }}
+                className="input-dorfic table-filter-search w-full py-2 text-sm"
+              />
+            </span>
+          </label>
+        )}
       >
-        <label className="min-w-0 sm:col-span-2 xl:col-span-2">
-          <span className="mb-1 block text-xs font-semibold text-slate-600">Buscar</span>
-          <span className="relative block">
-            <i className="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true"></i>
-            <input
-              type="search"
-              placeholder="Nome, código ou telefone"
-              value={busca}
-              onChange={e => setBusca(e.target.value)}
-              className="input-dorfic table-filter-search w-full py-2 text-sm"
-            />
-          </span>
-        </label>
         <label className="min-w-0">
           <span className="mb-1 block text-xs font-semibold text-slate-600">Buscar em</span>
           <select

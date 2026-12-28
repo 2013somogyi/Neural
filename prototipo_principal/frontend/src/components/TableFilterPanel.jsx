@@ -13,23 +13,28 @@ export function TableFilterPanel({
   search,
   children
 }) {
+  /* Sem campos de filtro (a busca era o único), o botão Filtros some:
+     nada de botão abrindo painel vazio. */
+  const hasFilters = React.Children.count(children) > 0;
   const actions = (
-    <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-      <div className="flex w-full items-center gap-2 sm:w-auto">
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={id}
-          onClick={onToggle}
-          className="btn-dorfic-secondary flex min-w-0 flex-1 items-center justify-center gap-2 px-4 py-2 text-sm sm:flex-none"
-        >
-          <i className="fa-solid fa-filter" aria-hidden="true"></i>
-          {activeFilterCount ? `Filtros (${activeFilterCount})` : 'Filtros'}
-          <i className={`fa-solid ${open ? 'fa-chevron-up' : 'fa-chevron-down'} text-xs`} aria-hidden="true"></i>
-        </button>
+    <div className={hasFilters ? 'flex w-full flex-col gap-2 sm:w-auto sm:flex-row' : 'flex w-full items-center gap-2 sm:w-auto'}>
+      <div className={hasFilters ? 'flex w-full items-center gap-2 sm:w-auto' : 'flex items-center gap-2'}>
+        {hasFilters && (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={id}
+            onClick={onToggle}
+            className="btn-dorfic-secondary flex min-w-0 flex-1 items-center justify-center gap-2 px-4 py-2 text-sm sm:flex-none"
+          >
+            <i className="fa-solid fa-filter" aria-hidden="true"></i>
+            {activeFilterCount ? `Filtros (${activeFilterCount})` : 'Filtros'}
+            <i className={`fa-solid ${open ? 'fa-chevron-up' : 'fa-chevron-down'} text-xs`} aria-hidden="true"></i>
+          </button>
+        )}
         {exportAction}
       </div>
-      {action}
+      {hasFilters ? action : <div className="min-w-0 flex-1 sm:flex-none">{action}</div>}
     </div>
   );
 
@@ -49,6 +54,7 @@ export function TableFilterPanel({
         </div>
       )}
 
+      {hasFilters && (
       <form
         id={id}
         hidden={!open}
@@ -66,6 +72,7 @@ export function TableFilterPanel({
           </button>
         </div>
       </form>
+      )}
     </div>
   );
 }
