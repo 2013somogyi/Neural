@@ -54,19 +54,27 @@ function getClientValues(body, fields) {
 
 router.get('/', requireRoles('Admin', 'Tecnico', 'Financeiro'), async (req, res) => {
   const search = String(req.query.busca || '').trim();
-  const searchType = ['nome', 'telefone', 'codigo'].includes(req.query.tipo) ? req.query.tipo : 'nome';
+  // Sem tipo, a busca geral cobre as colunas principais do cliente.
+  const searchType = ['nome', 'telefone', 'codigo'].includes(req.query.tipo) ? req.query.tipo : '';
   const active = req.query.ativo === '0' && ['GERENTE', 'MASTER'].includes(req.user.perfil) ? 0 : 1;
   const conditions = ['id_empresa = ?', 'ativo = ?'];
   const values = [req.user.id_empresa, active];
   if (search) {
-    conditions.push(searchType === 'codigo'
-      ? 'CAST(id_cliente AS CHAR) LIKE ?'
-      : searchType === 'telefone'
-        ? 'telefone_normalizado LIKE ?'
-        : 'nome ILIKE ?');
-    const termo = (searchType === 'telefone' ? digitsOnly(search) : search)
-      .replace(/[%_\\]/g, '\\$&');
-    values.push(`%${termo}%`);
+    const termo = search.replace(/[%_\\]/g, '\\$&');
+    const digitos = digitsOnly(search).replace(/[%_\\]/g, '\\$&');
+    if (searchType === 'codigo') {
+      conditions.push('CAST(id_cliente AS CHAR) LIKE ?');
+      values.push(`%${termo}%`);
+    } else if (searchType === 'telefone') {
+      conditions.push('telefone_normalizado LIKE ?');
+      values.push(`%${digitos}%`);
+    } else if (searchType === 'nome') {
+      conditions.push('nome ILIKE ?');
+      values.push(`%${termo}%`);
+    } else {
+      conditions.push('(nome ILIKE ? OR CAST(id_cliente AS CHAR) LIKE ? OR telefone_normalizado LIKE ? OR cpf_cnpj LIKE ? OR email ILIKE ?)');
+      values.push(`%${termo}%`, `%${termo}%`, `%${digitos || termo}%`, `%${digitos || termo}%`, `%${termo}%`);
+    }
   }
   const clients = await db.query(
     `${clientSelect}

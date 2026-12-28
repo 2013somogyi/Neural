@@ -20,6 +20,8 @@ export function EstoqueTab({ showToast }) {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
+  const [columnFilters, setColumnFilters] = useState({ nome: '', categoria: '', fornecedor: '', estoque: '' });
+  const [appliedColumnFilters, setAppliedColumnFilters] = useState({ nome: '', categoria: '', fornecedor: '', estoque: '' });
   const [showModal, setShowModal] = useState(false);
   const [selectedPeca, setSelectedPeca] = useState(null);
 
@@ -62,12 +64,15 @@ export function EstoqueTab({ showToast }) {
   const handleApplyFilters = (event) => {
     event.preventDefault();
     setAppliedSearch(searchTerm.trim());
+    setAppliedColumnFilters(Object.fromEntries(Object.entries(columnFilters).map(([k, v]) => [k, v.trim()])));
     setFiltersOpen(false);
   };
 
   const handleClearFilters = () => {
     setSearchTerm('');
     setAppliedSearch('');
+    setColumnFilters({ nome: '', categoria: '', fornecedor: '', estoque: '' });
+    setAppliedColumnFilters({ nome: '', categoria: '', fornecedor: '', estoque: '' });
     setFiltersOpen(false);
   };
 
@@ -77,7 +82,11 @@ export function EstoqueTab({ showToast }) {
     peca.categoria,
     peca.fornecedor_nome,
     fornecedores.find(fornecedor => fornecedor.id_fornecedor === peca.id_fornecedor)?.nome_juridico
-  ], appliedSearch));
+  ], appliedSearch)
+    && matchesSearch([peca.nome_peca], appliedColumnFilters.nome)
+    && matchesSearch([peca.categoria], appliedColumnFilters.categoria)
+    && matchesSearch([peca.fornecedor_nome, fornecedores.find(fornecedor => fornecedor.id_fornecedor === peca.id_fornecedor)?.nome_juridico], appliedColumnFilters.fornecedor)
+    && (appliedColumnFilters.estoque === '' || (appliedColumnFilters.estoque === 'com' ? Number(peca.quantidade_estoque) > 0 : Number(peca.quantidade_estoque) <= 0)));
 
   const pecaRows = useVisibleRows(pecasFiltradas);
   const exportPecas = () => {
@@ -208,7 +217,7 @@ export function EstoqueTab({ showToast }) {
         title="Estoque & Peças (PECA)"
         open={filtersOpen}
         onToggle={() => setFiltersOpen(open => !open)}
-        activeFilterCount={appliedSearch ? 1 : 0}
+        activeFilterCount={(appliedSearch ? 1 : 0) + Object.values(appliedColumnFilters).filter(v => v.trim()).length}
         onApply={handleApplyFilters}
         onClear={handleClearFilters}
         exportAction={<ExcelExportButton onClick={exportPecas} disabled={loading} />}
@@ -235,7 +244,50 @@ export function EstoqueTab({ showToast }) {
             </span>
           </label>
         )}
-      />
+      >
+        <label className="min-w-0">
+          <span className="mb-1 block text-xs font-semibold text-slate-600">Nome da peça</span>
+          <input
+            type="text"
+            placeholder="Nome da peça"
+            value={columnFilters.nome}
+            onChange={e => setColumnFilters(f => ({ ...f, nome: e.target.value }))}
+            className="input-dorfic w-full py-2 text-sm"
+          />
+        </label>
+        <label className="min-w-0">
+          <span className="mb-1 block text-xs font-semibold text-slate-600">Categoria</span>
+          <input
+            type="text"
+            placeholder="Categoria"
+            value={columnFilters.categoria}
+            onChange={e => setColumnFilters(f => ({ ...f, categoria: e.target.value }))}
+            className="input-dorfic w-full py-2 text-sm"
+          />
+        </label>
+        <label className="min-w-0">
+          <span className="mb-1 block text-xs font-semibold text-slate-600">Fornecedor</span>
+          <input
+            type="text"
+            placeholder="Fornecedor"
+            value={columnFilters.fornecedor}
+            onChange={e => setColumnFilters(f => ({ ...f, fornecedor: e.target.value }))}
+            className="input-dorfic w-full py-2 text-sm"
+          />
+        </label>
+        <label className="min-w-0">
+          <span className="mb-1 block text-xs font-semibold text-slate-600">Estoque</span>
+          <select
+            value={columnFilters.estoque}
+            onChange={e => setColumnFilters(f => ({ ...f, estoque: e.target.value }))}
+            className="input-dorfic w-full py-2 text-sm"
+          >
+            <option value="">Todos</option>
+            <option value="com">Com estoque</option>
+            <option value="sem">Sem estoque</option>
+          </select>
+        </label>
+      </TableFilterPanel>
 
       <div className="tab-card">
         <div className="tab-table-wrap">

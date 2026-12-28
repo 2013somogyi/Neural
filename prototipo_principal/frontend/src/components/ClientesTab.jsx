@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { apiRequest } from '../api/client';
 import { ExcelExportButton } from './ExcelExportButton';
 import { TableFilterPanel } from './TableFilterPanel';
+import { matchesSearch } from '../utils/search';
 import { exportToExcel } from '../utils/exportExcel';
 import { formatMoney } from '../utils/format';
 import { useAuth } from '../context/AuthContext';
@@ -19,9 +20,10 @@ export function ClientesTab({ showToast }) {
   const canEdit = ['Gerente', 'Tecnico', 'Master'].includes(user?.perfil);
   const canDelete = ['Gerente', 'Master'].includes(user?.perfil);
   const [clientes, setClientes] = useState([]);
-  const [filtroTipo, setFiltroTipo] = useState('nome');
   const [busca, setBusca] = useState('');
   const [buscaAplicada, setBuscaAplicada] = useState('');
+  const [columnFilters, setColumnFilters] = useState({ nome: '', documento: '', telefone: '', email: '' });
+  const [appliedColumnFilters, setAppliedColumnFilters] = useState({ nome: '', documento: '', telefone: '', email: '' });
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -53,13 +55,13 @@ export function ClientesTab({ showToast }) {
     detalhes_geral: ''
   });
 
-  const loadClientes = async (term = '', tipo = filtroTipo) => {
+  const loadClientes = async (term = '') => {
     try {
       setLoading(true);
       setLoadError('');
       let url = '/clientes';
       if (term) {
-        url += `?tipo=${encodeURIComponent(tipo)}&busca=${encodeURIComponent(term)}`;
+        url += `?busca=${encodeURIComponent(term)}`;
       }
       const data = await apiRequest(url);
       setClientes(data);
@@ -76,16 +78,18 @@ export function ClientesTab({ showToast }) {
 
   const handleSearch = (e) => {
     e.preventDefault();
+    setAppliedColumnFilters(Object.fromEntries(Object.entries(columnFilters).map(([k, v]) => [k, v.trim()])));
     setBuscaAplicada(busca.trim());
-    loadClientes(busca, filtroTipo);
+    loadClientes(busca);
     setFiltersOpen(false);
   };
 
   const resetSearch = () => {
+    setColumnFilters({ nome: '', documento: '', telefone: '', email: '' });
+    setAppliedColumnFilters({ nome: '', documento: '', telefone: '', email: '' });
     setBusca('');
     setBuscaAplicada('');
-    setFiltroTipo('nome');
-    loadClientes('', 'nome');
+    loadClientes('');
     setFiltersOpen(false);
   };
 
@@ -108,7 +112,7 @@ export function ClientesTab({ showToast }) {
         body: JSON.stringify({ clientes })
       });
       showToast(result.message || 'Clientes importados.');
-      loadClientes(buscaAplicada, filtroTipo);
+      loadClientes(buscaAplicada);
     } catch (err) {
       showToast(err.message || 'Não foi possível importar os clientes.', 'error');
     } finally {
@@ -126,7 +130,7 @@ export function ClientesTab({ showToast }) {
           'CEP', 'Logradouro', 'Número', 'Complemento', 'Bairro', 'Cidade',
           'UF', 'Ponto de referência', 'Detalhes gerais'
         ],
-        rows: clientes.map(cliente => [
+        rows: clientesFiltrados.map(cliente => [
           cliente.codigo,
           cliente.nome_completo,
           cliente.cpf_cnpj,
@@ -161,7 +165,7 @@ export function ClientesTab({ showToast }) {
       showToast('Cliente cadastrado com sucesso!');
       setShowNovoModal(false);
       resetNovoForm();
-      loadClientes(buscaAplicada, filtroTipo);
+      loadClientes(buscaAplicada);
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -210,7 +214,7 @@ export function ClientesTab({ showToast }) {
       });
       showToast('Cliente atualizado com sucesso!');
       setShowEditModal(false);
-      loadClientes(buscaAplicada, filtroTipo);
+      loadClientes(buscaAplicada);
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -235,7 +239,12 @@ export function ClientesTab({ showToast }) {
     if (formErrors[field]) setFormErrors(prev => ({ ...prev, [field]: '' }));
   };
 
-  const clienteRows = useVisibleRows(clientes);
+  const clientesFiltrados = clientes.filter(c =>
+    matchesSearch([c.nome_completo], appliedColumnFilters.nome) &&
+    matchesSearch([c.cpf_cnpj], appliedColumnFilters.documento) &&
+    matchesSearch([c.telefone], appliedColumnFilters.telefone) &&
+    matchesSearch([c.email], appliedColumnFilters.email));
+  const clienteRows = useVisibleRows(clientesFiltrados);
   const openHistorico = async (c) => {
     try {
       const data = await apiRequest(`/clientes/${c.id_cliente}`);
@@ -258,7 +267,7 @@ export function ClientesTab({ showToast }) {
       });
       showToast('Cliente inativado com sucesso!');
       setShowDeleteModal(false);
-      loadClientes(buscaAplicada, filtroTipo);
+      loadClientes(buscaAplicada);
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -271,7 +280,7 @@ export function ClientesTab({ showToast }) {
         title="Clientes"
         open={filtersOpen}
         onToggle={() => setFiltersOpen(open => !open)}
-        activeFilterCount={buscaAplicada ? 1 : 0}
+        activeFilterCount={(buscaAplicada ? 1 : 0) + Object.values(appliedColumnFilters).filter(v => v.trim()).length}
         onApply={handleSearch}
         onClear={resetSearch}
         exportAction={<ExcelExportButton onClick={exportClientes} disabled={loading} locked={!features.exportacao} onLocked={() => showToast('Exportação de dados é do plano avançado. O gerente pode fazer upgrade em Meu perfil > Plano da empresa.', 'error')} />}
@@ -315,7 +324,7 @@ export function ClientesTab({ showToast }) {
                 aria-label="Buscar cliente por nome, código ou telefone"
                 value={busca}
                 onChange={e => setBusca(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); setBuscaAplicada(busca.trim()); loadClientes(busca, filtroTipo); } }}
+                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); setBuscaAplicada(busca.trim()); loadClientes(busca); } }}
                 className="input-dorfic table-filter-search w-full py-2 text-sm"
               />
             </span>
@@ -323,16 +332,44 @@ export function ClientesTab({ showToast }) {
         )}
       >
         <label className="min-w-0">
-          <span className="mb-1 block text-xs font-semibold text-slate-600">Buscar em</span>
-          <select
-            value={filtroTipo}
-            onChange={e => setFiltroTipo(e.target.value)}
+          <span className="mb-1 block text-xs font-semibold text-slate-600">Nome</span>
+          <input
+            type="text"
+            placeholder="Nome do cliente"
+            value={columnFilters.nome}
+            onChange={e => setColumnFilters(f => ({ ...f, nome: e.target.value }))}
             className="input-dorfic w-full py-2 text-sm"
-          >
-            <option value="nome">Nome</option>
-            <option value="codigo">Código</option>
-            <option value="telefone">Telefone</option>
-          </select>
+          />
+        </label>
+        <label className="min-w-0">
+          <span className="mb-1 block text-xs font-semibold text-slate-600">CPF/CNPJ</span>
+          <input
+            type="text"
+            placeholder="CPF ou CNPJ"
+            value={columnFilters.documento}
+            onChange={e => setColumnFilters(f => ({ ...f, documento: e.target.value }))}
+            className="input-dorfic w-full py-2 text-sm"
+          />
+        </label>
+        <label className="min-w-0">
+          <span className="mb-1 block text-xs font-semibold text-slate-600">Telefone</span>
+          <input
+            type="text"
+            placeholder="Telefone"
+            value={columnFilters.telefone}
+            onChange={e => setColumnFilters(f => ({ ...f, telefone: e.target.value }))}
+            className="input-dorfic w-full py-2 text-sm"
+          />
+        </label>
+        <label className="min-w-0">
+          <span className="mb-1 block text-xs font-semibold text-slate-600">E-mail</span>
+          <input
+            type="text"
+            placeholder="E-mail"
+            value={columnFilters.email}
+            onChange={e => setColumnFilters(f => ({ ...f, email: e.target.value }))}
+            className="input-dorfic w-full py-2 text-sm"
+          />
         </label>
       </TableFilterPanel>
 
@@ -357,7 +394,7 @@ export function ClientesTab({ showToast }) {
                 <tr className="tab-table-state">
                   <td colSpan="6">
                     <span className="text-red-600">{loadError}</span>
-                    <button type="button" onClick={() => loadClientes(buscaAplicada, filtroTipo)} className="ml-3 font-bold underline text-[var(--accent-text)]">
+                    <button type="button" onClick={() => loadClientes(buscaAplicada)} className="ml-3 font-bold underline text-[var(--accent-text)]">
                       Tentar novamente
                     </button>
                   </td>

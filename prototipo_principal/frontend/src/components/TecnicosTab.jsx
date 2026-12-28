@@ -16,6 +16,8 @@ export function TecnicosTab({ showToast }) {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
+  const [columnFilters, setColumnFilters] = useState({ nome: '', login: '', cargo: '', contato: '' });
+  const [appliedColumnFilters, setAppliedColumnFilters] = useState({ nome: '', login: '', cargo: '', contato: '' });
   const [showModal, setShowModal] = useState(false);
   const [selectedTec, setSelectedTec] = useState(null);
   const [formErrors, setFormErrors] = useState({});
@@ -50,12 +52,15 @@ export function TecnicosTab({ showToast }) {
   const handleApplyFilters = (event) => {
     event.preventDefault();
     setAppliedSearch(searchTerm.trim());
+    setAppliedColumnFilters(Object.fromEntries(Object.entries(columnFilters).map(([k, v]) => [k, v.trim()])));
     setFiltersOpen(false);
   };
 
   const handleClearFilters = () => {
     setSearchTerm('');
     setAppliedSearch('');
+    setColumnFilters({ nome: '', login: '', cargo: '', contato: '' });
+    setAppliedColumnFilters({ nome: '', login: '', cargo: '', contato: '' });
     setFiltersOpen(false);
   };
 
@@ -66,7 +71,11 @@ export function TecnicosTab({ showToast }) {
     tecnico.cargo,
     tecnico.email,
     tecnico.telefone
-  ], appliedSearch));
+  ], appliedSearch)
+    && matchesSearch([tecnico.nome], appliedColumnFilters.nome)
+    && matchesSearch([tecnico.login], appliedColumnFilters.login)
+    && matchesSearch([tecnico.cargo], appliedColumnFilters.cargo)
+    && matchesSearch([tecnico.telefone, tecnico.email], appliedColumnFilters.contato));
 
   const exportTecnicos = () => {
     try {
@@ -185,7 +194,7 @@ export function TecnicosTab({ showToast }) {
         title="Técnicos / Usuários (TECNICO)"
         open={filtersOpen}
         onToggle={() => setFiltersOpen(open => !open)}
-        activeFilterCount={appliedSearch ? 1 : 0}
+        activeFilterCount={(appliedSearch ? 1 : 0) + Object.values(appliedColumnFilters).filter(v => v.trim()).length}
         onApply={handleApplyFilters}
         onClear={handleClearFilters}
         exportAction={<ExcelExportButton onClick={exportTecnicos} disabled={loading} locked={!features.exportacao} onLocked={() => showToast('Exportação de dados é do plano avançado. O gerente pode fazer upgrade em Meu perfil > Plano da empresa.', 'error')} />}
@@ -212,7 +221,48 @@ export function TecnicosTab({ showToast }) {
             </span>
           </label>
         )}
-      />
+      >
+        <label className="min-w-0">
+          <span className="mb-1 block text-xs font-semibold text-slate-600">Nome</span>
+          <input
+            type="text"
+            placeholder="Nome"
+            value={columnFilters.nome}
+            onChange={e => setColumnFilters(f => ({ ...f, nome: e.target.value }))}
+            className="input-dorfic w-full py-2 text-sm"
+          />
+        </label>
+        <label className="min-w-0">
+          <span className="mb-1 block text-xs font-semibold text-slate-600">Login</span>
+          <input
+            type="text"
+            placeholder="Login"
+            value={columnFilters.login}
+            onChange={e => setColumnFilters(f => ({ ...f, login: e.target.value }))}
+            className="input-dorfic w-full py-2 text-sm"
+          />
+        </label>
+        <label className="min-w-0">
+          <span className="mb-1 block text-xs font-semibold text-slate-600">Cargo</span>
+          <input
+            type="text"
+            placeholder="Cargo"
+            value={columnFilters.cargo}
+            onChange={e => setColumnFilters(f => ({ ...f, cargo: e.target.value }))}
+            className="input-dorfic w-full py-2 text-sm"
+          />
+        </label>
+        <label className="min-w-0">
+          <span className="mb-1 block text-xs font-semibold text-slate-600">Contato</span>
+          <input
+            type="text"
+            placeholder="Telefone ou e-mail"
+            value={columnFilters.contato}
+            onChange={e => setColumnFilters(f => ({ ...f, contato: e.target.value }))}
+            className="input-dorfic w-full py-2 text-sm"
+          />
+        </label>
+      </TableFilterPanel>
 
       <div className="tab-card">
         {loadError && (

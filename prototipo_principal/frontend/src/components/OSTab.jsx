@@ -84,6 +84,9 @@ export function OSTab({ showToast }) {
   const [dataInicio, setDataInicio] = useState('');
   const [dataFim, setDataFim] = useState('');
   const [busca, setBusca] = useState('');
+  const [filtroCliente, setFiltroCliente] = useState('');
+  const [filtroEquipamento, setFiltroEquipamento] = useState('');
+  const [appliedColumnFilters, setAppliedColumnFilters] = useState({ cliente: '', equipamento: '' });
   const [appliedFilters, setAppliedFilters] = useState({ status: '', tipo: '', data_inicio: '', data_fim: '', busca: '' });
   const [osConfig, setOsConfig] = useState({});
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -192,6 +195,7 @@ export function OSTab({ showToast }) {
       data_inicio: dataInicio, data_fim: dataFim, busca: busca.trim()
     };
     setAppliedFilters(applied);
+    setAppliedColumnFilters({ cliente: filtroCliente.trim(), equipamento: filtroEquipamento.trim() });
     loadOS(applied);
     setFiltersOpen(false);
   };
@@ -217,6 +221,9 @@ export function OSTab({ showToast }) {
     setDataInicio('');
     setDataFim('');
     setBusca('');
+    setFiltroCliente('');
+    setFiltroEquipamento('');
+    setAppliedColumnFilters({ cliente: '', equipamento: '' });
     const cleared = { status: '', tipo: '', data_inicio: '', data_fim: '', busca: '' };
     setAppliedFilters(cleared);
     loadOS(cleared);
@@ -701,22 +708,27 @@ export function OSTab({ showToast }) {
   const updateCurrencyField = (field, value) => {
     setOsForm(prev => ({ ...prev, [field]: maskCurrencyBRL(value) }));
   };
-  const hasActiveFilters = Object.values(appliedFilters).some(v => String(v).trim());
-  const activeFilterCount = Object.values(appliedFilters).filter(v => String(v).trim()).length;
+  const osFiltradas = osList.filter(o =>
+    matchesSearch([o.cliente?.nome_completo], appliedColumnFilters.cliente) &&
+    matchesSearch([o.equipamento_tipo, o.marca, o.modelo], appliedColumnFilters.equipamento));
+  const hasActiveFilters = Object.values(appliedFilters).some(v => String(v).trim())
+    || Object.values(appliedColumnFilters).some(v => String(v).trim());
+  const activeFilterCount = Object.values(appliedFilters).filter(v => String(v).trim()).length
+    + Object.values(appliedColumnFilters).filter(v => String(v).trim()).length;
 
-  const osRows = useVisibleRows(osList);
+  const osRows = useVisibleRows(osFiltradas);
   const exportOrders = async () => {
     try {
-      const currentOrderIds = new Set(osList.map(os => String(os.id_os)));
-      const needsOriginLookup = osList.some(os => (
+      const currentOrderIds = new Set(osFiltradas.map(os => String(os.id_os)));
+      const needsOriginLookup = osFiltradas.some(os => (
         os.os_garantia_origem_id && !currentOrderIds.has(String(os.os_garantia_origem_id))
       ));
-      const allOrders = needsOriginLookup ? await apiRequest('/os') : osList;
+      const allOrders = needsOriginLookup ? await apiRequest('/os') : osFiltradas;
       exportToExcel({
         fileName: `ordens-servico-${new Date().toISOString().slice(0, 10)}.xlsx`,
         sheetName: 'Ordens de Serviço',
         headers: orderExcelHeaders,
-        rows: mapOrdersToExcelRows(osList, clientes, allOrders)
+        rows: mapOrdersToExcelRows(osFiltradas, clientes, allOrders)
       });
       showToast('Tabela de ordens de serviço exportada para Excel.');
     } catch (err) {
@@ -763,6 +775,26 @@ export function OSTab({ showToast }) {
         )}
       >
 
+        <label className="min-w-0">
+          <span className="mb-1 block text-xs font-semibold text-slate-600">Cliente</span>
+          <input
+            type="text"
+            placeholder="Nome do cliente"
+            value={filtroCliente}
+            onChange={e => setFiltroCliente(e.target.value)}
+            className="input-dorfic w-full py-2 text-sm"
+          />
+        </label>
+        <label className="min-w-0">
+          <span className="mb-1 block text-xs font-semibold text-slate-600">Equipamento</span>
+          <input
+            type="text"
+            placeholder="Marca ou modelo"
+            value={filtroEquipamento}
+            onChange={e => setFiltroEquipamento(e.target.value)}
+            className="input-dorfic w-full py-2 text-sm"
+          />
+        </label>
         <label className="min-w-0">
           <span className="mb-1 block text-xs font-semibold text-slate-600">Status</span>
           <select
@@ -860,7 +892,7 @@ export function OSTab({ showToast }) {
                     </button>
                   </td>
                 </tr>
-              ) : osList.length === 0 ? (
+              ) : osFiltradas.length === 0 ? (
                 <tr className="tab-table-state">
                   <td colSpan="7">
                     {hasActiveFilters ? 'Nenhuma OS corresponde aos filtros aplicados.' : 'Nenhuma ordem de serviço encontrada.'}
