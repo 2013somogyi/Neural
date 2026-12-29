@@ -1,5 +1,22 @@
 import React from 'react';
 
+/* Botão de limpar dentro da busca visível das tabelas: um toque apaga o
+   texto e desfaz a busca aplicada, mantendo os demais filtros. */
+export function SearchClearButton({ visible, onClear, label }) {
+  if (!visible) return null;
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={(event) => { event.preventDefault(); onClear(); }}
+      className="table-search-clear"
+    >
+      <i className="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
+  );
+}
+
 export function TableFilterPanel({
   id,
   title,

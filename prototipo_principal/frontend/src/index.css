@@ -110,6 +110,18 @@
 }
 
 .table-filter-search { padding-left: 2.75rem; }
+.table-filter-search--clearable { min-height: 44px; padding-right: 3.25rem; }
+.table-filter-search--clearable::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.table-search-clear {
+  position: absolute; right: 0.25rem; top: 50%; transform: translateY(-50%);
+  width: 44px; height: 44px; min-width: 44px; min-height: 44px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 0.625rem; background: transparent;
+  color: var(--text-secondary, #64748b); font-size: 1rem; cursor: pointer;
+}
+.table-search-clear:hover { background: rgba(255, 107, 0, 0.12); color: #c2410c; }
+.table-search-clear:focus-visible { outline: 3px solid #ff8a3d; outline-offset: -3px; }
+.dark .table-search-clear:hover { color: #fdba74; }
 
 .input-dorfic:focus {
   outline: none;

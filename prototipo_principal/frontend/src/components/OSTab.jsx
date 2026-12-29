@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { apiRequest } from '../api/client';
 import { ExcelExportButton } from './ExcelExportButton';
-import { TableFilterPanel } from './TableFilterPanel';
+import { TableFilterPanel, SearchClearButton } from './TableFilterPanel';
 import { formatMoney } from '../utils/format';
 import { exportToExcel } from '../utils/exportExcel';
 import { mapOrdersToExcelRows, orderExcelHeaders } from '../utils/orderExcelRows';
@@ -204,6 +204,13 @@ export function OSTab({ showToast }) {
      demais filtros já aplicados (status rápido, tipo e datas). */
   const handleApplyBusca = () => {
     const applied = { ...appliedFilters, busca: busca.trim() };
+    setAppliedFilters(applied);
+    loadOS(applied);
+  };
+
+  const handleClearBusca = () => {
+    setBusca('');
+    const applied = { ...appliedFilters, busca: '' };
     setAppliedFilters(applied);
     loadOS(applied);
   };
@@ -768,8 +775,9 @@ export function OSTab({ showToast }) {
                 value={busca}
                 onChange={e => setBusca(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleApplyBusca(); } }}
-                className="input-dorfic table-filter-search w-full py-2 text-sm"
+                className="input-dorfic table-filter-search table-filter-search--clearable w-full py-2 text-sm"
               />
+              <SearchClearButton visible={Boolean(busca)} onClear={handleClearBusca} label="Limpar busca de OS" />
             </span>
           </label>
         )}

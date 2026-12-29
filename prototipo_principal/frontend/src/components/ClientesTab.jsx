@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { apiRequest } from '../api/client';
 import { ExcelExportButton } from './ExcelExportButton';
-import { TableFilterPanel } from './TableFilterPanel';
+import { TableFilterPanel, SearchClearButton } from './TableFilterPanel';
 import { matchesSearch } from '../utils/search';
 import { exportToExcel } from '../utils/exportExcel';
 import { formatMoney } from '../utils/format';
@@ -82,6 +82,12 @@ export function ClientesTab({ showToast }) {
     setBuscaAplicada(busca.trim());
     loadClientes(busca);
     setFiltersOpen(false);
+  };
+
+  const handleClearBusca = () => {
+    setBusca('');
+    setBuscaAplicada('');
+    loadClientes('');
   };
 
   const resetSearch = () => {
@@ -325,8 +331,9 @@ export function ClientesTab({ showToast }) {
                 value={busca}
                 onChange={e => setBusca(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); setBuscaAplicada(busca.trim()); loadClientes(busca); } }}
-                className="input-dorfic table-filter-search w-full py-2 text-sm"
+                className="input-dorfic table-filter-search table-filter-search--clearable w-full py-2 text-sm"
               />
+              <SearchClearButton visible={Boolean(busca)} onClear={handleClearBusca} label="Limpar busca de clientes" />
             </span>
           </label>
         )}
@@ -439,7 +446,6 @@ export function ClientesTab({ showToast }) {
       {/* Bottom stats bar */}
       <div className="tab-stats-bar">
         <span>CLIENTES: {String(clientes.length).padStart(3, '0')}</span>
-        <span>REGISTROS ATIVOS: {clientes.length}</span>
       </div>
 
       {clienteRows.hasMore && (

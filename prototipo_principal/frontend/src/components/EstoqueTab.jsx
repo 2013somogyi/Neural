@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { apiRequest } from '../api/client';
 import { ExcelExportButton } from './ExcelExportButton';
-import { TableFilterPanel } from './TableFilterPanel';
+import { TableFilterPanel, SearchClearButton } from './TableFilterPanel';
 import { exportToExcel } from '../utils/exportExcel';
 import { formatMoney } from '../utils/format';
 import { matchesSearch } from '../utils/search';
@@ -66,6 +66,11 @@ export function EstoqueTab({ showToast }) {
     setAppliedSearch(searchTerm.trim());
     setAppliedColumnFilters(Object.fromEntries(Object.entries(columnFilters).map(([k, v]) => [k, v.trim()])));
     setFiltersOpen(false);
+  };
+
+  const handleClearSearch = () => {
+    setSearchTerm('');
+    setAppliedSearch('');
   };
 
   const handleClearFilters = () => {
@@ -239,8 +244,9 @@ export function EstoqueTab({ showToast }) {
                 value={searchTerm}
                 onChange={event => setSearchTerm(event.target.value)}
                 onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); setAppliedSearch(searchTerm.trim()); } }}
-                className="input-dorfic table-filter-search w-full py-2 text-sm"
+                className="input-dorfic table-filter-search table-filter-search--clearable w-full py-2 text-sm"
               />
+              <SearchClearButton visible={Boolean(searchTerm)} onClear={handleClearSearch} label="Limpar busca de peças" />
             </span>
           </label>
         )}
