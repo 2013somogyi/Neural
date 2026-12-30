@@ -894,19 +894,27 @@ export function OSTab({ showToast }) {
               ) : loadError ? (
                 <tr className="tab-table-state">
                   <td colSpan="7">
-                    <span className="text-red-600">{loadError}</span>
-                    <button type="button" onClick={() => loadOS()} className="ml-3 font-bold underline text-[var(--accent-text)]">
+                    <div className="table-state-inner">
+                    <span className="table-state-message text-red-600">{loadError}</span>
+                    <button type="button" onClick={() => loadOS()} className="table-state-action">
                       Tentar novamente
                     </button>
+                    </div>
                   </td>
                 </tr>
               ) : osFiltradas.length === 0 ? (
                 <tr className="tab-table-state">
                   <td colSpan="7">
-                    {hasActiveFilters ? 'Nenhuma OS corresponde aos filtros aplicados.' : 'Nenhuma ordem de serviço encontrada.'}
-                    {!hasActiveFilters && canEdit && (
-                      <button type="button" onClick={() => { resetNovoForm(); setShowNovaModal(true); }} className="ml-2 font-bold text-[var(--accent-text)] underline">Criar primeira OS</button>
+                    <div className="table-state-inner">
+                    <span className="table-state-message">
+                      {hasActiveFilters ? 'Nenhuma OS corresponde à busca e aos filtros aplicados.' : 'Nenhuma ordem de serviço encontrada.'}
+                    </span>
+                    {hasActiveFilters ? (
+                      <button type="button" onClick={handleClearFilters} className="table-state-action">Limpar busca e filtros</button>
+                    ) : canEdit && (
+                      <button type="button" onClick={() => { resetNovoForm(); setShowNovaModal(true); }} className="table-state-action">Criar primeira OS</button>
                     )}
+                    </div>
                   </td>
                 </tr>
               ) : (

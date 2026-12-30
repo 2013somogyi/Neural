@@ -245,6 +245,8 @@ export function ClientesTab({ showToast }) {
     if (formErrors[field]) setFormErrors(prev => ({ ...prev, [field]: '' }));
   };
 
+  const hasActiveFilters = Boolean(buscaAplicada)
+    || Object.values(appliedColumnFilters).some(v => v.trim());
   const clientesFiltrados = clientes.filter(c =>
     matchesSearch([c.nome_completo], appliedColumnFilters.nome) &&
     matchesSearch([c.cpf_cnpj], appliedColumnFilters.documento) &&
@@ -400,21 +402,31 @@ export function ClientesTab({ showToast }) {
               ) : loadError ? (
                 <tr className="tab-table-state">
                   <td colSpan="6">
-                    <span className="text-red-600">{loadError}</span>
-                    <button type="button" onClick={() => loadClientes(buscaAplicada)} className="ml-3 font-bold underline text-[var(--accent-text)]">
+                    <div className="table-state-inner">
+                    <span className="table-state-message text-red-600">{loadError}</span>
+                    <button type="button" onClick={() => loadClientes(buscaAplicada)} className="table-state-action">
                       Tentar novamente
                     </button>
+                    </div>
                   </td>
                 </tr>
-              ) : clientes.length === 0 ? (
+              ) : clientesFiltrados.length === 0 ? (
                 <tr className="tab-table-state">
                   <td colSpan="6">
-                    {buscaAplicada ? 'Nenhum cliente encontrado para esta busca.' : 'Nenhum cliente cadastrado.'}
-                    {canEdit && !buscaAplicada && (
-                      <button type="button" onClick={() => setShowNovoModal(true)} className="ml-2 font-bold text-[var(--accent-text)] underline">
+                    <div className="table-state-inner">
+                    <span className="table-state-message">
+                      {hasActiveFilters ? 'Nenhum cliente corresponde à busca e aos filtros aplicados.' : 'Nenhum cliente cadastrado.'}
+                    </span>
+                    {hasActiveFilters ? (
+                      <button type="button" onClick={resetSearch} className="table-state-action">
+                        Limpar busca e filtros
+                      </button>
+                    ) : canEdit && (
+                      <button type="button" onClick={() => setShowNovoModal(true)} className="table-state-action">
                         Cadastrar primeiro cliente
                       </button>
                     )}
+                    </div>
                   </td>
                 </tr>
               ) : (

@@ -81,6 +81,8 @@ export function EstoqueTab({ showToast }) {
     setFiltersOpen(false);
   };
 
+  const hasActiveFilters = Boolean(appliedSearch)
+    || Object.values(appliedColumnFilters).some(v => v.trim());
   const pecasFiltradas = pecas.filter(peca => matchesSearch([
     peca.id_peca,
     peca.nome_peca,
@@ -315,13 +317,24 @@ export function EstoqueTab({ showToast }) {
             ) : loadError ? (
               <tr className="tab-table-state">
                 <td colSpan="7">
-                  <span className="text-red-600">{loadError}</span>
-                  <button type="button" onClick={loadPecas} className="ml-3 font-bold underline text-[var(--accent-text)]">Tentar novamente</button>
+                  <div className="table-state-inner">
+                  <span className="table-state-message text-red-600">{loadError}</span>
+                  <button type="button" onClick={loadPecas} className="table-state-action">Tentar novamente</button>
+                  </div>
                 </td>
               </tr>
             ) : pecasFiltradas.length === 0 ? (
               <tr className="tab-table-state">
-                <td colSpan="7">{appliedSearch ? 'Nenhuma peça encontrada para esta busca.' : 'Nenhuma peça cadastrada.'}</td>
+                <td colSpan="7">
+                  <div className="table-state-inner">
+                  <span className="table-state-message">
+                    {hasActiveFilters ? 'Nenhuma peça corresponde à busca e aos filtros aplicados.' : 'Nenhuma peça cadastrada.'}
+                  </span>
+                  {hasActiveFilters && (
+                    <button type="button" onClick={handleClearFilters} className="table-state-action">Limpar busca e filtros</button>
+                  )}
+                  </div>
+                </td>
               </tr>
             ) : (
               pecaRows.visible.map(p => (

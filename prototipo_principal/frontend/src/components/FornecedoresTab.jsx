@@ -67,6 +67,8 @@ export function FornecedoresTab({ showToast }) {
     setFiltersOpen(false);
   };
 
+  const hasActiveFilters = Boolean(appliedSearch)
+    || Object.values(appliedColumnFilters).some(v => v.trim());
   const fornecedoresFiltrados = fornecedores.filter(fornecedor => matchesSearch([
     fornecedor.id_fornecedor,
     fornecedor.nome_juridico,
@@ -277,13 +279,24 @@ export function FornecedoresTab({ showToast }) {
               ) : loadError ? (
                 <tr className="tab-table-state">
                   <td colSpan="6">
-                    <span className="text-red-600">{loadError}</span>
-                    <button type="button" onClick={loadFornecedores} className="ml-3 font-bold underline text-[var(--accent-text)]">Tentar novamente</button>
+                    <div className="table-state-inner">
+                    <span className="table-state-message text-red-600">{loadError}</span>
+                    <button type="button" onClick={loadFornecedores} className="table-state-action">Tentar novamente</button>
+                    </div>
                   </td>
                 </tr>
               ) : fornecedoresFiltrados.length === 0 ? (
                 <tr className="tab-table-state">
-                  <td colSpan="6">{appliedSearch ? 'Nenhum fornecedor encontrado para esta busca.' : 'Nenhum fornecedor cadastrado.'}</td>
+                  <td colSpan="6">
+                    <div className="table-state-inner">
+                    <span className="table-state-message">
+                      {hasActiveFilters ? 'Nenhum fornecedor corresponde à busca e aos filtros aplicados.' : 'Nenhum fornecedor cadastrado.'}
+                    </span>
+                    {hasActiveFilters && (
+                      <button type="button" onClick={handleClearFilters} className="table-state-action">Limpar busca e filtros</button>
+                    )}
+                    </div>
+                  </td>
                 </tr>
               ) : (
                 fornecedoresFiltrados.map(f => (

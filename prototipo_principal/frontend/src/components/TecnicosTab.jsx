@@ -69,6 +69,8 @@ export function TecnicosTab({ showToast }) {
     setFiltersOpen(false);
   };
 
+  const hasActiveFilters = Boolean(appliedSearch)
+    || Object.values(appliedColumnFilters).some(v => v.trim());
   const tecnicosFiltrados = tecnicos.filter(tecnico => matchesSearch([
     tecnico.id_tecnico,
     tecnico.nome,
@@ -275,7 +277,7 @@ export function TecnicosTab({ showToast }) {
           <div role="alert" className="feedback-banner feedback-error mx-4 mt-4">
             <i className="fa-solid fa-circle-xmark mr-2" />
             <span className="flex-1">{loadError}</span>
-            <button type="button" onClick={loadTecnicos} className="btn-dorfic-secondary shrink-0 px-3 py-1.5 text-xs ml-2">
+            <button type="button" onClick={loadTecnicos} className="btn-dorfic-secondary min-h-11 shrink-0 px-3 py-1.5 text-xs ml-2">
               Tentar novamente
             </button>
           </div>
@@ -299,7 +301,16 @@ export function TecnicosTab({ showToast }) {
               <tr className="tab-table-state"><td colSpan="6">Não foi possível carregar os técnicos.</td></tr>
             ) : tecnicosFiltrados.length === 0 ? (
               <tr className="tab-table-state">
-                <td colSpan="6">{appliedSearch ? 'Nenhum técnico encontrado para esta busca.' : 'Nenhum técnico cadastrado.'}</td>
+                <td colSpan="6">
+                  <div className="table-state-inner">
+                  <span className="table-state-message">
+                    {hasActiveFilters ? 'Nenhum técnico corresponde à busca e aos filtros aplicados.' : 'Nenhum técnico cadastrado.'}
+                  </span>
+                  {hasActiveFilters && (
+                    <button type="button" onClick={handleClearFilters} className="table-state-action">Limpar busca e filtros</button>
+                  )}
+                  </div>
+                </td>
               </tr>
             ) : (
               tecnicosFiltrados.map(t => (

@@ -1850,6 +1850,51 @@ img.landing-brand-mark {
   font-size: 0.8rem;
 }
 
+/* Nas tabelas que rolam de lado no celular, a mensagem/botão do estado
+   vazio ficam presos à parte visível da tela, não ao centro da tabela
+   larga (senão o botão nasce cortado fora da tela). */
+.table-state-inner {
+  position: sticky;
+  left: 0;
+  width: min(100%, calc(100vw - 4rem));
+  text-align: center;
+}
+
+/* Ação do estado vazio/erro da tabela (limpar filtros, tentar de novo,
+   cadastrar o primeiro): botão de verdade, alvo de toque de 44px, com o
+   texto inteiro dentro do elemento em qualquer largura. */
+.table-state-message {
+  display: block;
+}
+
+.table-state-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  margin-top: 0.85rem;
+  padding: 0.6rem 1.1rem;
+  border: 1px solid var(--accent-text);
+  border-radius: 0.65rem;
+  background: transparent;
+  color: var(--accent-text);
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+
+.table-state-action:hover {
+  background: var(--surface-muted);
+}
+
+.table-state-action:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
 /* ── Status badge (OS) ───────────────────────────────────────────────────── */
 
 .status-badge {
