@@ -72,6 +72,20 @@ const hojeParteData = () => {
   return `${agora.getFullYear()}-${pad(agora.getMonth() + 1)}-${pad(agora.getDate())}`;
 };
 
+// Idade da OS na lista: quantos dias ela está aberta, para priorizar as
+// paradas sem abrir a edição. OS concluída/cancelada não mostra idade.
+const idadeOS = (o) => {
+  if (o.status === 'Concluída' || o.status === 'Cancelada') return null;
+  const abertura = parteData(o.data_abertura);
+  if (!abertura) return null;
+  const dias = Math.round(
+    (Date.parse(`${hojeParteData()}T00:00:00Z`) - Date.parse(`${abertura}T00:00:00Z`)) / 86400000
+  );
+  if (!Number.isFinite(dias) || dias < 0) return null;
+  const rotulo = dias === 0 ? 'Aberta hoje' : dias === 1 ? 'Aberta há 1 dia' : `Aberta há ${dias} dias`;
+  return { dias, rotulo, alerta: dias >= 7 };
+};
+
 export function OSTab({ showToast }) {
   const { user, empresa, features } = useAuth();
   const canEdit = ['Gerente', 'Tecnico', 'Master'].includes(user?.perfil);
@@ -929,9 +943,19 @@ export function OSTab({ showToast }) {
                     'Cancelada': 'status-cancelada'
                   }[o.status] || 'status-default';
 
+                  const idade = idadeOS(o);
+
                   return (
                     <tr key={o.id_os}>
-                      <td className="td-os-numero font-mono font-bold text-[var(--text-primary)]">{formatarNumeroOS(o.numero_os)}</td>
+                      <td className="td-os-numero font-mono font-bold text-[var(--text-primary)]">
+                        {formatarNumeroOS(o.numero_os)}
+                        {idade && (
+                          <span className={`os-idade${idade.alerta ? ' os-idade-alerta' : ''}`}>
+                            {idade.alerta && <i className="fa-solid fa-clock" aria-hidden="true"></i>}
+                            {idade.rotulo}
+                          </span>
+                        )}
+                      </td>
                       <td className="td-os-tipo">{o.tipo_documento}</td>
                       <td className="td-os-cliente td-name">{o.cliente ? o.cliente.nome_completo : 'N/A'}</td>
                       <td className="td-os-equipamento">{o.marca} {o.modelo}</td>

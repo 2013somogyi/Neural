@@ -3158,6 +3158,24 @@ button.perfil-empresa-card:hover { border-color: rgba(249, 115, 22, 0.55); backg
    OS — garantia automática + peças vinculadas (tokens existentes, claro/escuro)
    ============================================================================= */
 
+/* Idade da OS abaixo do número na lista; alerta a partir de 7 dias aberta */
+.os-idade {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.15rem;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.os-idade-alerta {
+  color: var(--accent-text);
+  font-weight: 800;
+}
+
 /* Selo de garantia ao lado do status na lista */
 .os-status-cell {
   display: inline-flex;

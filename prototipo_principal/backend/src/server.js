@@ -19,6 +19,7 @@ const relatorioRoutes = require('./routes/relatorioRoutes');
 const db = require('./db/database');
 
 const app = express();
+app.disable('x-powered-by');
 const PORT = process.env.PORT || 4000;
 
 // Security Headers Middleware
@@ -26,6 +27,7 @@ app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('X-XSS-Protection', '1; mode=block');
+  res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   next();
 });
@@ -42,7 +44,9 @@ const corsOptions = {
     if (!origin || allowedOrigins.includes(origin) || process.env.NODE_ENV !== 'production') {
       callback(null, true);
     } else {
-      callback(new Error('Origem não permitida pelo CORS'));
+      // Origem fora da lista: sem cabeçalhos CORS (o navegador bloqueia),
+      // sem transformar a requisição em erro 500.
+      callback(null, false);
     }
   },
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
@@ -71,8 +75,7 @@ app.get('/api/health', async (req, res) => {
     res.status(503).json({
       status: 'error',
       service: 'Neural API',
-      database: 'disconnected',
-      error: error.message
+      database: 'disconnected'
     });
   }
 });
