@@ -3176,6 +3176,24 @@ button.perfil-empresa-card:hover { border-color: rgba(249, 115, 22, 0.55); backg
   font-weight: 800;
 }
 
+/* Responsável abaixo do cliente na lista de OS; sem responsável em OS
+   aberta ganha destaque para a atribuição não passar despercebida */
+.os-responsavel {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.15rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.os-responsavel-sem {
+  color: var(--accent-text);
+  font-weight: 800;
+}
+
 /* Selo de garantia ao lado do status na lista */
 .os-status-cell {
   display: inline-flex;

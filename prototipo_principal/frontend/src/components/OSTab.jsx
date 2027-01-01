@@ -957,7 +957,20 @@ export function OSTab({ showToast }) {
                         )}
                       </td>
                       <td className="td-os-tipo">{o.tipo_documento}</td>
-                      <td className="td-os-cliente td-name">{o.cliente ? o.cliente.nome_completo : 'N/A'}</td>
+                      <td className="td-os-cliente td-name">
+                        {o.cliente ? o.cliente.nome_completo : 'N/A'}
+                        {o.tecnico?.nome ? (
+                          <span className="os-responsavel">
+                            <i className="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i>
+                            {o.tecnico.nome}
+                          </span>
+                        ) : !['Concluída', 'Cancelada'].includes(o.status) ? (
+                          <span className="os-responsavel os-responsavel-sem">
+                            <i className="fa-solid fa-user-slash" aria-hidden="true"></i>
+                            Sem responsável
+                          </span>
+                        ) : null}
+                      </td>
                       <td className="td-os-equipamento">{o.marca} {o.modelo}</td>
                       <td className="td-os-status">
                         <span className="os-status-cell">

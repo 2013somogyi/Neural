@@ -4,6 +4,7 @@ const { authMiddleware, requireRoles } = require('../middleware/auth');
 const { requireActiveSubscription } = require('../middleware/subscription');
 const { digitsOnly, isValidCnpj } = require('../utils/validation');
 const { normalizeBrazilianPhone } = require('../utils/normalization');
+const { ativoDaListagem } = require('../utils/listagemAtivo');
 
 const router = express.Router();
 router.use(authMiddleware, requireActiveSubscription);
@@ -24,7 +25,7 @@ function handleDuplicate(error, res) {
 }
 
 router.get('/', requireRoles('Tecnico'), async (req, res) => {
-  const active = req.query.ativo === '0' ? 0 : 1;
+  const active = ativoDaListagem(req);
   const rows = await db.query(
     `${supplierSelect}
       WHERE id_empresa = ? AND ativo = ?

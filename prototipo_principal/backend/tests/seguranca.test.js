@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { rateLimiter, clientIpFromRequest } = require('../src/middleware/rateLimiter');
+const { ativoDaListagem } = require('../src/utils/listagemAtivo');
 
 // Regressão da fase tester de 2026-12-31: o limite de tentativas usava o
 // X-Forwarded-For inteiro como chave, então trocar o prefixo do cabeçalho
@@ -40,4 +41,17 @@ test('rateLimiter não é furado trocando o prefixo do X-Forwarded-For', () => {
   assert.equal(run('198.51.100.2, 203.0.113.9'), 200);
   assert.equal(run('198.51.100.3, 203.0.113.9'), 200);
   assert.equal(run('198.51.100.4, 203.0.113.9'), 429);
+});
+
+// Regressão da fase tester de 2027-01-01 (isolamento/autorização): a
+// listagem de fornecedores aceitava ?ativo=0 de qualquer perfil, então
+// técnico via fornecedores inativados chamando a API direto, diferente
+// de clientes e estoque. Inativos são só para gerente/Master.
+test('ativoDaListagem: inativos só para gerente/Master', () => {
+  const req = (perfil, ativo) => ({ query: { ativo }, user: { perfil } });
+  assert.equal(ativoDaListagem(req('TECNICO', '0')), 1);
+  assert.equal(ativoDaListagem(req('GERENTE', '0')), 0);
+  assert.equal(ativoDaListagem(req('MASTER', '0')), 0);
+  assert.equal(ativoDaListagem(req('GERENTE', undefined)), 1);
+  assert.equal(ativoDaListagem(req('TECNICO', '1')), 1);
 });

@@ -3,6 +3,7 @@ const db = require('../db/database');
 const { authMiddleware, requireRoles } = require('../middleware/auth');
 const { requireFeature, requireActiveSubscription } = require('../middleware/subscription');
 const { getEmpresaConfig, tenantActorId, ESTOQUE_CONFIG_DEFAULTS } = require('../utils/empresaConfig');
+const { ativoDaListagem } = require('../utils/listagemAtivo');
 
 const router = express.Router();
 router.use(authMiddleware, requireActiveSubscription, requireFeature('estoque'));
@@ -34,7 +35,7 @@ async function supplierIsActive(connection, companyId, supplierId) {
 }
 
 router.get('/', requireRoles('Admin', 'Tecnico'), async (req, res) => {
-  const active = req.query.ativo === '0' && ['GERENTE', 'MASTER'].includes(req.user.perfil) ? 0 : 1;
+  const active = ativoDaListagem(req);
   const rows = await db.query(
     `${selectParts}
       WHERE i.id_empresa = ?
