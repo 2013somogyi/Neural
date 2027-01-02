@@ -2,7 +2,7 @@ const express = require('express');
 const db = require('../db/database');
 const { authMiddleware, requireRoles } = require('../middleware/auth');
 const { requireActiveSubscription, requireFeature } = require('../middleware/subscription');
-const { digitsOnly, isValidCpf, isValidCnpj } = require('../utils/validation');
+const { digitsOnly, isValidCpf, isValidCnpj, isValidEmail, isValidText } = require('../utils/validation');
 const { normalizeBrazilianPhone } = require('../utils/normalization');
 const { ativoDaListagem } = require('../utils/listagemAtivo');
 
@@ -13,6 +13,19 @@ const editableFields = [
   'nome_completo', 'cpf_cnpj', 'rg', 'telefone', 'email', 'logradouro',
   'numero', 'complemento', 'bairro', 'cidade', 'uf', 'cep', 'ponto_referencia', 'detalhes_geral'
 ];
+
+// Tamanhos das colunas de clientes: texto fora disso (ou tipo errado,
+// ex.: objeto) é recusado com 400 em vez de virar erro interno.
+const textFieldMax = {
+  rg: 30, numero: 30, complemento: 100, bairro: 100, cidade: 100,
+  detalhes_geral: 2000
+};
+
+function hasInvalidTextField(body) {
+  return editableFields.some(field => body[field] !== undefined
+    && body[field] !== null && body[field] !== ''
+    && !isValidText(body[field], textFieldMax[field] || 255));
+}
 
 const clientSelect = `SELECT id_cliente, id_empresa, CAST(id_cliente AS CHAR) AS codigo,
                              nome AS nome_completo, cpf_cnpj, rg,
@@ -116,12 +129,15 @@ router.post('/importar', requireRoles('Admin'), requireFeature('importacao'), as
   let importados = 0;
   const erros = [];
   for (let i = 0; i < linhas.length; i += 1) {
-    const linha = linhas[i] || {};
+    const linha = linhas[i] && typeof linhas[i] === 'object' && !Array.isArray(linhas[i])
+      ? linhas[i] : {};
     const numeroLinha = i + 2; // +1 do cabeçalho, +1 da base 1
     const nome = String(linha.nome_completo || linha.nome || '').trim();
     const document = normalizeDocument(linha.cpf_cnpj || linha.documento || '');
     const phone = normalizeBrazilianPhone(linha.telefone || '');
     if (!nome) { erros.push({ linha: numeroLinha, motivo: 'Nome vazio.' }); continue; }
+    if (!isValidText(linha.nome_completo ?? linha.nome ?? '', 255) || hasInvalidTextField(linha)) { erros.push({ linha: numeroLinha, motivo: 'Campo com formato ou tamanho inválido.' }); continue; }
+    if (linha.email && !isValidEmail(linha.email)) { erros.push({ linha: numeroLinha, motivo: 'E-mail inválido.' }); continue; }
     if (!document) { erros.push({ linha: numeroLinha, motivo: 'CPF/CNPJ inválido.' }); continue; }
     if (!phone) { erros.push({ linha: numeroLinha, motivo: 'Telefone sem DDD válido.' }); continue; }
     const dados = { ...linha, nome_completo: nome };
@@ -159,6 +175,12 @@ router.post('/', requireRoles('Admin', 'Tecnico'), async (req, res) => {
   const fields = Object.keys(req.body);
   if (fields.some(field => !editableFields.includes(field))) {
     return res.status(400).json({ message: 'Há campos não permitidos na solicitação.' });
+  }
+  if (hasInvalidTextField(req.body)) {
+    return res.status(400).json({ message: 'Há campos com formato ou tamanho inválido.' });
+  }
+  if (req.body.email && !isValidEmail(req.body.email)) {
+    return res.status(400).json({ message: 'Informe um e-mail válido.' });
   }
   const { nome_completo, cpf_cnpj, telefone } = req.body;
   if (!nome_completo || !cpf_cnpj || !telefone) {
@@ -201,6 +223,12 @@ router.put('/:id', requireRoles('Admin', 'Tecnico'), async (req, res) => {
   const entries = Object.entries(req.body);
   if (!entries.length || entries.some(([field]) => !editableFields.includes(field))) {
     return res.status(400).json({ message: 'A solicitação contém campos vazios ou não permitidos.' });
+  }
+  if (hasInvalidTextField(req.body)) {
+    return res.status(400).json({ message: 'Há campos com formato ou tamanho inválido.' });
+  }
+  if (req.body.email && !isValidEmail(req.body.email)) {
+    return res.status(400).json({ message: 'Informe um e-mail válido.' });
   }
   if (req.body.nome_completo !== undefined && !String(req.body.nome_completo).trim()) {
     return res.status(400).json({ message: 'Nome do cliente é obrigatório.' });

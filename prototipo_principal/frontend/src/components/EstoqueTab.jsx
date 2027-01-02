@@ -337,10 +337,26 @@ export function EstoqueTab({ showToast }) {
                 </td>
               </tr>
             ) : (
-              pecaRows.visible.map(p => (
+              pecaRows.visible.map(p => {
+                const disponivel = Number(p.quantidade_estoque || 0);
+                const minimo = Number(p.estoque_minimo || 0);
+                const alertaEstoque = disponivel <= 0
+                  ? 'Sem estoque'
+                  : minimo > 0 && disponivel <= minimo
+                    ? `Estoque baixo · mínimo ${minimo}`
+                    : null;
+                return (
                 <tr key={p.id_peca}>
                   <td className="td-id">{p.id_peca}</td>
-                  <td className="td-name">{p.nome_peca}</td>
+                  <td className="td-name">
+                    {p.nome_peca}
+                    {alertaEstoque && (
+                      <span className="estoque-alerta">
+                        <i className="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                        {alertaEstoque}
+                      </span>
+                    )}
+                  </td>
                   <td>{p.categoria}</td>
                   <td className="td-money-cost">R$ {formatMoney(p.preco_custo_atual)}</td>
                   <td className="td-money-positive">R$ {formatMoney(p.preco_venda)}</td>
@@ -360,7 +376,8 @@ export function EstoqueTab({ showToast }) {
                     )}
                   </td>
                 </tr>
-              ))
+                );
+              })
             )}
           </tbody>
         </table>

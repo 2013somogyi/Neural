@@ -4,6 +4,7 @@ const db = require('../db/database');
 const { authMiddleware, requireRoles } = require('../middleware/auth');
 const { requireActiveSubscription } = require('../middleware/subscription');
 const { normalizeBrazilianPhone } = require('../utils/normalization');
+const { isValidEmail, isValidText, isValidNonNegativeNumber } = require('../utils/validation');
 
 const router = express.Router();
 router.use(authMiddleware, requireActiveSubscription);
@@ -27,9 +28,9 @@ function sendDuplicateLogin(error, res) {
 }
 
 function validateSalary(value) {
-  if (value === undefined || value === '') return 0;
-  const salary = Number(value);
-  return Number.isFinite(salary) && salary >= 0 ? salary : null;
+  // A tela envia null quando o salário fica vazio: continua valendo 0.
+  if (value === undefined || value === '' || value === null) return 0;
+  return isValidNonNegativeNumber(value) ? Number(value) : null;
 }
 
 router.get('/opcoes', authMiddleware, async (req, res) => {
@@ -65,7 +66,14 @@ router.post('/', requireRoles('Admin'), async (req, res) => {
   if (!nome || !login || !email || !senha) {
     return res.status(400).json({ message: 'Nome, login, e-mail e senha são obrigatórios.' });
   }
-  if (String(senha).length < 8) {
+  if (!isValidText(nome) || !isValidText(login, 100) || !isValidText(email)
+    || (cargo !== undefined && cargo !== null && cargo !== '' && !isValidText(cargo, 100))) {
+    return res.status(400).json({ message: 'Há campos com formato ou tamanho inválido.' });
+  }
+  if (!isValidEmail(email)) {
+    return res.status(400).json({ message: 'Informe um e-mail válido.' });
+  }
+  if (typeof senha !== 'string' || senha.length < 8) {
     return res.status(400).json({ message: 'A senha deve ter pelo menos 8 caracteres.' });
   }
   const normalizedPhone = normalizeBrazilianPhone(telefone);
@@ -126,7 +134,19 @@ router.put('/:id', requireRoles('Admin'), async (req, res) => {
   if (!entries.length || entries.some(([field]) => !allowedFields.includes(field))) {
     return res.status(400).json({ message: 'A solicitação contém campos vazios ou não permitidos.' });
   }
-  if (req.body.senha !== undefined && String(req.body.senha).length < 8) {
+  if ((req.body.nome !== undefined && !isValidText(req.body.nome))
+    || (req.body.login !== undefined && !isValidText(req.body.login, 100))
+    || (req.body.email !== undefined && !isValidText(req.body.email))
+    || (req.body.cargo !== undefined && req.body.cargo !== null && req.body.cargo !== ''
+      && !isValidText(req.body.cargo, 100))) {
+    return res.status(400).json({ message: 'Há campos com formato ou tamanho inválido.' });
+  }
+  if (req.body.email !== undefined && req.body.email !== ''
+    && !isValidEmail(req.body.email)) {
+    return res.status(400).json({ message: 'Informe um e-mail válido.' });
+  }
+  if (req.body.senha !== undefined
+    && (typeof req.body.senha !== 'string' || req.body.senha.length < 8)) {
     return res.status(400).json({ message: 'A senha deve ter pelo menos 8 caracteres.' });
   }
   if (req.body.telefone && !normalizeBrazilianPhone(req.body.telefone)) {

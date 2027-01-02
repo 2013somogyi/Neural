@@ -5,6 +5,7 @@ const { getOrderVisibilityFilter } = require('../services/orderVisibility');
 const { requireActiveSubscription, requireFeature } = require('../middleware/subscription');
 const { PLANS } = require('../config/plans');
 const { saoPauloMonthBounds } = require('../utils/monthlyUsage');
+const { isValidText, isValidNonNegativeNumber } = require('../utils/validation');
 const { getEmpresaConfig, tenantActorId, notifyInApp, OS_CONFIG_DEFAULTS, FINANCEIRO_CONFIG_DEFAULTS } = require('../utils/empresaConfig');
 const {
   STATUS_TERMINAIS,
@@ -100,7 +101,24 @@ function isValidId(value) {
 }
 
 function isValidMoney(value) {
-  return Number.isFinite(Number(value)) && Number(value) >= 0;
+  // null continua significando "não informado" nos valores da OS.
+  return value === null || isValidNonNegativeNumber(value);
+}
+
+// Campos de texto da OS e tamanho das colunas: tipo errado (objeto,
+// array, booleano) ou texto gigante é 400, não "[object Object]"
+// gravado nem erro interno do banco.
+const osTextFieldMax = {
+  equipamento_tipo: 100, marca: 100, modelo: 100, numero_serie: 100,
+  relato_problema: 5000, condicoes_equipamento: 5000, acessorios: 5000,
+  observacoes_tecnico: 5000, local_atendimento: 255,
+  termo_garantia: 5000, assinatura_cliente_url: 5000
+};
+
+function hasInvalidOsTextField(body, fields) {
+  return fields.some(field => body[field] !== undefined
+    && body[field] !== null && body[field] !== ''
+    && !isValidText(body[field], osTextFieldMax[field] || 255));
 }
 
 function isValidDate(value) {
@@ -388,6 +406,10 @@ router.post('/:id/itens', requireRoles('Admin', 'Tecnico'), requireFeature('esto
   if (!isValidId(req.body?.id_peca)) {
     return res.status(400).json({ message: 'Informe a peça a vincular.' });
   }
+  if ((req.body.quantidade !== undefined && !isValidNonNegativeNumber(req.body.quantidade))
+    || (req.body.valor_unitario != null && !isValidNonNegativeNumber(req.body.valor_unitario))) {
+    return res.status(400).json({ message: 'Informe quantidade e valor unitário válidos.' });
+  }
   const result = await db.withTransaction(connection => vincularPeca(connection, {
     id_empresa: req.user.id_empresa,
     id_os: Number(req.params.id),
@@ -410,6 +432,10 @@ router.put('/:id/itens/:itemId', requireRoles('Admin', 'Tecnico'), async (req, r
   const entries = Object.entries(req.body || {});
   if (!entries.length || entries.some(([field]) => !['quantidade', 'valor_unitario'].includes(field))) {
     return res.status(400).json({ message: 'Informe quantidade e/ou valor_unitario do item.' });
+  }
+  if ((req.body.quantidade !== undefined && !isValidNonNegativeNumber(req.body.quantidade))
+    || (req.body.valor_unitario != null && !isValidNonNegativeNumber(req.body.valor_unitario))) {
+    return res.status(400).json({ message: 'Informe quantidade e valor unitário válidos.' });
   }
   const result = await db.withTransaction(connection => atualizarItemPeca(connection, {
     id_empresa: req.user.id_empresa,
@@ -446,7 +472,7 @@ router.post('/:id/garantia', requireRoles('Admin'), async (req, res) => {
   if (!['remover', 'marcar'].includes(acao)) {
     return res.status(400).json({ message: "Ação inválida (use 'remover' ou 'marcar')." });
   }
-  if (!String(motivo || '').trim()) {
+  if (!isValidText(motivo ?? '', 500) || !String(motivo || '').trim()) {
     return res.status(400).json({ message: 'Informe o motivo da alteração de garantia.' });
   }
   if (os_garantia_origem_id !== undefined && os_garantia_origem_id !== null
@@ -489,12 +515,17 @@ router.post('/', requireRoles('Admin', 'Tecnico'), async (req, res) => {
     return res.status(400).json({ message: 'A numeração automática está ativada nas Configurações; o número é gerado pelo sistema.' });
   }
   if (osConfig.numeracaoAutomatica === false
-    && (!Number.isInteger(Number(req.body.numero_os)) || Number(req.body.numero_os) <= 0)) {
+    && (!isValidNonNegativeNumber(req.body.numero_os)
+      || !Number.isInteger(Number(req.body.numero_os)) || Number(req.body.numero_os) <= 0)) {
     return res.status(400).json({ message: 'Informe o número da OS (numeração manual ativada nas Configurações).' });
   }
   const { id_cliente, equipamento_tipo, relato_problema } = req.body;
   if (!id_cliente || !equipamento_tipo) {
     return res.status(400).json({ message: 'Cliente e equipamento são obrigatórios.' });
+  }
+  if (hasInvalidOsTextField(req.body,
+    ['equipamento_tipo', 'marca', 'modelo', 'numero_serie', 'relato_problema'])) {
+    return res.status(400).json({ message: 'Há campos com formato ou tamanho inválido.' });
   }
   if (osConfig.exigirDescricaoProblema !== false && !String(relato_problema || '').trim()) {
     return res.status(400).json({ message: 'O relato do problema é obrigatório (Configurações de OS).' });
@@ -537,7 +568,9 @@ router.post('/', requireRoles('Admin', 'Tecnico'), async (req, res) => {
   const warrantyDays = req.body.prazo_garantia_dias === undefined || req.body.prazo_garantia_dias === ''
     ? Number(osConfig.garantiaServicoDias ?? 90)
     : Number(req.body.prazo_garantia_dias);
-  if (!Number.isInteger(warrantyDays) || warrantyDays < 0 || warrantyDays > 365) {
+  if ((req.body.prazo_garantia_dias !== undefined && req.body.prazo_garantia_dias !== ''
+      && !isValidNonNegativeNumber(req.body.prazo_garantia_dias))
+    || !Number.isInteger(warrantyDays) || warrantyDays < 0 || warrantyDays > 365) {
     return res.status(400).json({ message: 'O prazo de garantia deve ficar entre 0 e 365 dias.' });
   }
 
@@ -693,6 +726,9 @@ router.put('/:id', requireRoles('Admin', 'Tecnico'), async (req, res) => {
   if (req.user.perfil === 'TECNICO' && entries.some(([field]) => field === 'id_tecnico_responsavel')) {
     return res.status(403).json({ message: 'Técnicos não podem alterar o responsável pela OS.' });
   }
+  if (hasInvalidOsTextField(req.body, Object.keys(osTextFieldMax))) {
+    return res.status(400).json({ message: 'Há campos com formato ou tamanho inválido.' });
+  }
   if ('equipamento_tipo' in req.body && !String(req.body.equipamento_tipo || '').trim()) {
     return res.status(400).json({ message: 'Informe o tipo de equipamento.' });
   }
@@ -715,7 +751,8 @@ router.put('/:id', requireRoles('Admin', 'Tecnico'), async (req, res) => {
     }
     if (req.body.prazo_garantia_dias !== undefined) {
       const warrantyDays = Number(req.body.prazo_garantia_dias);
-      if (!Number.isInteger(warrantyDays) || warrantyDays < 0 || warrantyDays > 365) {
+      if (!isValidNonNegativeNumber(req.body.prazo_garantia_dias)
+        || !Number.isInteger(warrantyDays) || warrantyDays < 0 || warrantyDays > 365) {
         return res.status(400).json({ message: 'O prazo de garantia deve ficar entre 0 e 365 dias.' });
       }
     }

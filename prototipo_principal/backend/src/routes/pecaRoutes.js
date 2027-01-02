@@ -4,6 +4,7 @@ const { authMiddleware, requireRoles } = require('../middleware/auth');
 const { requireFeature, requireActiveSubscription } = require('../middleware/subscription');
 const { getEmpresaConfig, tenantActorId, ESTOQUE_CONFIG_DEFAULTS } = require('../utils/empresaConfig');
 const { ativoDaListagem } = require('../utils/listagemAtivo');
+const { isValidText, isValidNonNegativeNumber } = require('../utils/validation');
 
 const router = express.Router();
 router.use(authMiddleware, requireActiveSubscription, requireFeature('estoque'));
@@ -13,7 +14,7 @@ function isValidId(value) {
 }
 
 function validPrice(value) {
-  return value === undefined || (Number.isFinite(Number(value)) && Number(value) >= 0);
+  return value === undefined || isValidNonNegativeNumber(value);
 }
 
 const selectParts = `SELECT i.id_peca, i.id_empresa, i.nome AS nome_peca, i.categoria,
@@ -69,10 +70,16 @@ router.post('/', requireRoles('Tecnico'), async (req, res) => {
   const estoqueMinimo = req.body.estoque_minimo === undefined || req.body.estoque_minimo === ''
     ? Number(estoqueCfg.estoqueMinimoGlobal ?? 2)
     : Number(req.body.estoque_minimo);
-  if (!Number.isInteger(estoqueMinimo) || estoqueMinimo < 0) {
+  if ((req.body.estoque_minimo !== undefined && req.body.estoque_minimo !== ''
+      && !isValidNonNegativeNumber(req.body.estoque_minimo))
+    || !Number.isInteger(estoqueMinimo) || estoqueMinimo < 0) {
     return res.status(400).json({ message: 'Estoque mínimo deve ser um número inteiro maior ou igual a zero.' });
   }
   if (!nome_peca) return res.status(400).json({ message: 'Nome da peça é obrigatório.' });
+  if (!isValidText(nome_peca)
+    || (categoria !== undefined && categoria !== null && categoria !== '' && !isValidText(categoria, 100))) {
+    return res.status(400).json({ message: 'Há campos com formato ou tamanho inválido.' });
+  }
   if (!isValidId(id_fornecedor)) {
     return res.status(400).json({ message: 'Selecione um fornecedor para a peça.' });
   }
@@ -122,11 +129,17 @@ router.put('/:id', requireRoles('Tecnico'), async (req, res) => {
   if (req.body.nome_peca !== undefined && !String(req.body.nome_peca).trim()) {
     return res.status(400).json({ message: 'Nome da peça é obrigatório.' });
   }
+  if ((req.body.nome_peca !== undefined && !isValidText(req.body.nome_peca))
+    || (req.body.categoria !== undefined && req.body.categoria !== null
+      && req.body.categoria !== '' && !isValidText(req.body.categoria, 100))) {
+    return res.status(400).json({ message: 'Há campos com formato ou tamanho inválido.' });
+  }
   if (!validPrice(req.body.preco_custo_atual) || !validPrice(req.body.preco_venda)) {
     return res.status(400).json({ message: 'Os preços devem ser maiores ou iguais a zero.' });
   }
   if (req.body.estoque_minimo !== undefined
-    && (!Number.isInteger(Number(req.body.estoque_minimo)) || Number(req.body.estoque_minimo) < 0)) {
+    && (!isValidNonNegativeNumber(req.body.estoque_minimo)
+      || !Number.isInteger(Number(req.body.estoque_minimo)) || Number(req.body.estoque_minimo) < 0)) {
     return res.status(400).json({ message: 'Estoque mínimo deve ser um número inteiro maior ou igual a zero.' });
   }
 
@@ -171,8 +184,10 @@ router.put('/:id', requireRoles('Tecnico'), async (req, res) => {
 router.post('/:id/movimentacao', requireRoles('Tecnico'), async (req, res) => {
   if (!isValidId(req.params.id)) return res.status(404).json({ message: 'Peça não encontrada.' });
   const tipo = String(req.body.tipo || '');
-  const quantidade = Number(req.body.quantidade);
-  const motivo = String(req.body.motivo || '').trim();
+  const quantidade = isValidNonNegativeNumber(req.body.quantidade)
+    ? Number(req.body.quantidade) : NaN;
+  const motivo = isValidText(req.body.motivo ?? '', 500)
+    ? String(req.body.motivo || '').trim() : '';
   if (!['entrada', 'saida', 'ajuste'].includes(tipo)) {
     return res.status(400).json({ message: 'Tipo de movimentação inválido (entrada, saida ou ajuste).' });
   }
@@ -181,7 +196,9 @@ router.post('/:id/movimentacao', requireRoles('Tecnico'), async (req, res) => {
   }
   if (!motivo) return res.status(400).json({ message: 'Informe o motivo da movimentação.' });
   const custoUnitario = req.body.custo_unitario === undefined || req.body.custo_unitario === ''
-    ? null : Number(req.body.custo_unitario);
+    ? null
+    : isValidNonNegativeNumber(req.body.custo_unitario)
+      ? Number(req.body.custo_unitario) : NaN;
   if (custoUnitario !== null && !validPrice(custoUnitario)) {
     return res.status(400).json({ message: 'Custo unitário inválido.' });
   }

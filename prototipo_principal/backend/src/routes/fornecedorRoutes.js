@@ -2,7 +2,7 @@ const express = require('express');
 const db = require('../db/database');
 const { authMiddleware, requireRoles } = require('../middleware/auth');
 const { requireActiveSubscription } = require('../middleware/subscription');
-const { digitsOnly, isValidCnpj } = require('../utils/validation');
+const { digitsOnly, isValidCnpj, isValidEmail, isValidText } = require('../utils/validation');
 const { normalizeBrazilianPhone } = require('../utils/normalization');
 const { ativoDaListagem } = require('../utils/listagemAtivo');
 
@@ -37,6 +37,14 @@ router.get('/', requireRoles('Tecnico'), async (req, res) => {
 
 router.post('/', requireRoles('Tecnico'), async (req, res) => {
   const { nome_juridico, cnpj, produtos, telefone, email } = req.body;
+  if ((nome_juridico !== undefined && nome_juridico !== null && !isValidText(nome_juridico))
+    || (produtos !== undefined && produtos !== null && produtos !== '' && !isValidText(produtos, 2000))
+    || (email !== undefined && email !== null && email !== '' && !isValidText(email))) {
+    return res.status(400).json({ message: 'Há campos com formato ou tamanho inválido.' });
+  }
+  if (email && !isValidEmail(email)) {
+    return res.status(400).json({ message: 'Informe um e-mail válido.' });
+  }
   if (!nome_juridico || !cnpj) {
     return res.status(400).json({ message: 'Nome jurídico e CNPJ são obrigatórios.' });
   }
@@ -55,9 +63,9 @@ router.post('/', requireRoles('Tecnico'), async (req, res) => {
         req.user.id_empresa,
         String(nome_juridico).trim(),
         digitsOnly(cnpj),
-        produtos?.trim() || null,
+        String(produtos || '').trim() || null,
         normalizedPhone,
-        email?.trim().toLowerCase() || null
+        String(email || '').trim().toLowerCase() || null
       ]
     );
     const rows = await db.query(
@@ -76,6 +84,17 @@ router.put('/:id', requireRoles('Tecnico'), async (req, res) => {
   const entries = Object.entries(req.body);
   if (!entries.length || entries.some(([field]) => !allowedFields.includes(field))) {
     return res.status(400).json({ message: 'A solicitação contém campos vazios ou não permitidos.' });
+  }
+  if ((req.body.nome_juridico !== undefined && req.body.nome_juridico !== null
+      && !isValidText(req.body.nome_juridico))
+    || (req.body.produtos !== undefined && req.body.produtos !== null && req.body.produtos !== ''
+      && !isValidText(req.body.produtos, 2000))
+    || (req.body.email !== undefined && req.body.email !== null && req.body.email !== ''
+      && !isValidText(req.body.email))) {
+    return res.status(400).json({ message: 'Há campos com formato ou tamanho inválido.' });
+  }
+  if (req.body.email && !isValidEmail(req.body.email)) {
+    return res.status(400).json({ message: 'Informe um e-mail válido.' });
   }
   if (req.body.nome_juridico !== undefined && !String(req.body.nome_juridico).trim()) {
     return res.status(400).json({ message: 'Nome do fornecedor é obrigatório.' });

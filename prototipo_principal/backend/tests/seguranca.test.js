@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { rateLimiter, clientIpFromRequest } = require('../src/middleware/rateLimiter');
 const { ativoDaListagem } = require('../src/utils/listagemAtivo');
+const { isValidText, isValidNonNegativeNumber } = require('../src/utils/validation');
 
 // Regressão da fase tester de 2026-12-31: o limite de tentativas usava o
 // X-Forwarded-For inteiro como chave, então trocar o prefixo do cabeçalho
@@ -54,4 +55,36 @@ test('ativoDaListagem: inativos só para gerente/Master', () => {
   assert.equal(ativoDaListagem(req('MASTER', '0')), 0);
   assert.equal(ativoDaListagem(req('GERENTE', undefined)), 1);
   assert.equal(ativoDaListagem(req('TECNICO', '1')), 1);
+});
+
+
+// Regressão da fase tester de 2027-01-02 (validação/injeção/XSS):
+// campos de texto aceitavam objeto/array/booleano chamando a API
+// direto (virava "[object Object]" gravado ou erro interno 500) e
+// texto gigante estourava a coluna; números aceitavam true/[]/[5]
+// via Number() e null gravava null em coluna NOT NULL.
+test('isValidText recusa tipo errado e texto gigante', () => {
+  assert.equal(isValidText('Cliente Teste'), true);
+  assert.equal(isValidText(123), true);
+  assert.equal(isValidText({ nome: 'x' }), false);
+  assert.equal(isValidText(['x']), false);
+  assert.equal(isValidText(true), false);
+  assert.equal(isValidText(null), false);
+  assert.equal(isValidText('a'.repeat(256)), false);
+  assert.equal(isValidText('a'.repeat(255)), true);
+  assert.equal(isValidText('a'.repeat(101), 100), false);
+});
+
+test('isValidNonNegativeNumber recusa tipo errado e negativo', () => {
+  assert.equal(isValidNonNegativeNumber(0), true);
+  assert.equal(isValidNonNegativeNumber('12.50'), true);
+  assert.equal(isValidNonNegativeNumber(-1), false);
+  assert.equal(isValidNonNegativeNumber('-1'), false);
+  assert.equal(isValidNonNegativeNumber(true), false);
+  assert.equal(isValidNonNegativeNumber([]), false);
+  assert.equal(isValidNonNegativeNumber([5]), false);
+  assert.equal(isValidNonNegativeNumber({}), false);
+  assert.equal(isValidNonNegativeNumber(null), false);
+  assert.equal(isValidNonNegativeNumber(''), false);
+  assert.equal(isValidNonNegativeNumber('abc'), false);
 });
